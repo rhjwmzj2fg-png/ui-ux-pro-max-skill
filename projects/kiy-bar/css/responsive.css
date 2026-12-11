@@ -1,0 +1,236 @@
+/* ==========================================================================
+   КИЙ БАР — адаптивность
+   Базовые стили в style.css написаны для телефона (375–390 px).
+   Здесь — расширения для планшетов, ноутбуков и больших мониторов.
+     ≥ 560   крупные телефоны
+     ≥ 768   планшеты
+     ≥ 1024  ноутбуки
+     ≥ 1200  десктоп (полная навигация)
+     ≥ 1440  большие мониторы
+   ========================================================================== */
+
+/* ---------- Только телефоны ---------- */
+@media (max-width: 767.98px) {
+  .footer { padding-bottom: calc(108px + env(safe-area-inset-bottom)); }
+  .hero__actions .btn { flex: 1 1 auto; }
+  .lightbox__img { border-radius: var(--r-s); }
+}
+
+@media (max-width: 380px) {
+  .logo__text { font-size: 1.02rem; }
+  .header__actions { gap: 6px; }
+  .hero__actions .btn--lg { padding: 0 20px; }
+}
+
+/* Низкие экраны в горизонтальной ориентации */
+@media (max-height: 560px) and (orientation: landscape) {
+  .hero { min-height: 560px; }
+  .hero__badge { display: none; }
+}
+
+/* ---------- ≥ 560 ---------- */
+@media (min-width: 560px) {
+  .header__cta { display: inline-flex; }
+  .hero__meta--addr { display: inline-flex; }
+  .hero__meta--addr::before {
+    content: '';
+    width: 1px;
+    height: 14px;
+    margin-right: 10px;
+    background: rgb(244 243 240 / .3);
+  }
+  .contact-card__actions { grid-template-columns: 1fr 1fr; }
+  .why__grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* ---------- ≥ 768 (планшеты) ---------- */
+@media (min-width: 768px) {
+  :root { --header-h: 76px; }
+
+  .quickbar { display: none; }
+
+  .hero__badge {
+    top: auto;
+    bottom: clamp(96px, 13vh, 150px);
+    width: 152px;
+    height: 152px;
+  }
+  .hero__badge-core strong { font-size: 2rem; }
+  .hero__trajectory { display: block; }
+  .hero__media[data-placeholder]::after { max-width: none; }
+
+  .section-head--split {
+    grid-template-columns: 1fr minmax(260px, 420px);
+    column-gap: 48px;
+  }
+  .section-head--split .section-lead { justify-self: end; padding-bottom: 6px; }
+
+  .games { grid-template-columns: 1fr 1fr; gap: 24px; }
+  .howto { grid-column: 1 / -1; display: grid; grid-template-columns: 220px 1fr; align-items: start; column-gap: 40px; padding: 32px; }
+  .howto__list { grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .howto__step { grid-template-columns: 1fr; gap: 8px; }
+  .howto__trace { grid-column: 1; grid-row: 1; align-self: end; margin-top: 64px; max-width: 200px; }
+  .howto__title { grid-column: 1; grid-row: 1; }
+  .game-card__media { aspect-ratio: 4 / 4.4; }
+  .game-card__body { padding: 28px 28px 30px; }
+
+  .menu-panel { padding: 32px; }
+  .menu-list { grid-template-columns: 1fr 1fr; column-gap: 40px; }
+  .menu-item:nth-child(2) { padding-top: 4px; }
+  .menu-panel__title { font-size: clamp(1.9rem, 3vw, 2.6rem); }
+
+  .gallery__grid {
+    grid-template-columns: repeat(6, 1fr);
+    grid-template-areas:
+      'hall hall hall hall light light'
+      'hall hall hall hall light light'
+      'pyr pyr cue cue cue cue'
+      'bar bar pocket pocket hall2 hall2';
+    grid-template-rows: 210px 210px 300px 300px;
+    gap: 14px;
+  }
+  .gallery__link,
+  .gallery__item:nth-child(n) .gallery__link { aspect-ratio: auto; }
+
+  .about__figure { aspect-ratio: 16 / 11; }
+
+  .contact-card { padding: 36px; }
+
+  .footer__top { grid-template-columns: 1.4fr 1fr 1fr; gap: 32px; }
+
+  .lightbox__figure { padding: 72px 96px 64px; }
+  .lightbox__btn--prev { bottom: auto; top: 50%; left: 24px; transform: translateY(-50%); }
+  .lightbox__btn--next { bottom: auto; top: 50%; right: 24px; transform: translateY(-50%); }
+  .lightbox__btn--prev:active,
+  .lightbox__btn--next:active { transform: translateY(-50%) scale(.94); }
+  .lightbox__btn--close { top: 20px; right: 24px; }
+  .lightbox__img { max-height: calc(100svh - 160px); }
+
+  .toast { bottom: 32px; }
+}
+
+/* ---------- ≥ 1024 (ноутбуки) ---------- */
+@media (min-width: 1024px) {
+  .games {
+    grid-template-columns: 1fr 1fr minmax(280px, .72fr);
+    align-items: stretch;
+  }
+  .howto { grid-column: auto; display: flex; padding: 32px 28px; }
+  .howto__list { grid-template-columns: 1fr; gap: 0; }
+  .howto__step { grid-template-columns: 40px 1fr; gap: 12px; }
+  .howto__trace { margin-top: auto; max-width: 260px; }
+  .game-card__media { aspect-ratio: 4 / 4.6; }
+
+  /* Меню: вертикальный список категорий слева, позиции справа */
+  .menu__app {
+    grid-template-columns: 272px minmax(0, 1fr);
+    column-gap: 24px;
+    align-items: start;
+  }
+  .menu__app > .notice,
+  .menu__app > noscript { grid-column: 1 / -1; }
+  .menu__tabs-wrap,
+  .header.is-hidden ~ main .menu__tabs-wrap {
+    top: calc(var(--header-h) + 24px);
+    margin: 0;
+    padding: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .menu__tabs {
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px;
+    overflow: visible;
+    border-radius: var(--r-l);
+  }
+  .menu__indicator { border-radius: 14px; }
+  .menu-tab {
+    justify-content: flex-start;
+    min-height: 48px;
+    padding: 0 16px;
+    border-radius: 14px;
+    font-size: .95rem;
+    white-space: normal;
+    text-align: left;
+  }
+  .menu-tab .icon { width: 20px; height: 20px; }
+  .menu-tab__age { margin-left: auto; }
+
+  .menu-panel {
+    gap: 32px;
+    padding: 40px;
+  }
+  .menu-panel__info {
+    grid-template-columns: 64px 1fr;
+    column-gap: 20px;
+    row-gap: 10px;
+    align-items: center;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--line);
+  }
+  .menu-panel__icon { grid-row: 1 / span 3; align-self: start; width: 64px; height: 64px; padding: 14px; }
+  .menu-panel__info > :not(.menu-panel__icon) { grid-column: 2; }
+
+  .gallery__grid {
+    grid-template-columns: repeat(12, 1fr);
+    grid-template-areas:
+      'hall hall hall hall hall hall hall hall light light light light'
+      'pyr pyr pyr pyr cue cue cue cue cue cue cue cue'
+      'bar bar bar pocket pocket pocket pocket hall2 hall2 hall2 hall2 hall2';
+    grid-template-rows: clamp(380px, 38vw, 540px) clamp(300px, 30vw, 420px) clamp(320px, 31vw, 440px);
+    gap: 16px;
+  }
+  .gallery__link { border-radius: var(--r-l); }
+  .gallery__cap { left: 18px; bottom: 18px; }
+  .gallery__link[data-placeholder]::after { top: 16px; left: 16px; }
+
+  .about__grid {
+    grid-template-columns: repeat(12, 1fr);
+    column-gap: 24px;
+  }
+  .about__head { grid-column: 1 / 7; position: sticky; top: calc(var(--header-h) + 48px); align-self: start; }
+  .about__body { grid-column: 8 / 13; }
+  .about__figure { aspect-ratio: 4 / 5; }
+
+  .why__grid { grid-template-columns: 1.25fr 1fr 1fr 1fr; gap: 16px; }
+  .why-card { min-height: 300px; padding: 30px 28px; }
+
+  .contacts__grid { grid-template-columns: minmax(380px, 5fr) 7fr; gap: 24px; }
+  .contact-card { padding: 40px; }
+  .map { min-height: 100%; }
+
+  .footer__top { grid-template-columns: 2fr 1fr 1.2fr; gap: 48px; }
+}
+
+/* ---------- ≥ 1200 (полная навигация) ---------- */
+@media (min-width: 1200px) {
+  .nav { display: block; }
+  .burger { display: none; }
+  .mobile-nav { display: none !important; }
+
+  .hero__title { font-size: clamp(5.4rem, 7.4vw, 7.6rem); }
+  .hero__content { max-width: calc(var(--container) + var(--gutter) * 2); }
+}
+
+/* ---------- ≥ 1440 ---------- */
+@media (min-width: 1440px) {
+  :root { --header-h: 84px; }
+  .hero__badge { right: calc((100vw - var(--container)) / 2); width: 168px; height: 168px; }
+  .hero__lead { font-size: 1.35rem; }
+}
+
+/* ---------- Устройства без наведения: hover-эффекты не залипают ---------- */
+@media (hover: none) {
+  .game-card:hover { transform: none; }
+}
+
+/* ---------- Печать ---------- */
+@media print {
+  .header, .quickbar, .lightbox, .hero__badge, .hero__trajectory, .map, .toast { display: none !important; }
+  .hero { min-height: auto; color: #000; background: none; }
+  .hero__media, .hero__shade { display: none; }
+  .section { padding-block: 24px; }
+  [data-reveal] { opacity: 1 !important; transform: none !important; }
+}
