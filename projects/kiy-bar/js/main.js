@@ -16,8 +16,11 @@
   var heroImg = $('.hero__img');
   if (heroImg && !heroImg.complete) {
     heroImg.addEventListener('load', startHero, { once: true });
-    heroImg.addEventListener('error', startHero, { once: true });
     window.setTimeout(startHero, 1200);
+    // Внешнее фото не пришло за 5 секунд (медленная сеть, блокировка) — берём локальную копию
+    window.setTimeout(function () {
+      if (!(heroImg.complete && heroImg.naturalWidth) && window.KIY_MEDIA) window.KIY_MEDIA.swap(heroImg);
+    }, 5000);
   } else {
     window.requestAnimationFrame(startHero);
   }
@@ -102,7 +105,7 @@
   /* ---------- Появление при прокрутке ---------- */
   var revealEls = $$('[data-reveal]');
   // Ступенчатая задержка для соседних элементов в сетках
-  $$('.games, .why__grid, .gallery__grid, .contacts__grid').forEach(function (group) {
+  $$('.why__grid, .gallery__grid, .contacts__grid').forEach(function (group) {
     $$('[data-reveal]', group).forEach(function (el, i) { el.style.setProperty('--d', (i % 4) * 0.09 + 's'); });
   });
 
@@ -150,14 +153,6 @@
     }, { rootMargin: '-35% 0px -55% 0px', threshold: [0, 0.01, 0.5, 1] });
     sections.forEach(function (s) { navObserver.observe(s); });
   }
-
-  /* ---------- Ссылки «открыть категорию меню» ---------- */
-  $$('[data-menu-open]').forEach(function (link) {
-    link.addEventListener('click', function () {
-      var id = link.getAttribute('data-menu-open');
-      document.dispatchEvent(new CustomEvent('kiy:menu-open', { detail: { id: id } }));
-    });
-  });
 
   /* ---------- Копирование адреса ---------- */
   var toast = $('[data-toast]');

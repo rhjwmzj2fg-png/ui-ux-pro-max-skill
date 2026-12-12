@@ -27,8 +27,17 @@
 
   var items = links.map(function (a) {
     var thumb = a.querySelector('img');
-    return { href: a.getAttribute('href'), caption: a.getAttribute('data-caption') || '', alt: thumb ? thumb.alt : '', link: a, thumb: thumb };
+    return { caption: a.getAttribute('data-caption') || '', alt: thumb ? thumb.alt : '', link: a, thumb: thumb };
   });
+
+  // Адрес большого фото читаем из ссылки: js/media.js может переключить его на локальную копию
+  function hrefOf(it) { return it.link.getAttribute('href'); }
+  function useFallback(it) {
+    var fb = it.link.getAttribute('data-fallback-href');
+    if (!fb || hrefOf(it) === fb) return false;
+    it.link.setAttribute('href', fb);
+    return true;
+  }
 
   var index = 0;
   var isOpen = false;
@@ -42,7 +51,8 @@
     if (!it || it.preloaded) return;
     var im = new Image();
     im.decoding = 'async';
-    im.src = it.href;
+    im.onerror = function () { if (useFallback(it)) im.src = hrefOf(it); };
+    im.src = hrefOf(it);
     it.preloaded = true;
   }
 
@@ -50,11 +60,12 @@
     index = (i + items.length) % items.length;
     var it = items[index];
     // пока грузится большое изображение — показываем миниатюру
-    img.src = it.thumb ? (it.thumb.currentSrc || it.thumb.src) : it.href;
+    img.src = it.thumb ? (it.thumb.currentSrc || it.thumb.src) : hrefOf(it);
     var full = new Image();
     full.decoding = 'async';
-    full.onload = function () { if (items[index] === it) img.src = it.href; };
-    full.src = it.href;
+    full.onload = function () { if (items[index] === it) img.src = full.src; };
+    full.onerror = function () { if (useFallback(it)) full.src = hrefOf(it); };
+    full.src = hrefOf(it);
     img.alt = it.alt;
     caption.textContent = it.caption;
     counter.textContent = pad(index + 1) + ' / ' + pad(items.length);

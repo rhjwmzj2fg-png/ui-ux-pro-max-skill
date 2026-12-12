@@ -90,31 +90,17 @@
 
 .live-dot::after { animation: pulse 2s var(--ease-out) infinite; }
 
-/* ---------- Карточки игр ---------- */
+/* ---------- Наведение ---------- */
 @media (hover: hover) {
-  .game-card:hover {
-    transform: translateY(-8px);
-    box-shadow: var(--shadow-hover);
-    border-color: var(--line-strong);
-  }
-  .game-card:hover .game-card__media img { transform: scale(1.07); }
-  .game-card:hover .game-card__line path { stroke-dashoffset: 0; }
-  .game-card:hover .game-card__cueball { transform: translateX(-14px); }
-  .game-card:hover .game-card__balls g,
-  .game-card:hover .game-card__balls circle:not(.game-card__cueball) { transform: translateX(-4px); }
-
   .gallery__link:hover img { transform: scale(1.06); }
   .gallery__link:hover::before { opacity: 1; }
 
   .why-card:hover { transform: translateY(-6px); }
 }
-/* На сенсорных экранах линия траектории рисуется при появлении карточки */
-@media (hover: none) {
-  .game-card.is-in .game-card__line path { stroke-dashoffset: 0; transition-delay: .5s; }
-}
 
 /* ---------- Меню: смена категорий ---------- */
 .menu-panel.is-entering .menu-panel__info,
+.menu-panel.is-entering .menu-group__title,
 .menu-panel.is-entering .menu-item {
   animation: fade-up .6s var(--ease-out) both;
   animation-delay: calc(var(--i, 0) * 45ms);
@@ -175,7 +161,6 @@ html.theme-transition *::after {
   .js [data-reveal] .rail { clip-path: none; }
   .js .hero__trajectory .trajectory-path { stroke-dashoffset: 0; }
   .js .hero__trajectory .trajectory-ball { opacity: .9; }
-  .game-card__line path { stroke-dashoffset: 1; }
   .hero__badge-ring,
   .live-dot::after,
   .hero__scroll .icon { animation: none !important; }

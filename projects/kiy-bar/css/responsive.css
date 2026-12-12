@@ -16,6 +16,11 @@
   .lightbox__img { border-radius: var(--r-s); }
 }
 
+/* Узкие экраны: отметка 18+ остаётся в карточке категории, вкладкам нужно место */
+@media (max-width: 419.98px) {
+  .menu-tab .menu-tab__age { display: none; }
+}
+
 @media (max-width: 380px) {
   .logo__text { font-size: 1.02rem; }
   .header__actions { gap: 6px; }
@@ -57,7 +62,6 @@
   }
   .hero__badge-core strong { font-size: 2rem; }
   .hero__trajectory { display: block; }
-  .hero__media[data-placeholder]::after { max-width: none; }
 
   .section-head--split {
     grid-template-columns: 1fr minmax(260px, 420px);
@@ -65,18 +69,22 @@
   }
   .section-head--split .section-lead { justify-self: end; padding-bottom: 6px; }
 
-  .games { grid-template-columns: 1fr 1fr; gap: 24px; }
-  .howto { grid-column: 1 / -1; display: grid; grid-template-columns: 220px 1fr; align-items: start; column-gap: 40px; padding: 32px; }
-  .howto__list { grid-template-columns: repeat(3, 1fr); gap: 24px; }
-  .howto__step { grid-template-columns: 1fr; gap: 8px; }
-  .howto__trace { grid-column: 1; grid-row: 1; align-self: end; margin-top: 64px; max-width: 200px; }
-  .howto__title { grid-column: 1; grid-row: 1; }
-  .game-card__media { aspect-ratio: 4 / 4.4; }
-  .game-card__body { padding: 28px 28px 30px; }
+  .tariffs__row { grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)); }
+  .tariffs__corner { display: flex; align-items: flex-end; padding: 28px 24px 24px; }
+  .tariffs__col-head { padding: 28px 28px 24px; border-left: 1px solid var(--line); }
+  .tariffs__col-title { font-size: 1.35rem; }
+  .tariffs__game { grid-column: auto; display: flex; align-items: center; padding: 18px 16px; }
+  .tariffs__game-btn { gap: 18px; padding: 8px; }
+  .tariffs__thumb { width: 92px; height: 70px; }
+  .tariffs__cell { padding: 30px 28px; border-left: 1px solid var(--line); }
+  .tariffs__bar { left: 28px; }
+  .price__num { font-size: clamp(2.4rem, 5.2vw, 4.6rem); }
 
+  .menu__tabs { width: fit-content; max-width: 100%; }
+  .menu-tab { flex: none; padding: 0 22px; min-height: 48px; font-size: .95rem; }
+  .menu-tab .icon { width: 20px; height: 20px; }
   .menu-panel { padding: 32px; }
   .menu-list { grid-template-columns: 1fr 1fr; column-gap: 40px; }
-  .menu-item:nth-child(2) { padding-top: 4px; }
   .menu-panel__title { font-size: clamp(1.9rem, 3vw, 2.6rem); }
 
   .gallery__grid {
@@ -111,67 +119,25 @@
 
 /* ---------- ≥ 1024 (ноутбуки) ---------- */
 @media (min-width: 1024px) {
-  .games {
-    grid-template-columns: 1fr 1fr minmax(280px, .72fr);
-    align-items: stretch;
-  }
-  .howto { grid-column: auto; display: flex; padding: 32px 28px; }
-  .howto__list { grid-template-columns: 1fr; gap: 0; }
-  .howto__step { grid-template-columns: 40px 1fr; gap: 12px; }
-  .howto__trace { margin-top: auto; max-width: 260px; }
-  .game-card__media { aspect-ratio: 4 / 4.6; }
+  .tariffs__col-head { padding: 34px 40px 28px; }
+  .tariffs__corner { padding: 34px 34px 28px; }
+  .tariffs__game { padding: 22px 26px; }
+  .tariffs__thumb { width: 120px; height: 88px; border-radius: var(--r-m); }
+  .tariffs__game-title { font-size: clamp(1.5rem, 2.2vw, 2.1rem); }
+  .tariffs__game-sub { font-size: .875rem; }
+  .tariffs__cell { padding: 36px 40px; }
+  .tariffs__bar { left: 40px; width: 72px; }
+  .price__unit { font-size: .875rem; }
 
-  /* Меню: вертикальный список категорий слева, позиции справа */
-  .menu__app {
-    grid-template-columns: 272px minmax(0, 1fr);
-    column-gap: 24px;
-    align-items: start;
-  }
-  .menu__app > .notice,
-  .menu__app > noscript { grid-column: 1 / -1; }
-  .menu__tabs-wrap,
-  .header.is-hidden ~ main .menu__tabs-wrap {
-    top: calc(var(--header-h) + 24px);
-    margin: 0;
-    padding: 0;
-    background: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-  .menu__tabs {
-    flex-direction: column;
-    gap: 2px;
-    padding: 8px;
-    overflow: visible;
-    border-radius: var(--r-l);
-  }
-  .menu__indicator { border-radius: 14px; }
-  .menu-tab {
-    justify-content: flex-start;
-    min-height: 48px;
-    padding: 0 16px;
-    border-radius: 14px;
-    font-size: .95rem;
-    white-space: normal;
-    text-align: left;
-  }
-  .menu-tab .icon { width: 20px; height: 20px; }
-  .menu-tab__age { margin-left: auto; }
-
+  /* Меню: карточка категории слева, разделы с позициями справа */
   .menu-panel {
-    gap: 32px;
-    padding: 40px;
+    grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+    column-gap: 56px;
+    padding: 44px;
   }
-  .menu-panel__info {
-    grid-template-columns: 64px 1fr;
-    column-gap: 20px;
-    row-gap: 10px;
-    align-items: center;
-    padding-bottom: 28px;
-    border-bottom: 1px solid var(--line);
-  }
-  .menu-panel__icon { grid-row: 1 / span 3; align-self: start; width: 64px; height: 64px; padding: 14px; }
-  .menu-panel__info > :not(.menu-panel__icon) { grid-column: 2; }
+  .menu-panel__info { align-self: start; position: sticky; top: calc(var(--header-h) + 96px); }
+  .menu-panel__icon { width: 64px; height: 64px; padding: 14px; }
+  .menu-panel__body { gap: 40px; }
 
   .gallery__grid {
     grid-template-columns: repeat(12, 1fr);
@@ -184,7 +150,6 @@
   }
   .gallery__link { border-radius: var(--r-l); }
   .gallery__cap { left: 18px; bottom: 18px; }
-  .gallery__link[data-placeholder]::after { top: 16px; left: 16px; }
 
   .about__grid {
     grid-template-columns: repeat(12, 1fr);
@@ -219,11 +184,6 @@
   :root { --header-h: 84px; }
   .hero__badge { right: calc((100vw - var(--container)) / 2); width: 168px; height: 168px; }
   .hero__lead { font-size: 1.35rem; }
-}
-
-/* ---------- Устройства без наведения: hover-эффекты не залипают ---------- */
-@media (hover: none) {
-  .game-card:hover { transform: none; }
 }
 
 /* ---------- Печать ---------- */

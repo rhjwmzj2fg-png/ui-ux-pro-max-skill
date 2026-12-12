@@ -391,28 +391,6 @@ code {
   opacity: 0;
 }
 
-/* Метка временного изображения */
-.media-placeholder { position: relative; }
-.media-placeholder[data-placeholder]::after {
-  content: attr(data-placeholder);
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  z-index: 3;
-  max-width: calc(100% - 24px);
-  padding: 6px 10px;
-  border: 1px solid rgb(244 243 240 / .2);
-  border-radius: var(--r-pill);
-  background: rgb(23 24 25 / .66);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  color: var(--c-paper);
-  font: 600 .6875rem/1.2 var(--font-body);
-  letter-spacing: .04em;
-  text-transform: uppercase;
-  pointer-events: none;
-}
-
 /* Уведомления */
 .notice {
   display: flex;
@@ -429,7 +407,6 @@ code {
 .notice .icon { margin-top: 2px; color: var(--accent-ink); }
 .notice strong { color: var(--text); }
 .notice a { color: var(--accent-ink); font-weight: 600; }
-.notice--quiet { margin-bottom: 28px; align-items: center; }
 .notice p { margin: 0; }
 a[href^="tel:"] { white-space: nowrap; }
 
@@ -506,6 +483,8 @@ a[href^="tel:"] { white-space: nowrap; }
   opacity: .82;
   transition: opacity var(--t-fast);
 }
+/* Подчёркивание: псевдоэлемент совпадает с шириной текста (left/right = padding ссылки).
+   Появляется слева направо, при уходе курсора убегает вправо. */
 .nav__link::after {
   content: '';
   position: absolute;
@@ -516,13 +495,19 @@ a[href^="tel:"] { white-space: nowrap; }
   border-radius: 2px;
   background: var(--c-green);
   transform: scaleX(0);
-  transform-origin: left;
-  transition: transform var(--t) var(--ease-out);
+  transform-origin: right center;
+  transition: transform .42s var(--ease-out);
+  pointer-events: none;
 }
-.nav__link:hover { opacity: 1; }
-.nav__link:hover::after { transform: scaleX(.4); }
+.nav__link:hover,
+.nav__link:focus-visible { opacity: 1; }
+.nav__link:hover::after,
+.nav__link:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left center;
+}
 .nav__link.is-active { opacity: 1; }
-.nav__link.is-active::after { transform: scaleX(1); }
+.nav__link.is-active::after { transform: scaleX(1); transform-origin: left center; }
 
 .header__actions { display: flex; align-items: center; gap: 10px; }
 .header__cta { display: none; }
@@ -643,7 +628,6 @@ a[href^="tel:"] { white-space: nowrap; }
   z-index: -3;
   overflow: hidden;
 }
-.hero__media[data-placeholder]::after { top: calc(var(--header-h) + 14px); left: var(--gutter); max-width: calc(100% - var(--gutter) * 2 - 124px); }
 .hero__img {
   width: 100%;
   height: 100%;
@@ -797,155 +781,172 @@ a[href^="tel:"] { white-space: nowrap; }
 .section-head--split > div { display: grid; gap: 18px; }
 
 /* ==========================================================================
-   01 БИЛЬЯРД
+   01 БИЛЬЯРД · СТОИМОСТЬ ИГРЫ
+   Таблица: строки — виды игры, колонки — будни / выходные.
+   На телефоне название вида игры занимает всю ширину строки, цены — под ним.
    ========================================================================== */
-.games {
-  display: grid;
-  gap: 20px;
-}
-.game-card {
+.tariffs { display: grid; gap: 20px; }
+.tariffs__table {
   position: relative;
-  display: flex;
-  flex-direction: column;
   border: 1px solid var(--line);
-  border-radius: var(--r-l);
+  border-radius: var(--r-xl);
   background: var(--surface);
-  overflow: hidden;
   box-shadow: var(--shadow);
-  transition: transform .5s var(--ease-out), box-shadow .5s var(--ease-out), border-color var(--t);
-}
-.game-card__media {
-  position: relative;
-  aspect-ratio: 4 / 3;
   overflow: hidden;
-  background: var(--c-ink);
 }
-.game-card__media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 1.1s var(--ease-out);
-}
-.game-card__media::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: linear-gradient(0deg, rgb(23 24 25 / .45), rgb(23 24 25 / 0) 45%);
-  pointer-events: none;
-}
-.game-card__line {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-.game-card__line path {
-  fill: none;
-  stroke: rgb(244 243 240 / .7);
-  stroke-width: 1.4;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  vector-effect: non-scaling-stroke;
-  transition: stroke-dashoffset 1.1s var(--ease-out);
-}
-.game-card__body {
+.tariffs__table:empty { display: none; }
+.tariffs__row {
   display: grid;
-  gap: 14px;
-  padding: 24px 22px 26px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.game-card__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+.tariffs__row + .tariffs__row { border-top: 1px solid var(--line); }
+.tariffs__corner { display: none; }
+
+.tariffs__col-head {
+  display: grid;
+  gap: 6px;
+  align-content: end;
+  padding: 22px 18px 18px;
 }
-.game-card__tag {
-  padding: 6px 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-pill);
-  font-size: .75rem;
-  font-weight: 600;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  color: var(--text-2);
-}
-.game-card__balls { width: 72px; height: 40px; color: var(--text-2); overflow: visible; }
-.game-card__balls g,
-.game-card__balls circle { transition: transform .6s var(--ease-out); }
-.game-card__cueball { fill: var(--c-green); }
-.game-card__balls--pool .b1 { fill: var(--c-green); }
-.game-card__balls--pool .b2 { fill: var(--c-steel); }
-.game-card__balls--pool .b3 { fill: var(--c-sand); }
-.game-card__balls--pool .b4 { fill: var(--c-blue); }
-.game-card__balls--pool .b5 { fill: var(--c-graphite); }
-.game-card__balls--pool .game-card__cueball { fill: var(--c-paper); stroke: var(--line-strong); stroke-width: 1.2; }
-.game-card__title {
+.tariffs__col-head + .tariffs__col-head { border-left: 1px solid var(--line); }
+.tariffs__col-title {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(1.6rem, 3vw, 2.25rem);
+  font-size: 1.2rem;
   line-height: 1;
-  letter-spacing: -.03em;
+  letter-spacing: -.01em;
   text-transform: uppercase;
 }
-.game-card__text { color: var(--text-2); max-width: 46ch; }
-
-.spec { display: grid; margin-top: 6px; border-top: 1px solid var(--line); }
-.spec__row {
-  display: grid;
-  grid-template-columns: 96px 1fr;
-  gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
-  font-size: .9rem;
-}
-.spec dt {
+.tariffs__col-days {
   font-size: .75rem;
   font-weight: 600;
   letter-spacing: .1em;
   text-transform: uppercase;
   color: var(--text-2);
-  padding-top: 2px;
 }
-.spec a { color: var(--accent-ink); font-weight: 600; }
 
-/* «Как сыграть» — единственный зелёный блок секции */
-.howto {
+/* Название вида игры — «карточка», которая управляет подсветкой */
+.tariffs__game {
+  grid-column: 1 / -1;
+  padding: 12px 12px 0;
+}
+.tariffs__game-btn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 6px;
+  border: 0;
+  border-radius: var(--r-m);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.tariffs__thumb {
+  position: relative;
+  flex: none;
+  width: 60px;
+  height: 60px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--c-ink);
+}
+.tariffs__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .9s var(--ease-out), filter .45s var(--ease-out);
+}
+.tariffs__game-text { display: grid; gap: 5px; min-width: 0; }
+.tariffs__game-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.3rem;
+  line-height: 1.05;
+  letter-spacing: -.02em;
+  text-transform: uppercase;
+  transition: color .45s var(--ease-out);
+}
+.tariffs__game-sub { font-size: .8125rem; color: var(--text-2); }
+
+.tariffs__cell {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  padding: 28px 24px;
-  border-radius: var(--r-l);
-  background: var(--c-green);
-  color: var(--c-ink);
-  overflow: hidden;
+  justify-content: center;
+  padding: 14px 18px 26px;
 }
-.howto__title {
+.tariffs__cell + .tariffs__cell { border-left: 1px solid var(--line); }
+
+/* Цена — главный элемент блока */
+.price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0;
+}
+.price__num {
+  display: inline-grid;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 1.6rem;
-  line-height: 1;
-  letter-spacing: -.02em;
-  text-transform: uppercase;
+  font-size: clamp(2.2rem, 9.4vw, 2.9rem);
+  line-height: .95;
+  letter-spacing: -.04em;
+  font-variant-numeric: tabular-nums;
+  transition: color .45s var(--ease-out);
 }
-.howto__list { display: grid; gap: 4px; }
-.howto__step {
-  display: grid;
-  grid-template-columns: 40px 1fr;
-  gap: 12px;
-  padding: 14px 0;
-  border-top: 1px solid rgb(23 24 25 / .22);
+.price__num > span { grid-area: 1 / 1; }
+.price__ghost { visibility: hidden; }
+.price__unit {
+  font-size: .8125rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  color: var(--text-2);
 }
-.howto__num { font-weight: 700; font-variant-numeric: tabular-nums; font-size: .875rem; padding-top: 3px; }
-.howto__name { font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; text-transform: uppercase; letter-spacing: -.01em; }
-.howto__text { font-size: .95rem; line-height: 1.5; }
-.howto a { font-weight: 700; color: inherit; }
-.howto__trace { width: 100%; max-width: 300px; margin-top: auto; opacity: .55; }
-.howto__trace path { fill: none; stroke: var(--c-ink); stroke-width: 1.4; stroke-dasharray: 3 6; }
-.howto__trace circle { fill: var(--c-ink); }
+.price--na { font-size: .95rem; font-weight: 600; color: var(--text-2); }
+
+/* Акцентная черта под подсвеченной ценой */
+.tariffs__bar {
+  position: absolute;
+  left: 18px;
+  bottom: 0;
+  width: 56px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--c-green);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .5s var(--ease-out);
+}
+
+/* Перекрёстная подсветка (классы ставит js/tariffs.js по общему data-game) */
+.tariffs__game,
+.tariffs__cell {
+  transition:
+    background-color .45s var(--ease-out),
+    opacity .45s var(--ease-out),
+    filter .45s var(--ease-out);
+}
+.tariffs__table .is-hl { background-color: var(--accent-soft); }
+.tariffs__cell.is-hl .price__num { color: var(--accent-ink); }
+.tariffs__cell.is-hl .tariffs__bar { transform: scaleX(1); }
+.tariffs__game.is-hl .tariffs__game-title { color: var(--accent-ink); }
+.tariffs__game.is-hl .tariffs__thumb img { transform: scale(1.1); }
+.tariffs__table .is-dim { opacity: .4; filter: saturate(.25); }
+
+.tariffs__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+}
+.tariffs__note { max-width: 62ch; font-size: .9rem; color: var(--text-2); }
 
 /* ==========================================================================
    02 МЕНЮ
@@ -997,12 +998,13 @@ a[href^="tel:"] { white-space: nowrap; }
 .menu-tab {
   position: relative;
   z-index: 1;
-  flex: none;
+  flex: 1 1 auto;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 10px;
   border: 0;
   border-radius: var(--r-pill);
   background: transparent;
@@ -1081,7 +1083,6 @@ a[href^="tel:"] { white-space: nowrap; }
   padding: 18px 0;
   border-bottom: 1px solid var(--line);
 }
-.menu-item:first-child { padding-top: 4px; }
 .menu-item__thumb {
   grid-row: span 3;
   width: 64px;
@@ -1124,19 +1125,24 @@ a[href^="tel:"] { white-space: nowrap; }
   color: var(--text-2);
 }
 .menu-item__desc { grid-column: 1 / -1; font-size: .9rem; color: var(--text-2); line-height: 1.5; }
-.demo-tag {
-  display: inline-flex;
+
+/* Разделы внутри категории */
+.menu-panel__body { display: grid; gap: 32px; min-width: 0; }
+.menu-group__title {
+  display: flex;
   align-items: center;
-  height: 20px;
-  padding: 0 7px;
-  border: 1px dashed var(--line-strong);
-  border-radius: 6px;
-  font-size: .6875rem;
-  font-weight: 600;
-  letter-spacing: .06em;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line-strong);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: .95rem;
+  letter-spacing: .08em;
   text-transform: uppercase;
-  color: var(--text-2);
 }
+.menu-group__icon { width: 20px; height: 20px; color: var(--accent-ink); }
+.menu-group__age { margin-left: 2px; color: var(--text-2); }
+.menu__footnote { font-size: .875rem; color: var(--text-2); }
 
 /* ==========================================================================
    03 ГАЛЕРЕЯ
@@ -1208,7 +1214,6 @@ a[href^="tel:"] { white-space: nowrap; }
   font-weight: 600;
 }
 .gallery__link:focus-visible { outline-offset: 4px; }
-.gallery__link[data-placeholder]::after { font-size: .625rem; padding: 5px 8px; top: 10px; left: 10px; }
 
 /* ==========================================================================
    04 О КЛУБЕ

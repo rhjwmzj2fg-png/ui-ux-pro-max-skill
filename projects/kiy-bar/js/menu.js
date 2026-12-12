@@ -2,6 +2,7 @@
    КИЙ БАР — интерактивное меню
    Строит вкладки и списки позиций из window.KIY_MENU (data/menu.js).
    Вкладки — по паттерну WAI-ARIA Tabs: стрелки, Home/End, Enter.
+   Внутри вкладки позиции могут быть разбиты на разделы (groups).
    ========================================================================== */
 (function () {
   'use strict';
@@ -12,13 +13,12 @@
 
   var tabsEl = app.querySelector('[data-menu-tabs]');
   var panelsEl = app.querySelector('[data-menu-panels]');
-  var notice = app.querySelector('[data-menu-notice]');
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   var currency = data.currency || '₽';
   var priceFormat = new Intl.NumberFormat('ru-RU');
 
   var ICONS = {
-    cue: 'i-cue', pizza: 'i-pizza', burger: 'i-burger', snack: 'i-snack', beer: 'i-beer',
+    pizza: 'i-pizza', burger: 'i-burger', snack: 'i-snack', beer: 'i-beer',
     bottle: 'i-bottle', cup: 'i-cup', glass: 'i-glass', hookah: 'i-hookah',
   };
 
@@ -47,11 +47,41 @@
   }
   function slug(id) { return String(id).replace(/[^a-z0-9_-]/gi, ''); }
 
-  /* ---------- уведомление о демо-данных ---------- */
-  var hasDemo = data.categories.some(function (c) {
-    return (c.items || []).some(function (it) { return it.demo; });
-  });
-  if (notice) notice.hidden = !hasDemo;
+  // Разделы категории: groups[] или (если разделов нет) один безымянный раздел из items[]
+  function groupsOf(cat) {
+    if (Array.isArray(cat.groups) && cat.groups.length) return cat.groups;
+    return [{ items: Array.isArray(cat.items) ? cat.items : [] }];
+  }
+
+  function buildItem(item, n) {
+    var li = el('li', 'menu-item' + (item.image ? ' menu-item--img' : ''));
+    li.style.setProperty('--i', String(n));
+    if (item.image) {
+      var img = el('img', 'menu-item__thumb');
+      img.src = item.image;
+      img.alt = item.name || '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.width = 64; img.height = 64;
+      li.appendChild(img);
+    }
+    var main = el('div', 'menu-item__main');
+    main.appendChild(el('span', 'menu-item__name', item.name || 'Без названия'));
+    var leader = el('span', 'menu-item__leader');
+    leader.setAttribute('aria-hidden', 'true');
+    main.appendChild(leader);
+    var hasPrice = typeof item.price === 'number' && isFinite(item.price);
+    main.appendChild(el('span', 'menu-item__price' + (hasPrice ? '' : ' menu-item__price--na'),
+      hasPrice ? priceFormat.format(item.price) + '\u00a0' + currency : 'Цена уточняется'));
+    li.appendChild(main);
+    if (item.unit) {
+      var sub = el('div', 'menu-item__sub');
+      sub.appendChild(el('span', null, item.unit));
+      li.appendChild(sub);
+    }
+    if (item.description) li.appendChild(el('p', 'menu-item__desc', item.description));
+    return li;
+  }
 
   /* ---------- построение ---------- */
   var indicator = el('span', 'menu__indicator');
@@ -63,7 +93,8 @@
 
   data.categories.forEach(function (cat, index) {
     var id = slug(cat.id || 'cat' + index);
-    var items = Array.isArray(cat.items) ? cat.items : [];
+    var groups = groupsOf(cat);
+    var total = groups.reduce(function (sum, g) { return sum + (Array.isArray(g.items) ? g.items.length : 0); }, 0);
 
     // вкладка
     var tab = el('button', 'menu-tab');
@@ -74,6 +105,7 @@
     tab.setAttribute('aria-selected', 'false');
     tab.tabIndex = -1;
     tab.dataset.id = id;
+    tab.dataset.aliases = groups.map(function (g) { return g.id ? slug(g.id) : ''; }).join(' ');
     tab.appendChild(icon(cat.icon));
     tab.appendChild(el('span', null, cat.title));
     if (cat.ageLimit) {
@@ -97,54 +129,40 @@
     info.appendChild(el('h3', 'menu-panel__title', cat.title));
     if (cat.note) info.appendChild(el('p', 'menu-panel__note', cat.note));
     var meta = el('div', 'menu-panel__meta');
-    meta.appendChild(el('span', 'chip', items.length + ' ' + plural(items.length, 'позиция', 'позиции', 'позиций')));
+    meta.appendChild(el('span', 'chip', total + ' ' + plural(total, 'позиция', 'позиции', 'позиций')));
     if (cat.ageLimit) meta.appendChild(el('span', 'chip chip--age', '18+'));
     info.appendChild(meta);
     panel.appendChild(info);
 
-    var list = el('ul', 'menu-list');
-    items.forEach(function (item, i) {
-      var li = el('li', 'menu-item' + (item.image ? ' menu-item--img' : ''));
-      li.style.setProperty('--i', String(i + 1));
-      if (item.image) {
-        var img = el('img', 'menu-item__thumb');
-        img.src = item.image;
-        img.alt = item.name || '';
-        img.loading = 'lazy';
-        img.decoding = 'async';
-        img.width = 64; img.height = 64;
-        li.appendChild(img);
-      }
-      var main = el('div', 'menu-item__main');
-      main.appendChild(el('span', 'menu-item__name', item.name || 'Без названия'));
-      var leader = el('span', 'menu-item__leader');
-      leader.setAttribute('aria-hidden', 'true');
-      main.appendChild(leader);
-      var hasPrice = typeof item.price === 'number' && isFinite(item.price);
-      var price = el('span', 'menu-item__price' + (hasPrice ? '' : ' menu-item__price--na'),
-        hasPrice ? priceFormat.format(item.price) + ' ' + currency : 'Цена уточняется');
-      main.appendChild(price);
-      li.appendChild(main);
-
-      if (item.unit || item.demo) {
-        var sub = el('div', 'menu-item__sub');
-        if (item.unit) sub.appendChild(el('span', null, item.unit));
-        if (item.demo) {
-          var tag = el('span', 'demo-tag', 'пример');
-          tag.title = 'Демонстрационная позиция — замените в data/menu.js';
-          sub.appendChild(tag);
+    var body = el('div', 'menu-panel__body');
+    var n = 0;
+    groups.forEach(function (g) {
+      var items = Array.isArray(g.items) ? g.items : [];
+      var section = el('section', 'menu-group');
+      if (g.id) section.id = 'menu-group-' + slug(g.id);
+      if (g.title) {
+        var h = el('h4', 'menu-group__title');
+        h.style.setProperty('--i', String(++n));
+        if (g.icon) h.appendChild(icon(g.icon, 'menu-group__icon'));
+        h.appendChild(el('span', null, g.title));
+        if (g.ageLimit) {
+          var a = el('span', 'menu-tab__age menu-group__age', '18+');
+          a.setAttribute('aria-label', 'только для гостей старше 18 лет');
+          h.appendChild(a);
         }
-        li.appendChild(sub);
+        section.appendChild(h);
       }
-      if (item.description) li.appendChild(el('p', 'menu-item__desc', item.description));
-      list.appendChild(li);
+      var list = el('ul', 'menu-list');
+      items.forEach(function (item) { list.appendChild(buildItem(item, ++n)); });
+      if (!items.length) {
+        var empty = el('li', 'menu-item');
+        empty.appendChild(el('p', 'menu-item__desc', 'Позиции этого раздела уточняйте у администратора.'));
+        list.appendChild(empty);
+      }
+      section.appendChild(list);
+      body.appendChild(section);
     });
-    if (!items.length) {
-      var empty = el('li', 'menu-item');
-      empty.appendChild(el('p', 'menu-item__desc', 'Позиции этой категории уточняйте у бармена.'));
-      list.appendChild(empty);
-    }
-    panel.appendChild(list);
+    panel.appendChild(body);
     panelsEl.appendChild(panel);
     panels.push(panel);
   });
@@ -163,7 +181,7 @@
   }
 
   function scrollTabIntoView(tab, smooth) {
-    if (tabsEl.scrollWidth <= tabsEl.clientWidth) return; // вертикальный список на десктопе
+    if (tabsEl.scrollWidth <= tabsEl.clientWidth) return; // все вкладки и так видны
     var left = tab.offsetLeft - (tabsEl.clientWidth - tab.offsetWidth) / 2;
     tabsEl.scrollTo({ left: Math.max(0, left), behavior: smooth && !reduceMotion.matches ? 'smooth' : 'auto' });
   }
@@ -221,10 +239,8 @@
     tab.addEventListener('keydown', function (e) {
       var next = null;
       switch (e.key) {
-        case 'ArrowRight':
-        case 'ArrowDown': next = (i + 1) % tabs.length; break;
-        case 'ArrowLeft':
-        case 'ArrowUp': next = (i - 1 + tabs.length) % tabs.length; break;
+        case 'ArrowRight': next = (i + 1) % tabs.length; break;
+        case 'ArrowLeft': next = (i - 1 + tabs.length) % tabs.length; break;
         case 'Home': next = 0; break;
         case 'End': next = tabs.length - 1; break;
         default: return;
@@ -235,16 +251,20 @@
   });
 
   panels.forEach(function (p) {
+    var all = p.querySelectorAll('.menu-item');
+    var lastItem = all[all.length - 1];
     p.addEventListener('animationend', function (e) {
-      if (e.target === p.querySelector('.menu-item:last-child')) p.classList.remove('is-entering');
+      if (e.target === lastItem) p.classList.remove('is-entering');
     });
   });
 
-  /* ---------- стартовая категория: из адреса (#menu-beer) или первая ---------- */
+  /* ---------- стартовая категория: из адреса (#menu-drinks, #menu-beer) или первая ---------- */
   function indexFromHash() {
     var m = /^#menu-([\w-]+)$/.exec(window.location.hash);
     if (!m) return -1;
-    for (var i = 0; i < tabs.length; i++) if (tabs[i].dataset.id === m[1]) return i;
+    for (var i = 0; i < tabs.length; i++) {
+      if (tabs[i].dataset.id === m[1] || (' ' + tabs[i].dataset.aliases + ' ').indexOf(' ' + m[1] + ' ') !== -1) return i;
+    }
     return -1;
   }
   var start = indexFromHash();
@@ -255,17 +275,7 @@
     });
   }
 
-  // Открытие категории из других блоков (например, «Меню → Бильярд»)
-  document.addEventListener('kiy:menu-open', function (e) {
-    var id = e.detail && e.detail.id;
-    for (var i = 0; i < tabs.length; i++) if (tabs[i].dataset.id === id) { select(i); break; }
-  });
-
-  // На десктопе вкладки стоят столбцом — сообщаем об этом вспомогательным технологиям
-  var vertical = window.matchMedia('(min-width: 1024px)');
-  function syncOrientation() { tabsEl.setAttribute('aria-orientation', vertical.matches ? 'vertical' : 'horizontal'); }
-  syncOrientation();
-  if (vertical.addEventListener) vertical.addEventListener('change', syncOrientation);
+  tabsEl.setAttribute('aria-orientation', 'horizontal');
 
   // Пересчёт индикатора при изменении размеров/загрузке шрифтов
   var raf = null;

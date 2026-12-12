@@ -41,6 +41,8 @@
 
   <!-- Тема применяется до отрисовки, чтобы не было «мигания» -->
   <script src="js/theme.js"></script>
+  <!-- Резерв для внешних фотографий: локальная копия, если ссылка не ответила -->
+  <script src="js/media.js"></script>
 
   <script type="application/ld+json">
   {
@@ -89,7 +91,6 @@
       <symbol id="i-expand" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></symbol>
       <!-- бильярдные и барные -->
       <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10.5" r="3.2"/></symbol>
-      <symbol id="i-cue" viewBox="0 0 24 24"><path d="M1.5 12h7.5"/><circle cx="16.5" cy="12" r="5.5"/><circle cx="16.5" cy="12" r="2" fill="currentColor" stroke="none"/></symbol>
       <symbol id="i-table" viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="1.5"/><rect x="5.5" y="8.5" width="13" height="7" rx=".5"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/></symbol>
       <symbol id="i-pizza" viewBox="0 0 24 24"><path d="M15 11h.01M11 15h.01M16 16h.01M2 16l20 6-6-20A20 20 0 0 0 2 16ZM5.71 17.11a17 17 0 0 1 11.4-11.4"/></symbol>
       <symbol id="i-burger" viewBox="0 0 24 24"><path d="M4 11a8 6 0 0 1 16 0ZM3 14.5h18M5 18h14a2 2 0 0 0 2-2v-.5H3v.5a2 2 0 0 0 2 2Z"/></symbol>
@@ -175,7 +176,7 @@
   <main id="main">
     <!-- ============================ HERO ============================ -->
     <section class="hero" id="top" aria-labelledby="hero-title">
-      <div class="hero__media media-placeholder" data-placeholder="Временная иллюстрация — замените фото зала">
+      <div class="hero__media">
         <picture>
           <source media="(max-width: 1080px) and (orientation: portrait)"
                   srcset="assets/images/hero-mobile-720.webp 720w, assets/images/hero-mobile-1080.webp 1080w"
@@ -183,7 +184,7 @@
           <img class="hero__img" src="assets/images/hero-1600.webp"
                srcset="assets/images/hero-960.webp 960w, assets/images/hero-1600.webp 1600w, assets/images/hero-2400.webp 2400w"
                sizes="100vw" width="2400" height="1350"
-               alt="Бильярдный зал: ряды столов с зелёным сукном под подвесными светильниками (временная иллюстрация)"
+               alt="Бильярдный зал: ряды столов с зелёным сукном под подвесными светильниками"
                fetchpriority="high" decoding="async">
         </picture>
       </div>
@@ -227,114 +228,25 @@
       </div>
     </section>
 
-    <!-- ============================ 01 БИЛЬЯРД ============================ -->
-    <section class="section billiard" id="billiard" aria-labelledby="billiard-title">
+    <!-- ============================ 01 БИЛЬЯРД · СТОИМОСТЬ ИГРЫ ============================ -->
+    <!-- Таблица строится из data/tariffs.js — цены меняются только там -->
+    <section class="section tariffs-section" id="billiard" aria-labelledby="billiard-title">
       <div class="container">
         <header class="section-head" data-reveal>
           <p class="eyebrow"><span class="eyebrow__num">01</span>Бильярд</p>
-          <h2 class="section-title" id="billiard-title">Больше, чем просто игра</h2>
-          <p class="section-lead">Выбирай стол, собирай компанию и наслаждайся игрой.</p>
+          <h2 class="section-title" id="billiard-title">Стоимость игры</h2>
+          <p class="section-lead">Выбирай формат игры и планируй своё время.</p>
           <div class="rail" aria-hidden="true"></div>
         </header>
 
-        <div class="games">
-          <!-- ПРОВЕРИТЬ ПЕРЕД ПУБЛИКАЦИЕЙ: «Русский бильярд» и «Пул» — возможные форматы из брифа.
-               Убедитесь, что в клубе есть столы для обоих; карточку недоступного формата удалите. -->
-          <!-- Карточка «Русский бильярд». Тексты можно править прямо здесь. -->
-          <article class="game-card" data-reveal>
-            <div class="game-card__media media-placeholder" data-placeholder="Временное изображение">
-              <img src="assets/images/game-russian-600.webp"
-                   srcset="assets/images/game-russian-600.webp 600w, assets/images/game-russian-1200.webp 1200w"
-                   sizes="(min-width: 1024px) 40vw, (min-width: 700px) 50vw, 100vw"
-                   width="1200" height="1500" loading="lazy" decoding="async"
-                   alt="Пирамида из пятнадцати белых шаров на зелёном сукне (временная иллюстрация)">
-              <svg class="game-card__line" viewBox="0 0 400 500" preserveAspectRatio="none" aria-hidden="true">
-                <path pathLength="1" d="M-10 420 L220 250 L410 330"/>
-              </svg>
-            </div>
-            <div class="game-card__body">
-              <div class="game-card__top">
-                <p class="game-card__tag">Пирамида</p>
-                <svg class="game-card__balls" viewBox="0 0 72 40" aria-hidden="true">
-                  <g fill="none" stroke="currentColor" stroke-width="1.4">
-                    <circle cx="8" cy="20" r="5.6"/>
-                    <circle cx="20" cy="13.5" r="5.6"/><circle cx="20" cy="26.5" r="5.6"/>
-                    <circle cx="32" cy="7" r="5.6"/><circle cx="32" cy="20" r="5.6"/><circle cx="32" cy="33" r="5.6"/>
-                  </g>
-                  <circle cx="62" cy="20" r="5.6" class="game-card__cueball"/>
-                </svg>
-              </div>
-              <h3 class="game-card__title">Русский бильярд</h3>
-              <p class="game-card__text">Крупные шары и узкие лузы: игра, в которой решают точный расчёт и уверенная рука. Классика для тех, кто ценит каждый удар.</p>
-              <dl class="spec">
-                <div class="spec__row"><dt>Столы</dt><dd>Количество уточняйте по <a href="tel:+79697110330">телефону</a></dd></div>
-                <div class="spec__row"><dt>Стоимость</dt><dd><a href="#menu" data-menu-open="billiard">Меню → Бильярд</a></dd></div>
-              </dl>
-            </div>
-          </article>
-
-          <!-- Карточка «Пул» -->
-          <article class="game-card" data-reveal>
-            <div class="game-card__media media-placeholder" data-placeholder="Временное изображение">
-              <img src="assets/images/game-pool-600.webp"
-                   srcset="assets/images/game-pool-600.webp 600w, assets/images/game-pool-1200.webp 1200w"
-                   sizes="(min-width: 1024px) 40vw, (min-width: 700px) 50vw, 100vw"
-                   width="1200" height="1500" loading="lazy" decoding="async"
-                   alt="Цветные шары для пула, собранные в треугольник, и биток на переднем плане (временная иллюстрация)">
-              <svg class="game-card__line" viewBox="0 0 400 500" preserveAspectRatio="none" aria-hidden="true">
-                <path pathLength="1" d="M410 440 L170 260 L-10 360"/>
-              </svg>
-            </div>
-            <div class="game-card__body">
-              <div class="game-card__top">
-                <p class="game-card__tag">Американский бильярд</p>
-                <svg class="game-card__balls game-card__balls--pool" viewBox="0 0 72 40" aria-hidden="true">
-                  <circle cx="8" cy="20" r="5.6" class="b1"/>
-                  <circle cx="20" cy="13.5" r="5.6" class="b2"/><circle cx="20" cy="26.5" r="5.6" class="b3"/>
-                  <circle cx="32" cy="7" r="5.6" class="b4"/><circle cx="32" cy="20" r="5.6" class="b5"/><circle cx="32" cy="33" r="5.6" class="b2"/>
-                  <circle cx="62" cy="20" r="5.6" class="game-card__cueball"/>
-                </svg>
-              </div>
-              <h3 class="game-card__title">Пул</h3>
-              <p class="game-card__text">Цветные шары, лузы пошире и быстрый темп. Отличный формат, чтобы сыграть несколько партий с друзьями.</p>
-              <dl class="spec">
-                <div class="spec__row"><dt>Столы</dt><dd>Количество уточняйте по <a href="tel:+79697110330">телефону</a></dd></div>
-                <div class="spec__row"><dt>Стоимость</dt><dd><a href="#menu" data-menu-open="billiard">Меню → Бильярд</a></dd></div>
-              </dl>
-            </div>
-          </article>
-
-          <!-- Как сыграть -->
-          <aside class="howto" aria-labelledby="howto-title" data-reveal>
-            <h3 class="howto__title" id="howto-title">Как сыграть</h3>
-            <ol class="howto__list">
-              <li class="howto__step">
-                <span class="howto__num">01</span>
-                <div>
-                  <p class="howto__name">Позвоните</p>
-                  <p class="howto__text">Уточните, есть ли свободный стол: <a href="tel:+79697110330">+7 969 711-03-30</a></p>
-                </div>
-              </li>
-              <li class="howto__step">
-                <span class="howto__num">02</span>
-                <div>
-                  <p class="howto__name">Приезжайте</p>
-                  <p class="howto__text">Мы работаем круглосуточно — выбирайте удобное время.</p>
-                </div>
-              </li>
-              <li class="howto__step">
-                <span class="howto__num">03</span>
-                <div>
-                  <p class="howto__name">Играйте</p>
-                  <p class="howto__text">А напитки и закуски — в <a href="#menu">меню бара</a>.</p>
-                </div>
-              </li>
-            </ol>
-            <svg class="howto__trace" viewBox="0 0 300 120" aria-hidden="true">
-              <path d="M10 100 L120 20 L210 90 L290 30"/>
-              <circle cx="290" cy="30" r="5"/>
-            </svg>
-          </aside>
+        <div class="tariffs" data-tariffs data-reveal>
+          <div class="tariffs__table" role="table" aria-labelledby="billiard-title" aria-describedby="tariffs-note" data-tariffs-table></div>
+          <div class="tariffs__foot">
+            <p class="tariffs__note" id="tariffs-note" data-tariffs-note>Свободные столы и действующие тарифы уточняйте по телефону.</p>
+            <a class="btn btn--outline tariffs__call" href="tel:+79697110330">
+              <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span>+7 969 711-03-30</span>
+            </a>
+          </div>
         </div>
       </div>
     </section>
@@ -347,20 +259,15 @@
             <p class="eyebrow"><span class="eyebrow__num">02</span>Меню</p>
             <h2 class="section-title" id="menu-title">Меню бара</h2>
           </div>
-          <p class="section-lead">Пицца, фаст-фуд, снеки, напитки и кальян. Выбирай категорию — всё на одном экране.</p>
+          <p class="section-lead">Еда, напитки и кальян. Выбирай категорию — всё на одном экране.</p>
         </header>
 
         <div class="menu__app" data-menu>
-          <!-- Уведомление о демо-данных: показывается автоматически, пока в data/menu.js есть позиции с demo: true -->
-          <div class="notice" data-menu-notice hidden>
-            <svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>
-            <p><strong>Демо-данные.</strong> Позиции и цены ниже — примеры для вёрстки, их нужно заменить актуальными в файле <code>data/menu.js</code>. Действующие цены уточняйте по телефону <a href="tel:+79697110330">+7 969 711-03-30</a>.</p>
-          </div>
-
           <div class="menu__tabs-wrap">
             <div class="menu__tabs" role="tablist" aria-label="Категории меню" data-menu-tabs></div>
           </div>
           <div class="menu__panels" data-menu-panels aria-live="polite"></div>
+          <p class="menu__footnote">Цены и наличие позиций уточняйте у администратора.</p>
 
           <noscript>
             <p class="notice">Чтобы посмотреть меню, включите JavaScript — или позвоните нам: <a href="tel:+79697110330">+7 969 711-03-30</a>.</p>
@@ -380,52 +287,47 @@
           <p class="section-lead">Свет над столами, стук шаров и тишина перед ударом. Нажмите на фото, чтобы открыть его на весь экран.</p>
         </header>
 
-        <div class="notice notice--quiet" data-reveal>
-          <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg>
-          <p>Сейчас здесь временные иллюстрации. Замените их фотографиями «Кий Бара» в папке <code>assets/images</code>.</p>
-        </div>
-
         <!-- Галерея: data-caption — подпись в полноэкранном просмотре -->
         <ul class="gallery__grid" data-gallery>
           <li class="gallery__item gallery__item--hero" data-reveal>
-            <a class="gallery__link media-placeholder" data-placeholder="Временное изображение" href="assets/images/hero-2400.webp" data-caption="Общий вид зала">
-              <img src="assets/images/hero-960.webp" srcset="assets/images/hero-960.webp 960w, assets/images/hero-1600.webp 1600w" sizes="(min-width: 1024px) 60vw, 100vw" width="1600" height="900" loading="lazy" decoding="async" alt="Общий вид бильярдного зала с несколькими столами (временная иллюстрация)">
+            <a class="gallery__link" href="assets/images/hero-2400.webp" data-caption="Общий вид зала">
+              <img src="assets/images/hero-960.webp" srcset="assets/images/hero-960.webp 960w, assets/images/hero-1600.webp 1600w" sizes="(min-width: 1024px) 60vw, 100vw" width="1600" height="900" loading="lazy" decoding="async" alt="Общий вид бильярдного зала с несколькими столами">
               <span class="gallery__cap">Общий вид зала</span>
             </a>
           </li>
           <li class="gallery__item gallery__item--tall" data-reveal>
-            <a class="gallery__link media-placeholder" data-placeholder="Временное изображение" href="assets/images/gallery-light-1200.webp" data-caption="Свет над столами">
-              <img src="assets/images/gallery-light-600.webp" srcset="assets/images/gallery-light-600.webp 600w, assets/images/gallery-light-1200.webp 1200w" sizes="(min-width: 1024px) 30vw, 50vw" width="1200" height="1600" loading="lazy" decoding="async" alt="Подвесной светильник над бильярдным столом (временная иллюстрация)">
+            <a class="gallery__link" href="assets/images/gallery-light-1200.webp" data-caption="Свет над столами">
+              <img src="assets/images/gallery-light-600.webp" srcset="assets/images/gallery-light-600.webp 600w, assets/images/gallery-light-1200.webp 1200w" sizes="(min-width: 1024px) 30vw, 50vw" width="1200" height="1600" loading="lazy" decoding="async" alt="Подвесной светильник над бильярдным столом">
               <span class="gallery__cap">Свет над столами</span>
             </a>
           </li>
           <li class="gallery__item" data-reveal>
-            <a class="gallery__link media-placeholder" data-placeholder="Временное изображение" href="assets/images/gallery-pyramid-1400.webp" data-caption="Русская пирамида">
-              <img src="assets/images/gallery-pyramid-700.webp" srcset="assets/images/gallery-pyramid-700.webp 700w, assets/images/gallery-pyramid-1400.webp 1400w" sizes="(min-width: 1024px) 25vw, 50vw" width="1400" height="1400" loading="lazy" decoding="async" alt="Пирамида пронумерованных шаров, вид сверху (временная иллюстрация)">
+            <a class="gallery__link" href="assets/images/gallery-pyramid-1400.webp" data-caption="Русская пирамида">
+              <img src="assets/images/gallery-pyramid-700.webp" srcset="assets/images/gallery-pyramid-700.webp 700w, assets/images/gallery-pyramid-1400.webp 1400w" sizes="(min-width: 1024px) 25vw, 50vw" width="1400" height="1400" loading="lazy" decoding="async" alt="Пирамида пронумерованных шаров, вид сверху">
               <span class="gallery__cap">Русская пирамида</span>
             </a>
           </li>
           <li class="gallery__item gallery__item--wide" data-reveal>
-            <a class="gallery__link media-placeholder" data-placeholder="Временное изображение" href="assets/images/gallery-cue-1800.webp" data-caption="Перед ударом">
-              <img src="assets/images/gallery-cue-900.webp" srcset="assets/images/gallery-cue-900.webp 900w, assets/images/gallery-cue-1800.webp 1800w" sizes="(min-width: 1024px) 50vw, 100vw" width="1800" height="1200" loading="lazy" decoding="async" alt="Кий нацелен в биток на зелёном сукне (временная иллюстрация)">
+            <a class="gallery__link" href="assets/images/gallery-cue-1800.webp" data-caption="Перед ударом">
+              <img src="assets/images/gallery-cue-900.webp" srcset="assets/images/gallery-cue-900.webp 900w, assets/images/gallery-cue-1800.webp 1800w" sizes="(min-width: 1024px) 50vw, 100vw" width="1800" height="1200" loading="lazy" decoding="async" alt="Кий нацелен в биток на зелёном сукне">
               <span class="gallery__cap">Перед ударом</span>
             </a>
           </li>
           <li class="gallery__item gallery__item--tall" data-reveal>
-            <a class="gallery__link media-placeholder" data-placeholder="Временное изображение" href="assets/images/gallery-bar-1200.webp" data-caption="Бар">
-              <img src="assets/images/gallery-bar-600.webp" srcset="assets/images/gallery-bar-600.webp 600w, assets/images/gallery-bar-1200.webp 1200w" sizes="(min-width: 1024px) 25vw, 50vw" width="1200" height="1500" loading="lazy" decoding="async" alt="Барная стойка с подсвеченными полками и бокалами пива (временная иллюстрация)">
+            <a class="gallery__link" href="assets/images/gallery-bar-1200.webp" data-caption="Бар">
+              <img src="assets/images/gallery-bar-600.webp" srcset="assets/images/gallery-bar-600.webp 600w, assets/images/gallery-bar-1200.webp 1200w" sizes="(min-width: 1024px) 25vw, 50vw" width="1200" height="1500" loading="lazy" decoding="async" alt="Барная стойка с подсвеченными полками и бокалами пива">
               <span class="gallery__cap">Бар</span>
             </a>
           </li>
           <li class="gallery__item" data-reveal>
-            <a class="gallery__link media-placeholder" data-placeholder="Временное изображение" href="assets/images/gallery-pocket-1400.webp" data-caption="Детали стола">
-              <img src="assets/images/gallery-pocket-700.webp" srcset="assets/images/gallery-pocket-700.webp 700w, assets/images/gallery-pocket-1400.webp 1400w" sizes="(min-width: 1024px) 25vw, 50vw" width="1400" height="1400" loading="lazy" decoding="async" alt="Угловая луза и шар рядом с ней (временная иллюстрация)">
+            <a class="gallery__link" href="assets/images/gallery-pocket-1400.webp" data-caption="Детали стола">
+              <img src="assets/images/gallery-pocket-700.webp" srcset="assets/images/gallery-pocket-700.webp 700w, assets/images/gallery-pocket-1400.webp 1400w" sizes="(min-width: 1024px) 25vw, 50vw" width="1400" height="1400" loading="lazy" decoding="async" alt="Угловая луза и шар рядом с ней">
               <span class="gallery__cap">Детали стола</span>
             </a>
           </li>
           <li class="gallery__item gallery__item--wide" data-reveal>
-            <a class="gallery__link media-placeholder" data-placeholder="Временное изображение" href="assets/images/gallery-hall-1800.webp" data-caption="Игровой зал">
-              <img src="assets/images/gallery-hall-900.webp" srcset="assets/images/gallery-hall-900.webp 900w, assets/images/gallery-hall-1800.webp 1800w" sizes="(min-width: 1024px) 50vw, 100vw" width="1800" height="1200" loading="lazy" decoding="async" alt="Игровой зал с бильярдными столами под светильниками (временная иллюстрация)">
+            <a class="gallery__link" href="assets/images/gallery-hall-1800.webp" data-caption="Игровой зал">
+              <img src="assets/images/gallery-hall-900.webp" srcset="assets/images/gallery-hall-900.webp 900w, assets/images/gallery-hall-1800.webp 1800w" sizes="(min-width: 1024px) 50vw, 100vw" width="1800" height="1200" loading="lazy" decoding="async" alt="Игровой зал с бильярдными столами под светильниками">
               <span class="gallery__cap">Игровой зал</span>
             </a>
           </li>
@@ -453,8 +355,8 @@
           <p class="about__lead">«Кий Бар» — пространство для тех, кто любит бильярд, хорошую компанию и атмосферу настоящей игры.</p>
           <p>Здесь можно провести вечер с друзьями, сыграть партию или просто отдохнуть.</p>
           <p>Работаем круглосуточно — выбирай удобное время для своей игры.</p>
-          <figure class="about__figure media-placeholder" data-placeholder="Временное изображение">
-            <img src="assets/images/about-600.webp" srcset="assets/images/about-600.webp 600w, assets/images/about-1200.webp 1200w" sizes="(min-width: 1024px) 34vw, 100vw" width="1200" height="1500" loading="lazy" decoding="async" alt="Бильярдный стол с кием на сукне под светом лампы (временная иллюстрация)">
+          <figure class="about__figure">
+            <img src="assets/images/about-600.webp" srcset="assets/images/about-600.webp 600w, assets/images/about-1200.webp 1200w" sizes="(min-width: 1024px) 34vw, 100vw" width="1200" height="1500" loading="lazy" decoding="async" alt="Бильярдный стол с кием на сукне под светом лампы">
           </figure>
         </div>
       </div>
@@ -652,6 +554,8 @@
 
   <div class="toast" data-toast role="status" aria-live="polite"></div>
 
+  <script src="data/tariffs.js" defer></script>
+  <script src="js/tariffs.js" defer></script>
   <script src="data/menu.js" defer></script>
   <script src="js/menu.js" defer></script>
   <script src="js/gallery.js" defer></script>
