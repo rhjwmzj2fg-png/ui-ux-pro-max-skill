@@ -19,7 +19,8 @@
        title        — название на сайте
        subtitle     — короткая подпись (необязательно)
        balls        — 'white' (русский бильярд) или 'color' (пул): мини-иконка шаров
-       image        — превью: { src, srcset, fallback, alt } (необязательно)
+       image        — превью: { src, srcset, fallback, position, alt } (необязательно);
+                      position — какая часть фото видна в миниатюре (CSS object-position)
        prices       — { <id колонки>: число }. null → «уточняйте»
 
    Чтобы убрать вид бильярда, удалите его объект из games.
@@ -41,10 +42,11 @@ window.KIY_TARIFFS = {
       subtitle: 'Пирамида · белые шары',
       balls: 'white',
       image: {
-        src: 'assets/images/tariff-russian-400.webp',
-        srcset: 'assets/images/tariff-russian-400.webp 400w',
-        fallback: 'assets/images/tariff-russian-400.webp',
-        alt: 'Белые шары русского бильярда на зелёном сукне',
+        src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Russian-style_billiards_in_Chi%C8%99in%C4%83u_%283105311353%29.jpg/500px-Russian-style_billiards_in_Chi%C8%99in%C4%83u_%283105311353%29.jpg',
+        srcset: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Russian-style_billiards_in_Chi%C8%99in%C4%83u_%283105311353%29.jpg/500px-Russian-style_billiards_in_Chi%C8%99in%C4%83u_%283105311353%29.jpg 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Russian-style_billiards_in_Chi%C8%99in%C4%83u_%283105311353%29.jpg/960px-Russian-style_billiards_in_Chi%C8%99in%C4%83u_%283105311353%29.jpg 960w',
+        fallback: 'assets/images/tariff-russian-480.webp',
+        position: '100% 50%',
+        alt: 'Белые шары на столе для русского бильярда',
       },
       prices: { weekdays: 600, weekends: 800 },
     },
@@ -54,10 +56,11 @@ window.KIY_TARIFFS = {
       subtitle: 'Американский бильярд',
       balls: 'color',
       image: {
-        src: 'assets/images/tariff-pool-400.webp',
-        srcset: 'assets/images/tariff-pool-400.webp 400w',
-        fallback: 'assets/images/tariff-pool-400.webp',
-        alt: 'Разноцветные шары для пула на бильярдном столе',
+        src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Pool_Tournament_%289802016%29.jpg/500px-Pool_Tournament_%289802016%29.jpg',
+        srcset: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Pool_Tournament_%289802016%29.jpg/500px-Pool_Tournament_%289802016%29.jpg 500w, https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Pool_Tournament_%289802016%29.jpg/960px-Pool_Tournament_%289802016%29.jpg 960w',
+        fallback: 'assets/images/tariff-pool-480.webp',
+        position: '50% 50%',
+        alt: 'Цветные шары для пула, собранные в треугольник',
       },
       prices: { weekdays: 500, weekends: 700 },
     },

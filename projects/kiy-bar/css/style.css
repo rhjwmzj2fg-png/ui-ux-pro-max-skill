@@ -635,14 +635,14 @@ a[href^="tel:"] { white-space: nowrap; }
   object-position: 60% 50%;
 }
 @media (max-width: 1080px) and (orientation: portrait) {
-  .hero__img { object-position: 50% 18%; }
+  .hero__img { object-position: 46% 50%; }
 }
 .hero__shade {
   position: absolute;
   inset: 0;
   z-index: -2;
   background:
-    linear-gradient(180deg, rgb(23 24 25 / .62) 0%, rgb(23 24 25 / 0) 22%),
+    linear-gradient(180deg, rgb(23 24 25 / .72) 0%, rgb(23 24 25 / .2) 18%, rgb(23 24 25 / 0) 30%),
     linear-gradient(0deg, rgb(23 24 25 / .96) 0%, rgb(23 24 25 / .6) 34%, rgb(23 24 25 / 0) 62%),
     linear-gradient(90deg, rgb(23 24 25 / .55) 0%, rgb(23 24 25 / 0) 60%);
 }
@@ -1498,6 +1498,41 @@ a[href^="tel:"] { white-space: nowrap; }
   color: var(--c-mist);
 }
 .footer__bottom p:first-child { font-weight: 700; letter-spacing: .14em; color: var(--c-paper); }
+
+/* Авторы фотографий (условие лицензий Creative Commons) */
+.credits { margin-top: 18px; font-size: .75rem; color: var(--c-mist); }
+.credits summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--c-mist);
+  transition: color var(--t-fast);
+}
+.credits summary::-webkit-details-marker { display: none; }
+.credits summary::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--t) var(--ease-out);
+}
+.credits[open] summary::after { transform: translateY(1px) rotate(-135deg); }
+.credits summary:hover { color: var(--c-paper); }
+.credits__note { margin-top: 6px; max-width: 72ch; }
+.credits__list {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  padding-left: 0;
+  line-height: 1.5;
+}
+.credits__list a { color: var(--c-paper); text-decoration: underline; text-decoration-color: rgb(244 243 240 / .3); text-underline-offset: 2px; }
+.credits__list a:hover { text-decoration-color: currentColor; }
 
 /* ==========================================================================
    Быстрые действия (телефон)

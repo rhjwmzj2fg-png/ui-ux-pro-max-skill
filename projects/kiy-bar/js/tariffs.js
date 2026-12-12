@@ -73,6 +73,7 @@
       img.src = g.image.src;
       if (g.image.srcset) { img.srcset = g.image.srcset; img.sizes = '(min-width: 768px) 120px, 64px'; }
       if (g.image.fallback) img.setAttribute('data-fallback', g.image.fallback);
+      if (g.image.position) img.style.objectPosition = g.image.position;
       img.alt = g.image.alt || '';
       img.width = 240; img.height = 180;
       img.loading = 'lazy';
