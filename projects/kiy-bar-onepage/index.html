@@ -40,7 +40,7 @@
      согласия на обработку персональных данных. Сервер для заявок пока не подключён: форма ничего не отправляет и прямо пишет
      об этом посетителю (как подключить сервер, сказано в README). Сервер обязан повторить все проверки.
 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cpzmd4XD6tDJZbgWTiESgo6BSYzmhN8ITBN2m5jpdEI=' 'sha256-m2fnPoTUvIWrhnrhVyy87B/7Qqmi6eyCHMLtAEPqhoo=' 'sha256-HZ39QubdRKX738m1AofrD6VhMsKlXXKj2F6EC4qG58Q='; style-src 'sha256-My1xmOjBTwd2YmQPkXUHxXJNDseVFtzeFbbpz+7DhHY=' 'sha256-X4lHpDrVgyywv3zQSM1RWebv64QznnAuVKvS2u3U1lc='; font-src data:; img-src data: https://images.pexels.com; connect-src 'none'; form-action 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; media-src 'none'; require-trusted-types-for 'script'; trusted-types kiybar; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cpzmd4XD6tDJZbgWTiESgo6BSYzmhN8ITBN2m5jpdEI=' 'sha256-m2fnPoTUvIWrhnrhVyy87B/7Qqmi6eyCHMLtAEPqhoo=' 'sha256-gb+aiuUhKELOnSwdhBvUQrWRiiF53OqWDOhvE2z+XUc='; style-src 'sha256-My1xmOjBTwd2YmQPkXUHxXJNDseVFtzeFbbpz+7DhHY=' 'sha256-X4lHpDrVgyywv3zQSM1RWebv64QznnAuVKvS2u3U1lc='; font-src data:; img-src data: https://images.pexels.com; connect-src 'none'; form-action 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; media-src 'none'; require-trusted-types-for 'script'; trusted-types kiybar; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>(function(){var d=document.documentElement,ok=false;try{ok=window.top===window.self||window.top.location.origin===window.location.origin}catch(e){ok=false}if(!ok){d.setAttribute('data-framed','');return}d.classList.add('js');var still=false;try{still=window.matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){still=false}if(!still){d.classList.add('js-anim')}document.addEventListener('DOMContentLoaded',function(){window.setTimeout(function(){if(!d.classList.contains('js-ready')){d.classList.remove('js','js-anim')}},0)})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1661,25 +1661,29 @@
   };
 
   /* ================= Панель «Позвонить / Забронировать» на телефоне ================= */
-  // Пока форма брони на экране или открыто меню, панель уезжает вниз: не закрывает поля и кнопку отправки
+  // Пока на экране форма брони или подтверждение заявки, а также пока открыто меню, панель уезжает вниз:
+  // не закрывает поля, кнопку отправки и кнопку «Вернуться к форме»
   const initCallbar = () => {
     const bar = $('.callbar');
     if (!bar) return;
-    const form = $('#booking-form');
-    let formOn = false;
+    const zones = ['#booking-form', '#booking-done'].map((s) => $(s)).filter(Boolean);
+    const onScreen = new Set();
     const sync = () => {
-      const away = formOn || document.body.classList.contains('menu-open');
+      const away = onScreen.size > 0 || document.body.classList.contains('menu-open');
       bar.classList.toggle('is-away', away);
       bar.inert = away;
     };
-    if (form && 'IntersectionObserver' in window) {
-      // форма, ушедшая под шапку, уже не на экране
-      new IntersectionObserver((entries) => { formOn = entries[entries.length - 1].isIntersecting; sync(); }, { rootMargin: `-${headerLine()}px 0px 0px 0px` }).observe(form);
+    if (zones.length && 'IntersectionObserver' in window) {
+      // блок, ушедший под шапку, уже не на экране; скрытый блок (hidden) тоже не считается
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((e) => { if (e.isIntersecting) onScreen.add(e.target); else onScreen.delete(e.target); });
+        sync();
+      }, { rootMargin: `-${headerLine()}px 0px 0px 0px` });
+      zones.forEach((z) => io.observe(z));
     }
     new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     sync();
   };
-
   /* ================= Запуск ================= */
   // Каждая часть запускается отдельно: ошибка в одной не выключает остальные.
   // Если не запустилось появление при прокрутке, весь контент сразу показывается без анимации.
