@@ -75,11 +75,9 @@ def fetch(url, dest):
             time.sleep(PAUSE)
             return dest
         except urllib.error.HTTPError as e:
-            if e.code == 429:
-                wait = int(e.headers.get("Retry-After") or 30) + 15 * attempt
-                print("  429 from Wikimedia, waiting %ds" % wait, file=sys.stderr)
-                time.sleep(wait)
-                continue
+            if e.code == 429:  # Wikimedia asks us to back off: stop rather than hammer it
+                sys.exit("Wikimedia answered 429 for %s\nIt rate-limits some networks (robot policy). "
+                         "Try again later or from another network; finished files are kept." % url)
             raise
         except (urllib.error.URLError, RuntimeError) as e:
             print("  retry:", e, file=sys.stderr)
@@ -250,7 +248,7 @@ PAGE = """<!doctype html>
 <a class="skip-link" href="#main">Перейти к содержанию</a>
 <header class="site-header is-scrolled">
   <div class="header__inner">
-    <a class="brand" href="index.html" aria-label="AS-Import&amp;Sales Cars — на главную"><span class="logo-mark" role="img" aria-label="AS-Import&amp;Sales Cars"></span></a>
+    <a class="brand" href="index.html" aria-label="AS-Import&amp;Sales Cars — на главную"><img class="logo-mark" src="assets/img/logo.svg" alt="AS-Import&amp;Sales Cars" width="2172" height="724" decoding="async"></a>
     <div class="header__actions" style="margin-left:auto">
       <a class="btn btn--ghost btn--sm" href="index.html#cars">
         <span class="btn__label"><span data-text="К автомобилям">К автомобилям</span></span>

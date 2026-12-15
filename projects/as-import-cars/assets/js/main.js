@@ -235,40 +235,9 @@
   if (!motion) return; // ---- everything below is progressive motion ----
 
   /* ------------------------------------------------------------------ */
-  /* Custom cursor                                                      */
+  /* Pointer details (desktop only; the system cursor is kept)          */
   /* ------------------------------------------------------------------ */
   if (fine) {
-    var cur = $('.cursor');
-    if (cur) {
-      root.classList.add('has-cursor');
-      cur.classList.add('is-hidden');
-      var dot = $('.cursor__dot', cur), ring = $('.cursor__ring', cur), label = $('.cursor__label', cur);
-      var dX = gsap.quickTo(dot, 'x', { duration: 0.06, ease: 'none' }), dY = gsap.quickTo(dot, 'y', { duration: 0.06, ease: 'none' });
-      var rX = gsap.quickTo(ring, 'x', { duration: 0.45, ease: 'power3' }), rY = gsap.quickTo(ring, 'y', { duration: 0.45, ease: 'power3' });
-      w.addEventListener('pointermove', function (e) {
-        if (e.pointerType && e.pointerType !== 'mouse') return;
-        dX(e.clientX); dY(e.clientY); rX(e.clientX); rY(e.clientY);
-        cur.classList.remove('is-hidden');
-      }, { passive: true });
-      d.addEventListener('mouseout', function (e) { if (!e.relatedTarget) cur.classList.add('is-hidden'); });
-      d.addEventListener('pointerdown', function () { cur.classList.add('is-down'); });
-      d.addEventListener('pointerup', function () { cur.classList.remove('is-down'); });
-      d.addEventListener('pointerover', function (e) {
-        var t = e.target;
-        if (t.closest('input, textarea')) { cur.classList.add('is-hidden'); return; }
-        var lab = t.closest('[data-cursor-label]');
-        var inter = t.closest('a, button, summary, label, [data-cursor]');
-        if (lab && (!inter || !lab.contains(inter) || inter === lab)) {
-          label.textContent = lab.dataset.cursorLabel;
-          cur.classList.add('has-label'); cur.classList.remove('is-hover');
-        } else if (inter) {
-          cur.classList.add('is-hover'); cur.classList.remove('has-label');
-        } else {
-          cur.classList.remove('is-hover', 'has-label');
-        }
-      });
-    }
-
     /* Magnetic elements */
     $$('[data-magnetic]').forEach(function (el) {
       var s = parseFloat(el.dataset.magneticStrength) || 0.28;
@@ -282,18 +251,14 @@
       el.addEventListener('pointerleave', function () { xTo(0); yTo(0); });
     });
 
-    /* Car cards: tilt + glare */
+    /* Car cards: gentle tilt */
     $$('.car').forEach(function (card) {
-      var media = $('.car__media', card);
       var rx = gsap.quickTo(card, 'rotationX', { duration: 0.7, ease: 'power3' });
       var ry = gsap.quickTo(card, 'rotationY', { duration: 0.7, ease: 'power3' });
       card.addEventListener('pointermove', function (e) {
         var r = card.getBoundingClientRect();
         var px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
         ry((px - 0.5) * 7); rx((0.5 - py) * 5);
-        var m = media.getBoundingClientRect();
-        media.style.setProperty('--mx', ((e.clientX - m.left) / m.width * 100) + '%');
-        media.style.setProperty('--my', ((e.clientY - m.top) / m.height * 100) + '%');
       });
       card.addEventListener('pointerleave', function () { rx(0); ry(0); });
     });
@@ -317,31 +282,6 @@
         hero.style.setProperty('--glow', '1');
       });
       hero.addEventListener('pointerleave', function () { hero.style.setProperty('--glow', '0'); });
-    }
-
-    /* Services: floating preview follows cursor */
-    var preview = $('.service-preview'), list = $('.services');
-    if (preview && list && w.innerWidth >= 1024) {
-      var imgs = $$('img', preview);
-      gsap.set(preview, { xPercent: -50, yPercent: -50, scale: 0.6, opacity: 0, rotation: -6 });
-      var pX = gsap.quickTo(preview, 'x', { duration: 0.65, ease: 'power3' });
-      var pY = gsap.quickTo(preview, 'y', { duration: 0.65, ease: 'power3' });
-      var lastX = 0;
-      list.addEventListener('pointermove', function (e) {
-        pX(e.clientX + 40); pY(e.clientY);
-        var v = gsap.utils.clamp(-10, 10, (e.clientX - lastX) * 0.4); lastX = e.clientX;
-        gsap.to(preview, { rotation: v, duration: 0.6, ease: 'power3', overwrite: 'auto' });
-      });
-      $$('.service', list).forEach(function (row) {
-        row.addEventListener('pointerenter', function () {
-          var i = +row.dataset.preview;
-          imgs.forEach(function (im, j) { im.classList.toggle('is-on', i === j); });
-          gsap.to(preview, { opacity: 1, scale: 1, duration: 0.6, ease: 'expo.out' });
-        });
-      });
-      list.addEventListener('pointerleave', function () {
-        gsap.to(preview, { opacity: 0, scale: 0.6, duration: 0.45, ease: 'power3.in' });
-      });
     }
   }
 
