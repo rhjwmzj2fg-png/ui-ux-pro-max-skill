@@ -1,12 +1,24 @@
 {
   "hero": {
-    "aspect": "4:3",
+    "aspect": "3:2",
     "pick": 0,
     "focus": [
       0.5,
       0.5
     ],
     "candidates": [
+      {
+        "file": "Land Rover Ride & Drive Desert Event | Alfardan Premier Motors Qatar (Flickr 17043483970)",
+        "page": "https://www.flickr.com/photos/landrovermena/17043483970/",
+        "original": "https://live.staticflickr.com/7685/17043483970_45374ccfbb_b.jpg",
+        "width": 1024,
+        "height": 682,
+        "artist": "Land Rover MENA",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/",
+        "source": "flickr",
+        "flickr_id": "17043483970"
+      },
       {
         "file": "Zeekr 001 (Flickr 51664482533)",
         "page": "https://www.flickr.com/photos/bfishadow/51664482533/",
@@ -61,10 +73,22 @@
     "aspect": "4:3",
     "pick": 0,
     "focus": [
-      0.5,
+      0.95,
       0.5
     ],
     "candidates": [
+      {
+        "file": "Volkswagen Multivan Executive 2018 (Flickr 40533843270)",
+        "page": "https://www.flickr.com/photos/janitors/40533843270/",
+        "original": "https://live.staticflickr.com/1728/40533843270_b8edb1340d_b.jpg",
+        "width": 1024,
+        "height": 683,
+        "artist": "Kārlis Dambrāns",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/",
+        "source": "flickr",
+        "flickr_id": "40533843270"
+      },
       {
         "file": "Volkswagen T7 Multivan 2.0 TSI (2022) (Flickr 53461430521)",
         "page": "https://www.flickr.com/photos/charles79/53461430521/",

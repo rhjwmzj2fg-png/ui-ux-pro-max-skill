@@ -392,8 +392,16 @@ html.lenis, html.lenis body { height: auto; }
 .hero__shade {
   position: absolute; inset: 0; z-index: -2;
   background:
+    radial-gradient(42% 34% at 80% 66%, rgba(11,11,12,.62) 0%, rgba(11,11,12,0) 100%),
     linear-gradient(180deg, rgba(11,11,12,.7) 0%, rgba(11,11,12,.12) 26%, rgba(11,11,12,.2) 56%, rgba(11,11,12,.92) 88%, var(--bg) 100%),
     linear-gradient(90deg, rgba(11,11,12,.88) 0%, rgba(11,11,12,.45) 42%, rgba(11,11,12,0) 72%);
+}
+@media (max-width: 899px) {
+  .hero__media img { object-position: 86% 58%; }
+  .hero__shade {
+    background:
+      linear-gradient(180deg, rgba(11,11,12,.62) 0%, rgba(11,11,12,.52) 30%, rgba(11,11,12,.7) 62%, rgba(11,11,12,.92) 86%, var(--bg) 100%);
+  }
 }
 .hero__glow {
   position: absolute; inset: 0; z-index: -1; pointer-events: none;
