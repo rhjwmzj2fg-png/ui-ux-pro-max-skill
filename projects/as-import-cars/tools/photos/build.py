@@ -43,11 +43,11 @@ UA = "AS-Import-Site-PhotoBuild/1.0 (static site build; one-off download of cred
 PAUSE = 2.5  # seconds between requests: be polite to the photo hosts
 
 NAMES = {
-    "hero": "Главный экран", "band": "Фото-пауза между разделами", "vw-multivan": "Volkswagen Multivan",
+    "hero": "Главный экран: BMW i7", "band": "Фото-пауза между разделами", "vw-multivan": "Volkswagen Multivan",
     "mercedes-e": "Mercedes-Benz E-Класс", "bmw-x5": "BMW X5", "kia-carnival": "Kia Carnival",
     "hyundai-elantra": "Hyundai Elantra", "genesis-gv70": "Genesis GV70", "zeekr-001": "Zeekr 001",
     "byd-han": "BYD Han", "voyah-free": "Voyah Free",
-    "bg-cars": "Фон раздела «Примеры»: салон Genesis GV70", "bg-invite": "Фон блока отзывов: Volkswagen Multivan",
+    "bg-cars": "Фон раздела «Примеры»: салон Genesis GV70", "bg-invite": "Фон блока отзывов: BMW 4 серии, кабриолет",
     "bg-request": "Фон раздела заявки: Genesis GV70 в дороге",
 }
 SOURCES = {"flickr": "Flickr", "commons": "Wikimedia Commons"}

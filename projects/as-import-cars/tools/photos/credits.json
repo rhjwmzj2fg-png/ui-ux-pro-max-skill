@@ -1,13 +1,13 @@
 {
   "hero": {
-    "file": "Land Rover Ride & Drive Desert Event | Alfardan Premier Motors Qatar (Flickr 17043483970)",
-    "page": "https://www.flickr.com/photos/landrovermena/17043483970/",
-    "artist": "Land Rover MENA",
+    "file": "BMW i7 xDrive60 (G26, 2023) (Flickr 53051141523)",
+    "page": "https://www.flickr.com/photos/charles79/53051141523/",
+    "artist": "Charles (charles79)",
     "license": "CC BY 2.0",
     "license_url": "https://creativecommons.org/licenses/by/2.0/",
     "source": "Flickr",
     "widths": {
-      "1024": 1023
+      "1024": 986
     }
   },
   "vw-multivan": {
@@ -131,15 +131,15 @@
     }
   },
   "bg-invite": {
-    "file": "Volkswagen T7 Multivan 2.0 TSI (2024) (Flickr 54534165301)",
-    "page": "https://www.flickr.com/photos/charles79/54534165301/",
-    "artist": "Charles (charles79)",
-    "license": "CC BY 2.0",
-    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "file": "Cruising on Highway 1 (Flickr 44694961065)",
+    "page": "https://www.flickr.com/photos/pedrosz/44694961065/",
+    "artist": "Pedro Szekely",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
     "source": "Flickr",
     "widths": {
       "640": 640,
-      "1024": 1024
+      "1024": 968
     }
   },
   "bg-request": {

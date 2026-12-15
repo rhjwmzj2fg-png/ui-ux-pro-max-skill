@@ -396,11 +396,23 @@ html.lenis, html.lenis body { height: auto; }
     linear-gradient(180deg, rgba(11,11,12,.7) 0%, rgba(11,11,12,.12) 26%, rgba(11,11,12,.2) 56%, rgba(11,11,12,.92) 88%, var(--bg) 100%),
     linear-gradient(90deg, rgba(11,11,12,.88) 0%, rgba(11,11,12,.45) 42%, rgba(11,11,12,0) 72%);
 }
+/* Phones and tablets: a full-width photo band on top, so the whole car stays
+   visible, with the headline and buttons below it instead of over it. */
 @media (max-width: 899px) {
-  .hero__media img { object-position: 86% 58%; }
+  .hero {
+    --hero-ph: calc(var(--header-h) + 62vw);
+    justify-content: flex-start;
+    padding-top: calc(var(--hero-ph) - 30px);
+  }
+  .hero__media {
+    bottom: auto; height: var(--hero-ph);
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 70%, transparent 100%);
+            mask-image: linear-gradient(180deg, #000 0%, #000 70%, transparent 100%);
+  }
+  .hero__media img { object-position: 60% 50%; }
   .hero__shade {
-    background:
-      linear-gradient(180deg, rgba(11,11,12,.62) 0%, rgba(11,11,12,.52) 30%, rgba(11,11,12,.7) 62%, rgba(11,11,12,.92) 86%, var(--bg) 100%);
+    bottom: auto; height: var(--hero-ph);
+    background: linear-gradient(180deg, rgba(11,11,12,.62) 0%, rgba(11,11,12,0) 34%);
   }
 }
 .hero__glow {
@@ -804,7 +816,7 @@ html.lenis, html.lenis body { height: auto; }
 }
 .invite__photo { z-index: -2; border-radius: inherit; }
 .invite__photo img { object-position: 50% 46%; }
-.invite__photo::after { background: radial-gradient(72% 82% at 50% 50%, rgba(16, 16, 18, .86) 0%, rgba(16, 16, 18, .58) 100%); }
+.invite__photo::after { background: radial-gradient(64% 74% at 50% 50%, rgba(16, 16, 18, .8) 0%, rgba(16, 16, 18, .42) 100%); }
 
 /* ---------- Reviews invite ---------- */
 .invite {
@@ -826,6 +838,17 @@ html.lenis, html.lenis body { height: auto; }
 .invite__text { margin: 28px auto 0; max-width: 52ch; color: var(--fg-2); font-size: var(--fs-lead); }
 .invite__ctas { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 40px; }
 .invite__tag { margin-top: 36px; font-size: .72rem; letter-spacing: .22em; text-transform: uppercase; font-weight: 700; color: var(--fg-3); }
+/* Phones and tablets: the photo becomes a banner at the top of the card. */
+@media (max-width: 899px) {
+  .invite { --inv-ph: 64vw; padding-top: calc(var(--inv-ph) - 12px); }
+  .invite__photo {
+    bottom: auto; height: var(--inv-ph);
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
+            mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
+  }
+  .invite__photo img { object-position: 20% 50%; }
+  .invite__photo::after { background: none; }
+}
 
 /* ---------- FAQ ---------- */
 .faq-grid { display: grid; gap: 48px; }
