@@ -1,6 +1,7 @@
 """Photo pipeline for the AS-Import&Sales Cars site.
 
-Downloads the chosen Wikimedia Commons photos (free licences, see selection.json),
+Downloads the chosen photos (free licences: CC0, CC BY, CC BY-SA; Flickr or
+Wikimedia Commons, see selection.json),
 crops and colour-grades them the same way, writes the responsive WebP/JPEG files
 the site expects, fills the photo credits on index.html and regenerates credits.html.
 
@@ -15,6 +16,7 @@ Needs Python 3.8+ and Pillow (pip install pillow). Run from anywhere:
 Focus is the crop anchor: 0,0 keeps the top-left, 1,1 the bottom-right, 0.5,0.5 the centre.
 """
 import argparse
+import hashlib
 import html
 import io
 import json
@@ -38,14 +40,19 @@ CREDITS = os.path.join(HERE, "credits.json")
 CACHE = os.path.join(HERE, ".cache")
 OUT = os.path.join(SITE, "assets", "img", "cars")
 UA = "AS-Import-Site-PhotoBuild/1.0 (static site build; one-off download of credited CC images) python-urllib"
-PAUSE = 2.5  # seconds between requests: be polite to Wikimedia
+PAUSE = 2.5  # seconds between requests: be polite to the photo hosts
 
 NAMES = {
-    "hero": "Главный экран", "vw-multivan": "Volkswagen Multivan", "mercedes-e": "Mercedes-Benz E-Класс",
-    "bmw-x5": "BMW X5", "kia-carnival": "Kia Carnival", "hyundai-elantra": "Hyundai Elantra",
-    "genesis-gv70": "Genesis GV70", "zeekr-009": "Zeekr 009", "byd-han": "BYD Han", "li-l7": "Li Auto L7",
+    "hero": "Главный экран", "band": "Фото-пауза между разделами", "vw-multivan": "Volkswagen Multivan",
+    "mercedes-e": "Mercedes-Benz E-Класс", "bmw-x5": "BMW X5", "kia-carnival": "Kia Carnival",
+    "hyundai-elantra": "Hyundai Elantra", "genesis-gv70": "Genesis GV70", "zeekr-001": "Zeekr 001",
+    "byd-han": "BYD Han", "voyah-free": "Voyah Free",
+    "bg-cars": "Фон раздела «Примеры»: салон Genesis GV70", "bg-invite": "Фон блока отзывов: Volkswagen Multivan",
+    "bg-request": "Фон раздела заявки: Genesis GV70 в дороге",
 }
-SIZES = {"hero": [1024, 1600, 2400]}
+SOURCES = {"flickr": "Flickr", "commons": "Wikimedia Commons"}
+SIZES = {"hero": [1024, 1600, 2400], "band": [1024, 1600, 2400],
+         "bg-cars": [640, 1024], "bg-invite": [640, 1024], "bg-request": [640, 1024]}
 DEFAULT_SIZES = [640, 1024, 1600]
 
 
@@ -75,20 +82,20 @@ def fetch(url, dest):
             time.sleep(PAUSE)
             return dest
         except urllib.error.HTTPError as e:
-            if e.code == 429:  # Wikimedia asks us to back off: stop rather than hammer it
-                sys.exit("Wikimedia answered 429 for %s\nIt rate-limits some networks (robot policy). "
+            if e.code == 429:  # the host asks us to back off: stop rather than hammer it
+                sys.exit("The photo host answered 429 for %s\nWikimedia rate-limits some networks (robot policy). "
                          "Try again later or from another network; finished files are kept." % url)
             raise
         except (urllib.error.URLError, RuntimeError) as e:
             print("  retry:", e, file=sys.stderr)
             time.sleep(10 * (attempt + 1))
-    sys.exit("Wikimedia keeps refusing %s\nIt rate-limits some networks (robot policy). Try again later "
+    sys.exit("The photo host keeps refusing %s\nTry again later "
              "or from another network." % url)
 
 
 def source(c, want):
-    """Pick the smallest standard size that is at least `want` px wide."""
-    if c["width"] <= want:
+    """Commons: the smallest standard thumbnail at least `want` px wide. Flickr: the given file."""
+    if c.get("source") == "flickr" or c["width"] <= want:
         return c["original"], "orig"
     return thumb_url(c["original"], want), str(want)
 
@@ -122,7 +129,8 @@ def process(slug, slot, credits):
     hero = slug == "hero"
     url, tag = source(c, 3840 if hero else 1920)
     ext = os.path.splitext(urllib.parse.unquote(url))[1].lower() or ".jpg"
-    raw = fetch(url, os.path.join(CACHE, "raw", "%s-%d-%s%s" % (slug, slot.get("pick", 0), tag, ext)))
+    key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:10]  # keyed by URL, so a new pick never reuses a stale file
+    raw = fetch(url, os.path.join(CACHE, "raw", "%s-%s-%s%s" % (slug, key, tag, ext)))
     im = Image.open(raw)
     im.load()
     im = im.convert("RGB")
@@ -130,15 +138,24 @@ def process(slug, slot, credits):
     fx, fy = slot.get("focus", [0.5, 0.5])
     im = grade(crop(im, r, fx, fy))
     os.makedirs(OUT, exist_ok=True)
+    widths = {}
     for label in SIZES.get(slug, DEFAULT_SIZES):
+        base = os.path.join(OUT, "%s-%d" % (slug, label))
         w = min(label, im.width)
+        if widths and w <= max(widths.values()):  # never upscale: drop sizes the source cannot fill
+            for ext in (".jpg", ".webp"):
+                if os.path.exists(base + ext):
+                    os.remove(base + ext)
+            continue
         out = im.resize((w, round(w / r)), Image.LANCZOS)
         if w <= 1024:
             out = out.filter(ImageFilter.UnsharpMask(radius=0.8, percent=40, threshold=2))
-        base = os.path.join(OUT, "%s-%d" % (slug, label))
-        out.save(base + ".jpg", quality=82, optimize=True, progressive=True)
-        out.save(base + ".webp", quality=80, method=6)
-    credits[slug] = {k: c[k] for k in ("file", "page", "artist", "license", "license_url")}
+        out.save(base + ".jpg", quality=84, optimize=True, progressive=True)
+        out.save(base + ".webp", quality=82, method=6)
+        widths[str(label)] = w
+    credits[slug] = {k: c.get(k, "") for k in ("file", "page", "artist", "license", "license_url")}
+    credits[slug]["source"] = SOURCES.get(c.get("source", "commons"), "Wikimedia Commons")
+    credits[slug]["widths"] = widths
     print("  %-16s %s (%s)" % (slug, c["file"], c["license"]))
 
 
@@ -153,7 +170,8 @@ def sheets(sel):
         d = ImageDraw.Draw(sheet)
         for i, c in enumerate(cands):
             url, tag = source(c, 330)
-            raw = fetch(url, os.path.join(CACHE, "thumbs", "%s-%d.jpg" % (slug, i)))
+            key = hashlib.sha1(url.encode("utf-8")).hexdigest()[:10]
+            raw = fetch(url, os.path.join(CACHE, "thumbs", "%s-%s.jpg" % (slug, key)))
             im = Image.open(raw).convert("RGB")
             im.thumbnail((tw, th))
             sheet.paste(im, (i * tw + (tw - im.width) // 2, (th - im.height) // 2))
@@ -180,8 +198,30 @@ def lic_link(c):
 
 
 def inline_credit(c):
-    return 'Фото: <a href="%s" target="_blank" rel="noopener">%s</a> · %s · Wikimedia Commons' % (
-        esc(c["page"]), esc(short(c["artist"])), lic_link(c))
+    return 'Фото: <a href="%s" target="_blank" rel="noopener">%s</a> · %s · %s' % (
+        esc(c["page"]), esc(short(c["artist"])), lic_link(c), esc(c.get("source", "Wikimedia Commons")))
+
+
+def fix_srcsets(s, credits):
+    """Rewrite srcset/imagesrcset for every built slot from the widths really written."""
+    def rep_attr(m):
+        attr, val = m.group(1), m.group(2)
+        mm = re.search(r"assets/img/cars/([a-z0-9-]+)-\d+\.(webp|jpg)", val)
+        if not mm or mm.group(1) not in credits or not credits[mm.group(1)].get("widths"):
+            return m.group(0)
+        slug, ext = mm.group(1), mm.group(2)
+        ws = credits[slug]["widths"]
+        return '%s="%s"' % (attr, ", ".join("assets/img/cars/%s-%s.%s %dw" % (slug, k, ext, v) for k, v in ws.items()))
+    s = re.sub(r'(srcset|imagesrcset)="([^"]*)"', rep_attr, s)
+
+    def rep_src(m):  # src / href must name a file that exists
+        slug, label, ext = m.group(2), m.group(3), m.group(4)
+        ws = credits.get(slug, {}).get("widths")
+        if not ws or label in ws:
+            return m.group(0)
+        best = max((k for k in ws if int(k) <= int(label)), key=int, default=min(ws, key=int))
+        return "%sassets/img/cars/%s-%s.%s" % (m.group(1), slug, best, ext)
+    return re.sub(r'((?:src|href)=")assets/img/cars/([a-z0-9-]+)-(\d+)\.(webp|jpg)', rep_src, s)
 
 
 def fill_inline(credits):
@@ -193,6 +233,7 @@ def fill_inline(credits):
         return m.group(1) + (inline_credit(c) if c else "") + m.group(3)
 
     s = re.sub(r'(<p class="car__credit" data-credit="([a-z0-9-]+)">)(?:.*?)(</p>)', rep, s, flags=re.S)
+    s = fix_srcsets(s, credits)
     open(p, "w", encoding="utf-8").write(s)
 
 
@@ -216,12 +257,19 @@ def credits_page(credits):
             '        <div><b>%s</b><span>Автор: %s</span><span>Лицензия: %s</span>'
             '<a href="%s" target="_blank" rel="noopener">Исходный файл: %s</a></div>\n'
             "      </li>" % (thumb, esc(NAMES[slug]), esc(NAMES[slug]), esc(c["artist"]), lic_link(c), esc(c["page"]), esc(c["file"])))
+    lics = sorted({credits[k]["license"].split(" ")[0] + (" " + credits[k]["license"].split(" ")[1] if credits[k]["license"].startswith("CC BY") else "")
+                   for k in order}) if order else []
+    sa = any("SA" in credits[k]["license"] for k in order)
     photos = (
-        "    <p>Все фотографии автомобилей на сайте — реальные снимки с&nbsp;Wikimedia Commons, опубликованные авторами "
-        "под свободными лицензиями. Автомобили на фото — примеры моделей для подбора, а&nbsp;не автомобили в&nbsp;наличии.</p>\n"
+        "    <p>Все фотографии автомобилей на сайте — реальные снимки, опубликованные авторами на&nbsp;%s "
+        "под свободными лицензиями (%s). Автомобили на фото — примеры моделей для подбора, "
+        "а&nbsp;не автомобили в&nbsp;наличии.</p>\n"
         "    <p>Для сайта снимки кадрированы и&nbsp;приведены к&nbsp;единой цветовой обработке (лёгкое снижение насыщенности "
-        "и&nbsp;яркости). Обработанные версии фотографий под лицензиями CC&nbsp;BY-SA распространяются на&nbsp;тех же условиях, "
-        "что и&nbsp;оригиналы.</p>\n    <ul class=\"credits\">\n%s\n    </ul>\n" % "\n".join(cards)
+        "и&nbsp;яркости).%s</p>\n    <ul class=\"credits\">\n%s\n    </ul>\n" % (
+            " и&nbsp;".join(sorted({credits[k].get("source", "Wikimedia Commons") for k in order})),
+            ", ".join(l.replace(" ", "&nbsp;") for l in lics),
+            " Обработанные версии фотографий под лицензиями CC&nbsp;BY-SA распространяются на&nbsp;тех же условиях, что и&nbsp;оригиналы."
+            if sa else "", "\n".join(cards))
         if cards else
         "    <p>Фотографии автомобилей добавляются: у&nbsp;каждого снимка здесь будут указаны автор, лицензия и&nbsp;исходный файл.</p>\n")
     rows = "\n".join(

@@ -395,6 +395,14 @@
     gsap.to('.hero__inner', { yPercent: -14, opacity: 0.15, ease: 'none', scrollTrigger: { trigger: '.hero', start: '35% top', end: 'bottom top', scrub: true } });
   }
 
+  /* Photo backdrops: slow drift behind the content */
+  $$('.section-photo img, .invite__photo img').forEach(function (img) {
+    gsap.fromTo(img, { yPercent: -5, scale: 1.12 }, {
+      yPercent: 5, scale: 1.12, ease: 'none',
+      scrollTrigger: { trigger: img.closest('.invite, .section'), start: 'top bottom', end: 'bottom top', scrub: true }
+    });
+  });
+
   /* Rotating badge, boosted by scroll velocity */
   var ringTl = null;
   if (badge) {

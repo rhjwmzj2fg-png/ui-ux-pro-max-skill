@@ -13,10 +13,14 @@
 <meta property="og:image" content="assets/img/og.jpg">
 <link rel="icon" href="assets/img/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="preload" href="assets/fonts/manrope-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/cormorant-garamond-cyrillic-400-italic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" as="image" href="assets/img/cars/hero-1600.webp" imagesrcset="assets/img/cars/hero-1024.webp 1024w, assets/img/cars/hero-1600.webp 1600w, assets/img/cars/hero-2400.webp 2400w" imagesizes="100vw" type="image/webp">
+<script>
+  /* Font preloads only over http(s): browsers refuse crossorigin preloads from file://, the CSS still loads the fonts there */
+  if (location.protocol !== 'file:') ['manrope-cyrillic-wght-normal', 'manrope-latin-wght-normal', 'cormorant-garamond-cyrillic-400-italic'].forEach(function (f) {
+    var l = document.createElement('link'); l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = 'anonymous';
+    l.href = 'assets/fonts/' + f + '.woff2'; document.head.appendChild(l);
+  });
+</script>
+<link rel="preload" as="image" href="assets/img/cars/hero-1024.webp" imagesrcset="assets/img/cars/hero-1024.webp 1024w" imagesizes="100vw" type="image/webp">
 <link rel="stylesheet" href="assets/css/style.css">
 <script>
   document.documentElement.className = document.documentElement.className.replace('no-js', 'js');
@@ -147,8 +151,8 @@
   <section class="hero" aria-labelledby="hero-title" data-hero>
     <div class="hero__media" aria-hidden="true">
       <picture>
-        <source type="image/webp" srcset="assets/img/cars/hero-1024.webp 1024w, assets/img/cars/hero-1600.webp 1600w, assets/img/cars/hero-2400.webp 2400w" sizes="100vw">
-        <img src="assets/img/cars/hero-1600.jpg" srcset="assets/img/cars/hero-1024.jpg 1024w, assets/img/cars/hero-1600.jpg 1600w, assets/img/cars/hero-2400.jpg 2400w" sizes="100vw" alt="" width="2400" height="1350" fetchpriority="high" decoding="async">
+        <source type="image/webp" srcset="assets/img/cars/hero-1024.webp 1024w" sizes="100vw">
+        <img src="assets/img/cars/hero-1024.jpg" srcset="assets/img/cars/hero-1024.jpg 1024w" sizes="100vw" alt="" width="1024" height="768" fetchpriority="high" decoding="async">
       </picture>
     </div>
     <div class="hero__shade" aria-hidden="true"></div>
@@ -183,7 +187,7 @@
       <div class="hero__routes" aria-label="Направления">
         <a class="route" href="#cars" data-tab-link="europe"><span class="route__idx">01</span><b>Европа</b><span class="route__sub">Германия и страны ЕС</span></a>
         <a class="route" href="#cars" data-tab-link="korea"><span class="route__idx">02</span><b>Корея</b><span class="route__sub">Hyundai · Kia · Genesis</span></a>
-        <a class="route" href="#cars" data-tab-link="china"><span class="route__idx">03</span><b>Китай</b><span class="route__sub">Zeekr · Li Auto · BYD · Geely</span></a>
+        <a class="route" href="#cars" data-tab-link="china"><span class="route__idx">03</span><b>Китай</b><span class="route__sub">Zeekr · BYD · Voyah · Li Auto</span></a>
       </div>
     </div>
   </section>
@@ -222,8 +226,8 @@
         <article class="dir">
           <div class="dir__img" aria-hidden="true">
             <picture>
-              <source type="image/webp" srcset="assets/img/cars/mercedes-e-640.webp 640w, assets/img/cars/mercedes-e-1024.webp 1024w, assets/img/cars/mercedes-e-1600.webp 1600w" sizes="(min-width:1024px) 50vw, 100vw">
-              <img src="assets/img/cars/mercedes-e-1024.jpg" srcset="assets/img/cars/mercedes-e-640.jpg 640w, assets/img/cars/mercedes-e-1024.jpg 1024w, assets/img/cars/mercedes-e-1600.jpg 1600w" sizes="(min-width:1024px) 50vw, 100vw" alt="" width="1600" height="1200" loading="lazy" decoding="async" style="object-position:55% 60%">
+              <source type="image/webp" srcset="assets/img/cars/mercedes-e-640.webp 640w, assets/img/cars/mercedes-e-1024.webp 923w" sizes="(min-width:1024px) 50vw, 100vw">
+              <img src="assets/img/cars/mercedes-e-1024.jpg" srcset="assets/img/cars/mercedes-e-640.jpg 640w, assets/img/cars/mercedes-e-1024.jpg 923w" sizes="(min-width:1024px) 50vw, 100vw" alt="" width="1024" height="768" loading="lazy" decoding="async" style="object-position:55% 60%">
             </picture>
           </div>
           <div class="dir__top"><span class="dir__idx">01 / EUROPE</span><span class="dir__code" aria-hidden="true">EU</span></div>
@@ -238,8 +242,8 @@
         <article class="dir">
           <div class="dir__img" aria-hidden="true">
             <picture>
-              <source type="image/webp" srcset="assets/img/cars/genesis-gv70-640.webp 640w, assets/img/cars/genesis-gv70-1024.webp 1024w, assets/img/cars/genesis-gv70-1600.webp 1600w" sizes="(min-width:1024px) 50vw, 100vw">
-              <img src="assets/img/cars/genesis-gv70-1024.jpg" srcset="assets/img/cars/genesis-gv70-640.jpg 640w, assets/img/cars/genesis-gv70-1024.jpg 1024w, assets/img/cars/genesis-gv70-1600.jpg 1600w" sizes="(min-width:1024px) 50vw, 100vw" alt="" width="1600" height="1200" loading="lazy" decoding="async" style="object-position:50% 60%">
+              <source type="image/webp" srcset="assets/img/cars/genesis-gv70-640.webp 640w, assets/img/cars/genesis-gv70-1024.webp 1024w" sizes="(min-width:1024px) 50vw, 100vw">
+              <img src="assets/img/cars/genesis-gv70-1024.jpg" srcset="assets/img/cars/genesis-gv70-640.jpg 640w, assets/img/cars/genesis-gv70-1024.jpg 1024w" sizes="(min-width:1024px) 50vw, 100vw" alt="" width="1024" height="768" loading="lazy" decoding="async" style="object-position:50% 60%">
             </picture>
           </div>
           <div class="dir__top"><span class="dir__idx">02 / SOUTH KOREA</span><span class="dir__code" aria-hidden="true">KR</span></div>
@@ -254,8 +258,8 @@
         <article class="dir">
           <div class="dir__img" aria-hidden="true">
             <picture>
-              <source type="image/webp" srcset="assets/img/cars/zeekr-009-640.webp 640w, assets/img/cars/zeekr-009-1024.webp 1024w, assets/img/cars/zeekr-009-1600.webp 1600w" sizes="(min-width:1024px) 50vw, 100vw">
-              <img src="assets/img/cars/zeekr-009-1024.jpg" srcset="assets/img/cars/zeekr-009-640.jpg 640w, assets/img/cars/zeekr-009-1024.jpg 1024w, assets/img/cars/zeekr-009-1600.jpg 1600w" sizes="(min-width:1024px) 50vw, 100vw" alt="" width="1600" height="1200" loading="lazy" decoding="async" style="object-position:50% 60%">
+              <source type="image/webp" srcset="assets/img/cars/zeekr-001-640.webp 640w, assets/img/cars/zeekr-001-1024.webp 965w" sizes="(min-width:1024px) 50vw, 100vw">
+              <img src="assets/img/cars/zeekr-001-1024.jpg" srcset="assets/img/cars/zeekr-001-640.jpg 640w, assets/img/cars/zeekr-001-1024.jpg 965w" sizes="(min-width:1024px) 50vw, 100vw" alt="" width="1024" height="768" loading="lazy" decoding="async" style="object-position:50% 60%">
             </picture>
           </div>
           <div class="dir__top"><span class="dir__idx">03 / CHINA</span><span class="dir__code" aria-hidden="true">CN</span></div>
@@ -263,7 +267,7 @@
             <h3 class="dir__name">Китай</h3>
             <p class="dir__sub">Электромобили и гибриды</p>
             <p class="dir__text">Новые технологии, электромобили и&nbsp;гибриды. Для тех, кто смотрит на&nbsp;шаг вперёд.</p>
-            <p class="dir__brands">Zeekr · Li Auto · BYD · Geely</p>
+            <p class="dir__brands">Zeekr · BYD · Voyah · Li Auto</p>
             <a class="link-arrow dir__link" href="#cars" data-tab-link="china">Смотреть автомобили <svg class="i"><use href="#i-arrow"/></svg></a>
           </div>
         </article>
@@ -359,7 +363,8 @@
   </section>
 
   <!-- ============ CARS ============ -->
-  <section class="section" id="cars" aria-labelledby="cars-title">
+  <section class="section section--photo" id="cars" aria-labelledby="cars-title">
+    <div class="section-photo" aria-hidden="true"><picture><source type="image/webp" srcset="assets/img/cars/bg-cars-640.webp 640w, assets/img/cars/bg-cars-1024.webp 1024w" sizes="100vw"><img src="assets/img/cars/bg-cars-1024.jpg" srcset="assets/img/cars/bg-cars-640.jpg 640w, assets/img/cars/bg-cars-1024.jpg 1024w" sizes="100vw" alt="" width="1024" height="683" loading="lazy" decoding="async"></picture></div>
     <div class="container">
       <div class="section-head section-head--split">
         <div>
@@ -385,8 +390,8 @@
           <li class="car" data-car>
             <div class="car__media">
               <picture>
-                <source type="image/webp" srcset="assets/img/cars/vw-multivan-640.webp 640w, assets/img/cars/vw-multivan-1024.webp 1024w, assets/img/cars/vw-multivan-1600.webp 1600w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw">
-                <img src="assets/img/cars/vw-multivan-1024.jpg" srcset="assets/img/cars/vw-multivan-640.jpg 640w, assets/img/cars/vw-multivan-1024.jpg 1024w, assets/img/cars/vw-multivan-1600.jpg 1600w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw" alt="Volkswagen Multivan седьмого поколения" width="1600" height="1200" loading="lazy" decoding="async">
+                <source type="image/webp" srcset="assets/img/cars/vw-multivan-640.webp 640w, assets/img/cars/vw-multivan-1024.webp 1024w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw">
+                <img src="assets/img/cars/vw-multivan-1024.jpg" srcset="assets/img/cars/vw-multivan-640.jpg 640w, assets/img/cars/vw-multivan-1024.jpg 1024w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw" alt="Volkswagen Multivan седьмого поколения" width="1024" height="768" loading="lazy" decoding="async">
               </picture>
               <div class="car__chips"><span class="chip">Минивэн</span><span class="chip chip--code">EU</span></div>
             </div>
@@ -395,15 +400,15 @@
               <p class="car__text">Пространство для семьи, поездок с&nbsp;друзьями и&nbsp;деловых трансферов. Гибкая организация салона помогает подстроить автомобиль под ваш маршрут.</p>
               <div class="car__foot">
                 <button class="car__cta" type="button" data-select-model="Volkswagen Multivan" data-select-country="Европа" data-select-kind="Минивэн">Хочу такой автомобиль<span class="car__cta-icon"><svg class="i"><use href="#i-arrow-ur"/></svg></span></button>
-                <p class="car__credit" data-credit="vw-multivan"></p>
+                <p class="car__credit" data-credit="vw-multivan">Фото: <a href="https://www.flickr.com/photos/charles79/53461430521/" target="_blank" rel="noopener">Charles (charles79)</a> · <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener license">CC BY 2.0</a> · Flickr</p>
               </div>
             </div>
           </li>
           <li class="car" data-car>
             <div class="car__media">
               <picture>
-                <source type="image/webp" srcset="assets/img/cars/mercedes-e-640.webp 640w, assets/img/cars/mercedes-e-1024.webp 1024w, assets/img/cars/mercedes-e-1600.webp 1600w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw">
-                <img src="assets/img/cars/mercedes-e-1024.jpg" srcset="assets/img/cars/mercedes-e-640.jpg 640w, assets/img/cars/mercedes-e-1024.jpg 1024w, assets/img/cars/mercedes-e-1600.jpg 1600w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw" alt="Mercedes-Benz E-Класс поколения W214" width="1600" height="1200" loading="lazy" decoding="async">
+                <source type="image/webp" srcset="assets/img/cars/mercedes-e-640.webp 640w, assets/img/cars/mercedes-e-1024.webp 923w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw">
+                <img src="assets/img/cars/mercedes-e-1024.jpg" srcset="assets/img/cars/mercedes-e-640.jpg 640w, assets/img/cars/mercedes-e-1024.jpg 923w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw" alt="Mercedes-Benz E-Класс поколения W214" width="1024" height="768" loading="lazy" decoding="async">
               </picture>
               <div class="car__chips"><span class="chip">Седан</span><span class="chip chip--code">EU</span></div>
             </div>
@@ -412,15 +417,15 @@
               <p class="car__text">Бизнес-седан для городских встреч и&nbsp;дальних поездок. Спокойный дизайн и&nbsp;акцент на&nbsp;комфорте водителя и&nbsp;пассажиров.</p>
               <div class="car__foot">
                 <button class="car__cta" type="button" data-select-model="Mercedes-Benz E-Класс" data-select-country="Европа" data-select-kind="Седан">Хочу такой автомобиль<span class="car__cta-icon"><svg class="i"><use href="#i-arrow-ur"/></svg></span></button>
-                <p class="car__credit" data-credit="mercedes-e"></p>
+                <p class="car__credit" data-credit="mercedes-e">Фото: <a href="https://www.flickr.com/photos/charles79/55254984327/" target="_blank" rel="noopener">Charles (charles79)</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener license">CC0 1.0</a> · Flickr</p>
               </div>
             </div>
           </li>
           <li class="car" data-car>
             <div class="car__media">
               <picture>
-                <source type="image/webp" srcset="assets/img/cars/bmw-x5-640.webp 640w, assets/img/cars/bmw-x5-1024.webp 1024w, assets/img/cars/bmw-x5-1600.webp 1600w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw">
-                <img src="assets/img/cars/bmw-x5-1024.jpg" srcset="assets/img/cars/bmw-x5-640.jpg 640w, assets/img/cars/bmw-x5-1024.jpg 1024w, assets/img/cars/bmw-x5-1600.jpg 1600w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw" alt="BMW X5 поколения G05" width="1600" height="1200" loading="lazy" decoding="async">
+                <source type="image/webp" srcset="assets/img/cars/bmw-x5-640.webp 640w, assets/img/cars/bmw-x5-1024.webp 892w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw">
+                <img src="assets/img/cars/bmw-x5-1024.jpg" srcset="assets/img/cars/bmw-x5-640.jpg 640w, assets/img/cars/bmw-x5-1024.jpg 892w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw" alt="BMW X5 поколения G05" width="1024" height="768" loading="lazy" decoding="async">
               </picture>
               <div class="car__chips"><span class="chip">Кроссовер</span><span class="chip chip--code">EU</span></div>
             </div>
@@ -429,7 +434,7 @@
               <p class="car__text">Универсальный выбор для города и&nbsp;путешествий. Высокая посадка и&nbsp;просторный салон сочетаются с&nbsp;характером BMW.</p>
               <div class="car__foot">
                 <button class="car__cta" type="button" data-select-model="BMW X5" data-select-country="Европа" data-select-kind="Кроссовер">Хочу такой автомобиль<span class="car__cta-icon"><svg class="i"><use href="#i-arrow-ur"/></svg></span></button>
-                <p class="car__credit" data-credit="bmw-x5"></p>
+                <p class="car__credit" data-credit="bmw-x5">Фото: <a href="https://www.flickr.com/photos/charles79/54719588657/" target="_blank" rel="noopener">Charles (charles79)</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener license">CC0 1.0</a> · Flickr</p>
               </div>
             </div>
           </li>
@@ -442,8 +447,8 @@
           <li class="car" data-car>
             <div class="car__media">
               <picture>
-                <source type="image/webp" srcset="assets/img/cars/kia-carnival-640.webp 640w, assets/img/cars/kia-carnival-1024.webp 1024w, assets/img/cars/kia-carnival-1600.webp 1600w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw">
-                <img src="assets/img/cars/kia-carnival-1024.jpg" srcset="assets/img/cars/kia-carnival-640.jpg 640w, assets/img/cars/kia-carnival-1024.jpg 1024w, assets/img/cars/kia-carnival-1600.jpg 1600w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw" alt="Kia Carnival четвёртого поколения" width="1600" height="1200" loading="lazy" decoding="async">
+                <source type="image/webp" srcset="assets/img/cars/kia-carnival-640.webp 640w, assets/img/cars/kia-carnival-1024.webp 881w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw">
+                <img src="assets/img/cars/kia-carnival-1024.jpg" srcset="assets/img/cars/kia-carnival-640.jpg 640w, assets/img/cars/kia-carnival-1024.jpg 881w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw" alt="Kia Carnival четвёртого поколения" width="1024" height="768" loading="lazy" decoding="async">
               </picture>
               <div class="car__chips"><span class="chip">Минивэн</span><span class="chip chip--code">KR</span></div>
             </div>
@@ -452,15 +457,15 @@
               <p class="car__text">Просторный минивэн для семейных поездок и&nbsp;путешествий компанией. Подойдёт тем, кому нужны удобные пассажирские места и&nbsp;место для багажа.</p>
               <div class="car__foot">
                 <button class="car__cta" type="button" data-select-model="Kia Carnival" data-select-country="Корея" data-select-kind="Минивэн">Хочу такой автомобиль<span class="car__cta-icon"><svg class="i"><use href="#i-arrow-ur"/></svg></span></button>
-                <p class="car__credit" data-credit="kia-carnival"></p>
+                <p class="car__credit" data-credit="kia-carnival">Фото: <a href="https://www.flickr.com/photos/charles79/55210406343/" target="_blank" rel="noopener">Charles (charles79)</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener license">CC0 1.0</a> · Flickr</p>
               </div>
             </div>
           </li>
           <li class="car" data-car>
             <div class="car__media">
               <picture>
-                <source type="image/webp" srcset="assets/img/cars/hyundai-elantra-640.webp 640w, assets/img/cars/hyundai-elantra-1024.webp 1024w, assets/img/cars/hyundai-elantra-1600.webp 1600w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw">
-                <img src="assets/img/cars/hyundai-elantra-1024.jpg" srcset="assets/img/cars/hyundai-elantra-640.jpg 640w, assets/img/cars/hyundai-elantra-1024.jpg 1024w, assets/img/cars/hyundai-elantra-1600.jpg 1600w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw" alt="Hyundai Elantra седьмого поколения" width="1600" height="1200" loading="lazy" decoding="async">
+                <source type="image/webp" srcset="assets/img/cars/hyundai-elantra-640.webp 640w, assets/img/cars/hyundai-elantra-1024.webp 1024w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw">
+                <img src="assets/img/cars/hyundai-elantra-1024.jpg" srcset="assets/img/cars/hyundai-elantra-640.jpg 640w, assets/img/cars/hyundai-elantra-1024.jpg 1024w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw" alt="Hyundai Elantra седьмого поколения" width="1024" height="768" loading="lazy" decoding="async">
               </picture>
               <div class="car__chips"><span class="chip">Седан</span><span class="chip chip--code">KR</span></div>
             </div>
@@ -469,15 +474,15 @@
               <p class="car__text">Седан для города и&nbsp;привычных ежедневных маршрутов. Выразительный дизайн и&nbsp;удобный салон для поездок по&nbsp;делам и&nbsp;на&nbsp;выходные.</p>
               <div class="car__foot">
                 <button class="car__cta" type="button" data-select-model="Hyundai Elantra" data-select-country="Корея" data-select-kind="Седан">Хочу такой автомобиль<span class="car__cta-icon"><svg class="i"><use href="#i-arrow-ur"/></svg></span></button>
-                <p class="car__credit" data-credit="hyundai-elantra"></p>
+                <p class="car__credit" data-credit="hyundai-elantra">Фото: <a href="https://www.flickr.com/photos/charles79/53625785498/" target="_blank" rel="noopener">Charles (charles79)</a> · <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener license">CC BY 2.0</a> · Flickr</p>
               </div>
             </div>
           </li>
           <li class="car" data-car>
             <div class="car__media">
               <picture>
-                <source type="image/webp" srcset="assets/img/cars/genesis-gv70-640.webp 640w, assets/img/cars/genesis-gv70-1024.webp 1024w, assets/img/cars/genesis-gv70-1600.webp 1600w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw">
-                <img src="assets/img/cars/genesis-gv70-1024.jpg" srcset="assets/img/cars/genesis-gv70-640.jpg 640w, assets/img/cars/genesis-gv70-1024.jpg 1024w, assets/img/cars/genesis-gv70-1600.jpg 1600w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw" alt="Genesis GV70" width="1600" height="1200" loading="lazy" decoding="async">
+                <source type="image/webp" srcset="assets/img/cars/genesis-gv70-640.webp 640w, assets/img/cars/genesis-gv70-1024.webp 1024w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw">
+                <img src="assets/img/cars/genesis-gv70-1024.jpg" srcset="assets/img/cars/genesis-gv70-640.jpg 640w, assets/img/cars/genesis-gv70-1024.jpg 1024w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw" alt="Genesis GV70" width="1024" height="768" loading="lazy" decoding="async">
               </picture>
               <div class="car__chips"><span class="chip">Кроссовер</span><span class="chip chip--code">KR</span></div>
             </div>
@@ -486,7 +491,7 @@
               <p class="car__text">Компактнее больших семейных SUV, с&nbsp;акцентом на&nbsp;отделку и&nbsp;комфорт. Вариант для города, выходных и&nbsp;путешествий вдвоём.</p>
               <div class="car__foot">
                 <button class="car__cta" type="button" data-select-model="Genesis GV70" data-select-country="Корея" data-select-kind="Кроссовер">Хочу такой автомобиль<span class="car__cta-icon"><svg class="i"><use href="#i-arrow-ur"/></svg></span></button>
-                <p class="car__credit" data-credit="genesis-gv70"></p>
+                <p class="car__credit" data-credit="genesis-gv70">Фото: <a href="https://www.flickr.com/photos/27665395@N05/52744396519/" target="_blank" rel="noopener">Jason Lawrence</a> · <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener license">CC BY 2.0</a> · Flickr</p>
               </div>
             </div>
           </li>
@@ -499,25 +504,25 @@
           <li class="car" data-car>
             <div class="car__media">
               <picture>
-                <source type="image/webp" srcset="assets/img/cars/zeekr-009-640.webp 640w, assets/img/cars/zeekr-009-1024.webp 1024w, assets/img/cars/zeekr-009-1600.webp 1600w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw">
-                <img src="assets/img/cars/zeekr-009-1024.jpg" srcset="assets/img/cars/zeekr-009-640.jpg 640w, assets/img/cars/zeekr-009-1024.jpg 1024w, assets/img/cars/zeekr-009-1600.jpg 1600w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw" alt="Электрический минивэн Zeekr 009" width="1600" height="1200" loading="lazy" decoding="async">
+                <source type="image/webp" srcset="assets/img/cars/zeekr-001-640.webp 640w, assets/img/cars/zeekr-001-1024.webp 965w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw">
+                <img src="assets/img/cars/zeekr-001-1024.jpg" srcset="assets/img/cars/zeekr-001-640.jpg 640w, assets/img/cars/zeekr-001-1024.jpg 965w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw" alt="Электрический лифтбек Zeekr 001" width="1024" height="768" loading="lazy" decoding="async">
               </picture>
-              <div class="car__chips"><span class="chip">Электрический минивэн</span><span class="chip chip--code">CN</span></div>
+              <div class="car__chips"><span class="chip">Электрический лифтбек</span><span class="chip chip--code">CN</span></div>
             </div>
             <div class="car__body">
-              <h3 class="car__name">Zeekr 009</h3>
-              <p class="car__text">Большой электрический минивэн с&nbsp;акцентом на&nbsp;пассажирский комфорт. Подойдёт для семейных поездок и&nbsp;представительских задач.</p>
+              <h3 class="car__name">Zeekr 001</h3>
+              <p class="car__text">Просторный электрический лифтбек с&nbsp;выразительным силуэтом. Для тех, кому нужны динамика, комфорт и&nbsp;вместительный багажник.</p>
               <div class="car__foot">
-                <button class="car__cta" type="button" data-select-model="Zeekr 009" data-select-country="Китай" data-select-kind="Электрический минивэн">Хочу такой автомобиль<span class="car__cta-icon"><svg class="i"><use href="#i-arrow-ur"/></svg></span></button>
-                <p class="car__credit" data-credit="zeekr-009"></p>
+                <button class="car__cta" type="button" data-select-model="Zeekr 001" data-select-country="Китай" data-select-kind="Электрический лифтбек">Хочу такой автомобиль<span class="car__cta-icon"><svg class="i"><use href="#i-arrow-ur"/></svg></span></button>
+                <p class="car__credit" data-credit="zeekr-001">Фото: <a href="https://www.flickr.com/photos/rutgervandermaar/53207240261/" target="_blank" rel="noopener">Rutger van der Maar</a> · <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener license">CC BY 2.0</a> · Flickr</p>
               </div>
             </div>
           </li>
           <li class="car" data-car>
             <div class="car__media">
               <picture>
-                <source type="image/webp" srcset="assets/img/cars/byd-han-640.webp 640w, assets/img/cars/byd-han-1024.webp 1024w, assets/img/cars/byd-han-1600.webp 1600w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw">
-                <img src="assets/img/cars/byd-han-1024.jpg" srcset="assets/img/cars/byd-han-640.jpg 640w, assets/img/cars/byd-han-1024.jpg 1024w, assets/img/cars/byd-han-1600.jpg 1600w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw" alt="Электрический седан BYD Han" width="1600" height="1200" loading="lazy" decoding="async">
+                <source type="image/webp" srcset="assets/img/cars/byd-han-640.webp 640w, assets/img/cars/byd-han-1024.webp 965w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw">
+                <img src="assets/img/cars/byd-han-1024.jpg" srcset="assets/img/cars/byd-han-640.jpg 640w, assets/img/cars/byd-han-1024.jpg 965w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw" alt="Электрический седан BYD Han" width="1024" height="768" loading="lazy" decoding="async">
               </picture>
               <div class="car__chips"><span class="chip">Электрический седан</span><span class="chip chip--code">CN</span></div>
             </div>
@@ -526,24 +531,24 @@
               <p class="car__text">Седан с&nbsp;электрическим приводом и&nbsp;сдержанным силуэтом. Для ежедневных маршрутов и&nbsp;знакомства с&nbsp;электромобилями.</p>
               <div class="car__foot">
                 <button class="car__cta" type="button" data-select-model="BYD Han" data-select-country="Китай" data-select-kind="Электрический седан">Хочу такой автомобиль<span class="car__cta-icon"><svg class="i"><use href="#i-arrow-ur"/></svg></span></button>
-                <p class="car__credit" data-credit="byd-han"></p>
+                <p class="car__credit" data-credit="byd-han">Фото: <a href="https://www.flickr.com/photos/rutgervandermaar/53884719151/" target="_blank" rel="noopener">Rutger van der Maar</a> · <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener license">CC BY 2.0</a> · Flickr</p>
               </div>
             </div>
           </li>
           <li class="car" data-car>
             <div class="car__media">
               <picture>
-                <source type="image/webp" srcset="assets/img/cars/li-l7-640.webp 640w, assets/img/cars/li-l7-1024.webp 1024w, assets/img/cars/li-l7-1600.webp 1600w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw">
-                <img src="assets/img/cars/li-l7-1024.jpg" srcset="assets/img/cars/li-l7-640.jpg 640w, assets/img/cars/li-l7-1024.jpg 1024w, assets/img/cars/li-l7-1600.jpg 1600w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw" alt="Гибридный кроссовер Li Auto L7" width="1600" height="1200" loading="lazy" decoding="async">
+                <source type="image/webp" srcset="assets/img/cars/voyah-free-640.webp 640w, assets/img/cars/voyah-free-1024.webp 965w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw">
+                <img src="assets/img/cars/voyah-free-1024.jpg" srcset="assets/img/cars/voyah-free-640.jpg 640w, assets/img/cars/voyah-free-1024.jpg 965w" sizes="(min-width:1100px) 31vw, (min-width:720px) 47vw, 84vw" alt="Кроссовер Voyah Free" width="1024" height="768" loading="lazy" decoding="async">
               </picture>
               <div class="car__chips"><span class="chip">Гибридный кроссовер</span><span class="chip chip--code">CN</span></div>
             </div>
             <div class="car__body">
-              <h3 class="car__name">Li Auto L7</h3>
-              <p class="car__text">Семейный кроссовер с&nbsp;электрической тягой и&nbsp;бензиновым генератором. Для тех, кому важны простор и&nbsp;гибкость в&nbsp;дальних поездках.</p>
+              <h3 class="car__name">Voyah Free</h3>
+              <p class="car__text">Кроссовер с&nbsp;электрической тягой: есть версия с&nbsp;бензиновым генератором для дальних поездок. Просторный салон и&nbsp;плавный ход.</p>
               <div class="car__foot">
-                <button class="car__cta" type="button" data-select-model="Li Auto L7" data-select-country="Китай" data-select-kind="Гибридный кроссовер">Хочу такой автомобиль<span class="car__cta-icon"><svg class="i"><use href="#i-arrow-ur"/></svg></span></button>
-                <p class="car__credit" data-credit="li-l7"></p>
+                <button class="car__cta" type="button" data-select-model="Voyah Free" data-select-country="Китай" data-select-kind="Гибридный кроссовер">Хочу такой автомобиль<span class="car__cta-icon"><svg class="i"><use href="#i-arrow-ur"/></svg></span></button>
+                <p class="car__credit" data-credit="voyah-free">Фото: <a href="https://www.flickr.com/photos/rutgervandermaar/53209743051/" target="_blank" rel="noopener">Rutger van der Maar</a> · <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener license">CC BY 2.0</a> · Flickr</p>
               </div>
             </div>
           </li>
@@ -718,6 +723,7 @@
   <section class="section" id="reviews" aria-labelledby="reviews-title">
     <div class="container">
       <div class="invite" data-reveal>
+        <div class="invite__photo" aria-hidden="true"><picture><source type="image/webp" srcset="assets/img/cars/bg-invite-640.webp 640w, assets/img/cars/bg-invite-1024.webp 1024w" sizes="100vw"><img src="assets/img/cars/bg-invite-1024.jpg" srcset="assets/img/cars/bg-invite-640.jpg 640w, assets/img/cars/bg-invite-1024.jpg 1024w" sizes="100vw" alt="" width="1024" height="683" loading="lazy" decoding="async"></picture></div>
         <p class="invite__q" aria-hidden="true">“</p>
         <h2 class="invite__title" id="reviews-title" data-split>За каждой покупкой — <em>своя история.</em></h2>
         <p class="invite__text">Этот раздел мы будем пополнять впечатлениями покупателей после передачи автомобилей. Уже получили свой автомобиль? Расскажите, как всё прошло.</p>
@@ -770,7 +776,8 @@
   </section>
 
   <!-- ============ REQUEST ============ -->
-  <section class="section" id="request" aria-labelledby="request-title">
+  <section class="section section--photo" id="request" aria-labelledby="request-title">
+    <div class="section-photo" aria-hidden="true"><picture><source type="image/webp" srcset="assets/img/cars/bg-request-640.webp 640w, assets/img/cars/bg-request-1024.webp 1024w" sizes="100vw"><img src="assets/img/cars/bg-request-1024.jpg" srcset="assets/img/cars/bg-request-640.jpg 640w, assets/img/cars/bg-request-1024.jpg 1024w" sizes="100vw" alt="" width="1024" height="683" loading="lazy" decoding="async"></picture></div>
     <div class="container request-grid">
       <div>
         <p class="eyebrow" data-reveal>Модель, бюджет и пожелания</p>

@@ -1,6 +1,6 @@
 {
   "hero": {
-    "aspect": "16:9",
+    "aspect": "4:3",
     "pick": 0,
     "focus": [
       0.5,
@@ -8,54 +8,52 @@
     ],
     "candidates": [
       {
-        "file": "Mercedes-Benz E 300 e (W214, 2025) (54864816053).jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Mercedes-Benz_E_300_e_(W214,_2025)_(54864816053).jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/2/25/Mercedes-Benz_E_300_e_%28W214%2C_2025%29_%2854864816053%29.jpg",
-        "width": 5814,
-        "height": 3672,
-        "artist": "Charles from Port Chester, New York",
-        "license": "CC0",
-        "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+        "file": "Zeekr 001 (Flickr 51664482533)",
+        "page": "https://www.flickr.com/photos/bfishadow/51664482533/",
+        "original": "https://live.staticflickr.com/65535/51664482533_b6db9d24bc_b.jpg",
+        "width": 1024,
+        "height": 768,
+        "artist": "bfishadow",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/",
+        "source": "flickr",
+        "flickr_id": "51664482533"
       },
       {
-        "file": "MERCEDES-BENZ E CLASS (W214) China.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:MERCEDES-BENZ_E_CLASS_(W214)_China.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/7/70/MERCEDES-BENZ_E_CLASS_%28W214%29_China.jpg",
-        "width": 7117,
-        "height": 3761,
-        "artist": "Dinkun Chen",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        "file": "BMW X5 xDrive40i (G05, 2026) (Flickr 55206671507)",
+        "page": "https://www.flickr.com/photos/charles79/55206671507/",
+        "original": "https://live.staticflickr.com/65535/55206671507_75c126dd77_b.jpg",
+        "width": 1024,
+        "height": 683,
+        "artist": "Charles (charles79)",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source": "flickr",
+        "flickr_id": "55206671507"
       },
       {
-        "file": "2020 BMW X5 xDrive 30d M Sport MHEV Auto.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:2020_BMW_X5_xDrive_30d_M_Sport_MHEV_Auto.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/c/c7/2020_BMW_X5_xDrive_30d_M_Sport_MHEV_Auto.jpg",
-        "width": 6976,
-        "height": 4012,
-        "artist": "Calreyn88",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        "file": "Genesis GV70 2.5T Sport Prestige (2026) (Flickr 55209640918)",
+        "page": "https://www.flickr.com/photos/charles79/55209640918/",
+        "original": "https://live.staticflickr.com/65535/55209640918_3b49ab978a_b.jpg",
+        "width": 1024,
+        "height": 683,
+        "artist": "Charles (charles79)",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source": "flickr",
+        "flickr_id": "55209640918"
       },
       {
-        "file": "BMW G05 IMG 0783.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:BMW_G05_IMG_0783.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/c/c0/BMW_G05_IMG_0783.jpg",
-        "width": 5681,
-        "height": 3787,
-        "artist": "Alexander Migl",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
-      },
-      {
-        "file": "2024 BYD Han EV, front left, 07-19-2024.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:2024_BYD_Han_EV,_front_left,_07-19-2024.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/0/04/2024_BYD_Han_EV%2C_front_left%2C_07-19-2024.jpg",
-        "width": 6261,
-        "height": 4304,
-        "artist": "Ethan Llamas",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        "file": "BMW X5 xDrive40i (G05, 2026) (Flickr 55206671507)",
+        "page": "https://www.flickr.com/photos/charles79/55206671507/",
+        "original": "https://live.staticflickr.com/65535/55206671507_75c126dd77_b.jpg",
+        "width": 1024,
+        "height": 683,
+        "artist": "Charles (charles79)",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source": "flickr",
+        "flickr_id": "55206671507"
       }
     ]
   },
@@ -68,54 +66,40 @@
     ],
     "candidates": [
       {
-        "file": "Volkswagen T7 Multivan 1X7A0297.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Volkswagen_T7_Multivan_1X7A0297.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/c/c5/Volkswagen_T7_Multivan_1X7A0297.jpg",
-        "width": 5061,
-        "height": 2996,
-        "artist": "Alexander Migl",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
-      },
-      {
-        "file": "Volkswagen T7 Multivan 1X7A0241.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Volkswagen_T7_Multivan_1X7A0241.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/9/92/Volkswagen_T7_Multivan_1X7A0241.jpg",
-        "width": 5454,
-        "height": 3147,
-        "artist": "Alexander Migl",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
-      },
-      {
-        "file": "VW Multivan 2.0 TDI Life (VII) – f 22012023.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:VW_Multivan_2.0_TDI_Life_(VII)_%E2%80%93_f_22012023.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/3/37/VW_Multivan_2.0_TDI_Life_%28VII%29_%E2%80%93_f_22012023.jpg",
-        "width": 5697,
-        "height": 3309,
-        "artist": "© M 93",
-        "license": "CC BY-SA 3.0 de",
-        "license_url": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"
-      },
-      {
-        "file": "Volkswagen T7 Multivan 2.0 TSI (2024) (54534165301).jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Volkswagen_T7_Multivan_2.0_TSI_(2024)_(54534165301).jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/5/54/Volkswagen_T7_Multivan_2.0_TSI_%282024%29_%2854534165301%29.jpg",
-        "width": 5880,
-        "height": 3920,
-        "artist": "Charles from Port Chester, New York",
+        "file": "Volkswagen T7 Multivan 2.0 TSI (2022) (Flickr 53461430521)",
+        "page": "https://www.flickr.com/photos/charles79/53461430521/",
+        "original": "https://live.staticflickr.com/65535/53461430521_1f2e775da4_b.jpg",
+        "width": 1024,
+        "height": 772,
+        "artist": "Charles (charles79)",
         "license": "CC BY 2.0",
-        "license_url": "https://creativecommons.org/licenses/by/2.0"
+        "license_url": "https://creativecommons.org/licenses/by/2.0/",
+        "source": "flickr",
+        "flickr_id": "53461430521"
       },
       {
-        "file": "Volkswagen Multivan, Auto 2025, Zurich (20251029-P1074391).jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Volkswagen_Multivan,_Auto_2025,_Zurich_(20251029-P1074391).jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/e/ed/Volkswagen_Multivan%2C_Auto_2025%2C_Zurich_%2820251029-P1074391%29.jpg",
-        "width": 5184,
-        "height": 3888,
-        "artist": "Matti Blume",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/deed.en"
+        "file": "Volkswagen T7 Multivan 2.0 TSI (2022) (Flickr 53335114174)",
+        "page": "https://www.flickr.com/photos/charles79/53335114174/",
+        "original": "https://live.staticflickr.com/65535/53335114174_6ae25594c5_b.jpg",
+        "width": 1024,
+        "height": 670,
+        "artist": "Charles (charles79)",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/",
+        "source": "flickr",
+        "flickr_id": "53335114174"
+      },
+      {
+        "file": "Volkswagen Multivan T7 1.4 eHybrid Life (2024) (Flickr 55444373192)",
+        "page": "https://www.flickr.com/photos/charles79/55444373192/",
+        "original": "https://live.staticflickr.com/65535/55444373192_99ba01310e_b.jpg",
+        "width": 1024,
+        "height": 672,
+        "artist": "Charles (charles79)",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source": "flickr",
+        "flickr_id": "55444373192"
       }
     ]
   },
@@ -128,54 +112,52 @@
     ],
     "candidates": [
       {
-        "file": "Mercedes-Benz W214 1X7A0885.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Mercedes-Benz_W214_1X7A0885.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/0/08/Mercedes-Benz_W214_1X7A0885.jpg",
-        "width": 4433,
-        "height": 2710,
-        "artist": "Alexander Migl",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        "file": "Mercedes-Benz E 350 (W214, 2026) (Flickr 55254984327)",
+        "page": "https://www.flickr.com/photos/charles79/55254984327/",
+        "original": "https://live.staticflickr.com/65535/55254984327_fa02d4dbc6_b.jpg",
+        "width": 1024,
+        "height": 692,
+        "artist": "Charles (charles79)",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source": "flickr",
+        "flickr_id": "55254984327"
       },
       {
-        "file": "Mercedes-Benz E 220 d (W214, 2024) (54717071698).jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Mercedes-Benz_E_220_d_(W214,_2024)_(54717071698).jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/3/3a/Mercedes-Benz_E_220_d_%28W214%2C_2024%29_%2854717071698%29.jpg",
-        "width": 5937,
-        "height": 3824,
-        "artist": "Charles from Port Chester, New York",
-        "license": "CC0",
-        "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+        "file": "Mercedes-Benz E 200 (W214, 2026) (Flickr 55446436971)",
+        "page": "https://www.flickr.com/photos/charles79/55446436971/",
+        "original": "https://live.staticflickr.com/65535/55446436971_768edc50f7_b.jpg",
+        "width": 1024,
+        "height": 693,
+        "artist": "Charles (charles79)",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source": "flickr",
+        "flickr_id": "55446436971"
       },
       {
-        "file": "Mercedes-Benz E 400 e 4MATIC Auto Zuerich 2023 1X7A0936.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Mercedes-Benz_E_400_e_4MATIC_Auto_Zuerich_2023_1X7A0936.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/c/c1/Mercedes-Benz_E_400_e_4MATIC_Auto_Zuerich_2023_1X7A0936.jpg",
-        "width": 4215,
-        "height": 2384,
-        "artist": "Alexander-93",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        "file": "Mercedes-Benz E 350 (W214, 2026) (Flickr 55254984327)",
+        "page": "https://www.flickr.com/photos/charles79/55254984327/",
+        "original": "https://live.staticflickr.com/65535/55254984327_fa02d4dbc6_b.jpg",
+        "width": 1024,
+        "height": 692,
+        "artist": "Charles (charles79)",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source": "flickr",
+        "flickr_id": "55254984327"
       },
       {
-        "file": "Mercedes-Benz E 200 d AMG Line (W 214) – f 05072025.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Mercedes-Benz_E_200_d_AMG_Line_(W_214)_%E2%80%93_f_05072025.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/3/3c/Mercedes-Benz_E_200_d_AMG_Line_%28W_214%29_%E2%80%93_f_05072025.jpg",
-        "width": 5908,
-        "height": 2887,
-        "artist": "© M 93",
-        "license": "CC BY-SA 3.0 de",
-        "license_url": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"
-      },
-      {
-        "file": "Mercedes-Benz E 400 e 4MATIC, IAA Open Space 2023, Munich (P1120186).jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Mercedes-Benz_E_400_e_4MATIC,_IAA_Open_Space_2023,_Munich_(P1120186).jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/f/f9/Mercedes-Benz_E_400_e_4MATIC%2C_IAA_Open_Space_2023%2C_Munich_%28P1120186%29.jpg",
-        "width": 3721,
-        "height": 2481,
-        "artist": "Matti Blume",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/deed.en"
+        "file": "Mercedes-Benz E 53 AMG 4MATIC+ (W214, 2026) (Flickr 55310617010)",
+        "page": "https://www.flickr.com/photos/charles79/55310617010/",
+        "original": "https://live.staticflickr.com/65535/55310617010_02af72b4f5_b.jpg",
+        "width": 1024,
+        "height": 683,
+        "artist": "Charles (charles79)",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source": "flickr",
+        "flickr_id": "55310617010"
       }
     ]
   },
@@ -188,54 +170,40 @@
     ],
     "candidates": [
       {
-        "file": "BMW G05 IMG 0779.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:BMW_G05_IMG_0779.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/4/4a/BMW_G05_IMG_0779.jpg",
-        "width": 4824,
-        "height": 3216,
-        "artist": "Alexander Migl",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        "file": "BMW X5 M50d (G05, 2020) (Flickr 54719588657)",
+        "page": "https://www.flickr.com/photos/charles79/54719588657/",
+        "original": "https://live.staticflickr.com/65535/54719588657_f48413ece6_b.jpg",
+        "width": 1024,
+        "height": 669,
+        "artist": "Charles (charles79)",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source": "flickr",
+        "flickr_id": "54719588657"
       },
       {
-        "file": "BMW G05 IMG 0783.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:BMW_G05_IMG_0783.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/c/c0/BMW_G05_IMG_0783.jpg",
-        "width": 5681,
-        "height": 3787,
-        "artist": "Alexander Migl",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        "file": "BMW X5 xDrive40i (G05, 2026) (Flickr 55206671507)",
+        "page": "https://www.flickr.com/photos/charles79/55206671507/",
+        "original": "https://live.staticflickr.com/65535/55206671507_75c126dd77_b.jpg",
+        "width": 1024,
+        "height": 683,
+        "artist": "Charles (charles79)",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source": "flickr",
+        "flickr_id": "55206671507"
       },
       {
-        "file": "2024 BMW X5 (G05 LCI).jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:2024_BMW_X5_(G05_LCI).jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/2/2c/2024_BMW_X5_%28G05_LCI%29.jpg",
-        "width": 5712,
-        "height": 4284,
-        "artist": "Oleg Yunakov",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
-      },
-      {
-        "file": "2023 BMW G05 IMG 7657.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:2023_BMW_G05_IMG_7657.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/f/f6/2023_BMW_G05_IMG_7657.jpg",
-        "width": 4876,
-        "height": 2957,
-        "artist": "Alexander-93",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
-      },
-      {
-        "file": "BMW G05 LCI X5 xDrive40i M Sport Carbon Black Metallic (1).jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:BMW_G05_LCI_X5_xDrive40i_M_Sport_Carbon_Black_Metallic_(1).jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/d/d9/BMW_G05_LCI_X5_xDrive40i_M_Sport_Carbon_Black_Metallic_%281%29.jpg",
-        "width": 3151,
-        "height": 2364,
-        "artist": "Damian B Oh",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        "file": "BMW X5 M50d (G05, 2020) (Flickr 54719588602)",
+        "page": "https://www.flickr.com/photos/charles79/54719588602/",
+        "original": "https://live.staticflickr.com/65535/54719588602_71903524b8_b.jpg",
+        "width": 1024,
+        "height": 666,
+        "artist": "Charles (charles79)",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source": "flickr",
+        "flickr_id": "54719588602"
       }
     ]
   },
@@ -248,54 +216,40 @@
     ],
     "candidates": [
       {
-        "file": "2025 Kia Carnival GT-Line 2.2 front.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:2025_Kia_Carnival_GT-Line_2.2_front.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/8/86/2025_Kia_Carnival_GT-Line_2.2_front.jpg",
-        "width": 5842,
-        "height": 3107,
-        "artist": "LuvsMG481",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        "file": "Kia Carnival SX Prestige (2026) (Flickr 55210406343)",
+        "page": "https://www.flickr.com/photos/charles79/55210406343/",
+        "original": "https://live.staticflickr.com/65535/55210406343_e910733407_b.jpg",
+        "width": 1024,
+        "height": 661,
+        "artist": "Charles (charles79)",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source": "flickr",
+        "flickr_id": "55210406343"
       },
       {
-        "file": "2023 Kia Carnival LX, front right, 02-06-2023.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:2023_Kia_Carnival_LX,_front_right,_02-06-2023.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/b/b3/2023_Kia_Carnival_LX%2C_front_right%2C_02-06-2023.jpg",
-        "width": 4236,
-        "height": 2843,
-        "artist": "MercurySable99",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        "file": "Kia Carnival SX Prestige (2026) (Flickr 55210406333)",
+        "page": "https://www.flickr.com/photos/charles79/55210406333/",
+        "original": "https://live.staticflickr.com/65535/55210406333_8408623341_b.jpg",
+        "width": 1024,
+        "height": 723,
+        "artist": "Charles (charles79)",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source": "flickr",
+        "flickr_id": "55210406333"
       },
       {
-        "file": "2025 Kia Carnival Hybrid EX, front right, 10-12-2025.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:2025_Kia_Carnival_Hybrid_EX,_front_right,_10-12-2025.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/a/a7/2025_Kia_Carnival_Hybrid_EX%2C_front_right%2C_10-12-2025.jpg",
-        "width": 4116,
-        "height": 2923,
-        "artist": "MercurySable99",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
-      },
-      {
-        "file": "2022 Kia Carnival LX in Silky Silver, front left.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:2022_Kia_Carnival_LX_in_Silky_Silver,_front_left.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/c/c6/2022_Kia_Carnival_LX_in_Silky_Silver%2C_front_left.jpg",
-        "width": 5204,
-        "height": 3172,
-        "artist": "Mr.choppers",
-        "license": "CC BY-SA 3.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/3.0"
-      },
-      {
-        "file": "2023 Kia Carnival 2.2 Hi Limousine in Aurora Black Pearl, front right.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:2023_Kia_Carnival_2.2_Hi_Limousine_in_Aurora_Black_Pearl,_front_right.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/7/74/2023_Kia_Carnival_2.2_Hi_Limousine_in_Aurora_Black_Pearl%2C_front_right.jpg",
-        "width": 3274,
-        "height": 2455,
-        "artist": "Ethan Llamas",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        "file": "Kia Carnival SX Prestige HEV (2024) (Flickr 53624693301)",
+        "page": "https://www.flickr.com/photos/charles79/53624693301/",
+        "original": "https://live.staticflickr.com/65535/53624693301_2d280d87cb_b.jpg",
+        "width": 1024,
+        "height": 768,
+        "artist": "Charles (charles79)",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/",
+        "source": "flickr",
+        "flickr_id": "53624693301"
       }
     ]
   },
@@ -308,44 +262,40 @@
     ],
     "candidates": [
       {
-        "file": "2023 Hyundai Elantra (CN7) IMG 5356.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:2023_Hyundai_Elantra_(CN7)_IMG_5356.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/3/3e/2023_Hyundai_Elantra_%28CN7%29_IMG_5356.jpg",
-        "width": 4187,
-        "height": 2787,
-        "artist": "Alexander Migl",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        "file": "Hyundai Elantra Hybrid Limited (2024) (Flickr 53625785498)",
+        "page": "https://www.flickr.com/photos/charles79/53625785498/",
+        "original": "https://live.staticflickr.com/65535/53625785498_1c53338909_b.jpg",
+        "width": 1024,
+        "height": 768,
+        "artist": "Charles (charles79)",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/",
+        "source": "flickr",
+        "flickr_id": "53625785498"
       },
       {
-        "file": "2021 Hyundai Elantra Limited in Quartz White, front right.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:2021_Hyundai_Elantra_Limited_in_Quartz_White,_front_right.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/b/b1/2021_Hyundai_Elantra_Limited_in_Quartz_White%2C_front_right.jpg",
-        "width": 3832,
-        "height": 2203,
-        "artist": "Mr.choppers",
-        "license": "CC BY-SA 3.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/3.0"
+        "file": "Hyundai Elantra N (2024) (Flickr 53625588936)",
+        "page": "https://www.flickr.com/photos/charles79/53625588936/",
+        "original": "https://live.staticflickr.com/65535/53625588936_ba394a412b_b.jpg",
+        "width": 1024,
+        "height": 745,
+        "artist": "Charles (charles79)",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/",
+        "source": "flickr",
+        "flickr_id": "53625588936"
       },
       {
-        "file": "2023 Hyundai Elantra Limited in Silver, front left, 04-04-2026.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:2023_Hyundai_Elantra_Limited_in_Silver,_front_left,_04-04-2026.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/a/a4/2023_Hyundai_Elantra_Limited_in_Silver%2C_front_left%2C_04-04-2026.jpg",
-        "width": 3310,
-        "height": 1887,
-        "artist": "Cutlass",
-        "license": "CC0",
-        "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
-      },
-      {
-        "file": "2020 Beijing-Hyundai Elantra (front).jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:2020_Beijing-Hyundai_Elantra_(front).jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/a/a9/2020_Beijing-Hyundai_Elantra_%28front%29.jpg",
-        "width": 5903,
-        "height": 3037,
-        "artist": "User3204",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        "file": "Hyundai Elantra N (2026) (Flickr 55209855876)",
+        "page": "https://www.flickr.com/photos/charles79/55209855876/",
+        "original": "https://live.staticflickr.com/65535/55209855876_a0eee93a53_b.jpg",
+        "width": 1024,
+        "height": 668,
+        "artist": "Charles (charles79)",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source": "flickr",
+        "flickr_id": "55209855876"
       }
     ]
   },
@@ -358,48 +308,44 @@
     ],
     "candidates": [
       {
-        "file": "Genesis GV70 (52744396519).jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Genesis_GV70_(52744396519).jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/1/12/Genesis_GV70_%2852744396519%29.jpg",
-        "width": 5184,
-        "height": 3888,
-        "artist": "Jason Lawrence from New York",
+        "file": "Genesis GV70 (Flickr 52744396519)",
+        "page": "https://www.flickr.com/photos/27665395@N05/52744396519/",
+        "original": "https://live.staticflickr.com/65535/52744396519_40c935cc2d_b.jpg",
+        "width": 1024,
+        "height": 768,
+        "artist": "Jason Lawrence",
         "license": "CC BY 2.0",
-        "license_url": "https://creativecommons.org/licenses/by/2.0"
+        "license_url": "https://creativecommons.org/licenses/by/2.0/",
+        "source": "flickr",
+        "flickr_id": "52744396519"
       },
       {
-        "file": "2023 Genesis GV70 Advance 2.5T in Vik Black, Front Right, 09-04-2022.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:2023_Genesis_GV70_Advance_2.5T_in_Vik_Black,_Front_Right,_09-04-2022.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/c/c9/2023_Genesis_GV70_Advance_2.5T_in_Vik_Black%2C_Front_Right%2C_09-04-2022.jpg",
-        "width": 3425,
-        "height": 1664,
-        "artist": "Elise240SX",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        "file": "Genesis GV70 2.5T Sport Prestige (2026) (Flickr 55209640918)",
+        "page": "https://www.flickr.com/photos/charles79/55209640918/",
+        "original": "https://live.staticflickr.com/65535/55209640918_3b49ab978a_b.jpg",
+        "width": 1024,
+        "height": 683,
+        "artist": "Charles (charles79)",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source": "flickr",
+        "flickr_id": "55209640918"
       },
       {
-        "file": "2026 Genesis GV70 - 01.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:2026_Genesis_GV70_-_01.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/9/9a/2026_Genesis_GV70_-_01.jpg",
-        "width": 5712,
-        "height": 4284,
-        "artist": "This picture has been taken by Oleg Yunakov. Contact e-mail: yunakovgmail.com. Image can be used in accordance with the terms of the СС-BY-SA license. Other photos can be seen here.",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
-      },
-      {
-        "file": "2022 Genesis GV70 Luxury D AWD Auto 1.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:2022_Genesis_GV70_Luxury_D_AWD_Auto_1.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/5/5a/2022_Genesis_GV70_Luxury_D_AWD_Auto_1.jpg",
-        "width": 3863,
-        "height": 2368,
-        "artist": "Calreyn88",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        "file": "Genesis GV70 (Flickr 52743629227)",
+        "page": "https://www.flickr.com/photos/27665395@N05/52743629227/",
+        "original": "https://live.staticflickr.com/65535/52743629227_eb6e1c0d6f_b.jpg",
+        "width": 1024,
+        "height": 768,
+        "artist": "Jason Lawrence",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/",
+        "source": "flickr",
+        "flickr_id": "52743629227"
       }
     ]
   },
-  "zeekr-009": {
+  "zeekr-001": {
     "aspect": "4:3",
     "pick": 0,
     "focus": [
@@ -408,54 +354,40 @@
     ],
     "candidates": [
       {
-        "file": "Zeekr 009 Crystal White 01.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Zeekr_009_Crystal_White_01.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/d/d3/Zeekr_009_Crystal_White_01.jpg",
-        "width": 4770,
-        "height": 3066,
-        "artist": "Ethan Llamas",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        "file": "2023 Zeekr 001 (Flickr 53207240261)",
+        "page": "https://www.flickr.com/photos/rutgervandermaar/53207240261/",
+        "original": "https://live.staticflickr.com/65535/53207240261_18964a12e6_b.jpg",
+        "width": 1024,
+        "height": 724,
+        "artist": "Rutger van der Maar",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/",
+        "source": "flickr",
+        "flickr_id": "53207240261"
       },
       {
-        "file": "Zeekr 009 010.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Zeekr_009_010.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/f/f1/Zeekr_009_010.jpg",
-        "width": 5115,
-        "height": 4197,
-        "artist": "Zoerides",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        "file": "2024 Zeekr 001 (Flickr 53920479886)",
+        "page": "https://www.flickr.com/photos/rutgervandermaar/53920479886/",
+        "original": "https://live.staticflickr.com/65535/53920479886_726293d3c8_b.jpg",
+        "width": 1024,
+        "height": 724,
+        "artist": "Rutger van der Maar",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/",
+        "source": "flickr",
+        "flickr_id": "53920479886"
       },
       {
-        "file": "Moscow, Zeekr 009, Aug 2025 01.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Moscow,_Zeekr_009,_Aug_2025_01.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/a/aa/Moscow%2C_Zeekr_009%2C_Aug_2025_01.jpg",
-        "width": 4704,
-        "height": 3136,
-        "artist": "Retired electrician",
-        "license": "CC0",
-        "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
-      },
-      {
-        "file": "Moscow, Zeekr 009 matte-dark-green, Sept 2025 01.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Moscow,_Zeekr_009_matte-dark-green,_Sept_2025_01.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/1/16/Moscow%2C_Zeekr_009_matte-dark-green%2C_Sept_2025_01.jpg",
-        "width": 3600,
-        "height": 2412,
-        "artist": "Retired electrician",
-        "license": "CC0",
-        "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
-      },
-      {
-        "file": "2024 Zeekr 009 Flagship AWD.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:2024_Zeekr_009_Flagship_AWD.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/e/e3/2024_Zeekr_009_Flagship_AWD.jpg",
-        "width": 4032,
-        "height": 3024,
-        "artist": "Chanokchon",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        "file": "Zeekr 001 (Flickr 51664482533)",
+        "page": "https://www.flickr.com/photos/bfishadow/51664482533/",
+        "original": "https://live.staticflickr.com/65535/51664482533_b6db9d24bc_b.jpg",
+        "width": 1024,
+        "height": 768,
+        "artist": "bfishadow",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/",
+        "source": "flickr",
+        "flickr_id": "51664482533"
       }
     ]
   },
@@ -468,48 +400,44 @@
     ],
     "candidates": [
       {
-        "file": "2024 BYD Han EV, front left, 07-19-2024.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:2024_BYD_Han_EV,_front_left,_07-19-2024.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/0/04/2024_BYD_Han_EV%2C_front_left%2C_07-19-2024.jpg",
-        "width": 6261,
-        "height": 4304,
-        "artist": "Ethan Llamas",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        "file": "BYD Han (Flickr 53884719151)",
+        "page": "https://www.flickr.com/photos/rutgervandermaar/53884719151/",
+        "original": "https://live.staticflickr.com/65535/53884719151_c29166837d_b.jpg",
+        "width": 1024,
+        "height": 724,
+        "artist": "Rutger van der Maar",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/",
+        "source": "flickr",
+        "flickr_id": "53884719151"
       },
       {
-        "file": "2024 BYD Han EV in White, front left.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:2024_BYD_Han_EV_in_White,_front_left.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/1/10/2024_BYD_Han_EV_in_White%2C_front_left.jpg",
-        "width": 5478,
-        "height": 3522,
-        "artist": "Ethan Llamas",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+        "file": "BYD Han EV (Flickr 50510234807)",
+        "page": "https://www.flickr.com/photos/bfishadow/50510234807/",
+        "original": "https://live.staticflickr.com/65535/50510234807_bf446780e7_b.jpg",
+        "width": 1024,
+        "height": 768,
+        "artist": "bfishadow",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/",
+        "source": "flickr",
+        "flickr_id": "50510234807"
       },
       {
-        "file": "BYD Han EV (2024) (54725738065).jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:BYD_Han_EV_(2024)_(54725738065).jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/0/0a/BYD_Han_EV_%282024%29_%2854725738065%29.jpg",
-        "width": 6000,
-        "height": 3730,
-        "artist": "Charles from Port Chester, New York",
-        "license": "CC0",
-        "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
-      },
-      {
-        "file": "BYD Han EV 3.95 2023 (53340995390).jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:BYD_Han_EV_3.95_2023_(53340995390).jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/4/48/BYD_Han_EV_3.95_2023_%2853340995390%29.jpg",
-        "width": 5185,
-        "height": 2826,
-        "artist": "RL GNZLZ from Chile",
+        "file": "BYD Han EV 3.95 2023 (Flickr 53385246459)",
+        "page": "https://www.flickr.com/photos/juanelo242a/53385246459/",
+        "original": "https://live.staticflickr.com/65535/53385246459_ccce6ce52d_b.jpg",
+        "width": 1024,
+        "height": 530,
+        "artist": "RL GNZLZ",
         "license": "CC BY-SA 2.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/2.0"
+        "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+        "source": "flickr",
+        "flickr_id": "53385246459"
       }
     ]
   },
-  "li-l7": {
+  "voyah-free": {
     "aspect": "4:3",
     "pick": 0,
     "focus": [
@@ -518,44 +446,118 @@
     ],
     "candidates": [
       {
-        "file": "Li L7, Almaty (P1180149).jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Li_L7,_Almaty_(P1180149).jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/1/18/Li_L7%2C_Almaty_%28P1180149%29.jpg",
-        "width": 4322,
-        "height": 2881,
-        "artist": "Matti Blume",
-        "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/deed.en"
+        "file": "2023 Voyah Free (Flickr 53209743051)",
+        "page": "https://www.flickr.com/photos/rutgervandermaar/53209743051/",
+        "original": "https://live.staticflickr.com/65535/53209743051_b9f37f4d93_b.jpg",
+        "width": 1024,
+        "height": 724,
+        "artist": "Rutger van der Maar",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/",
+        "source": "flickr",
+        "flickr_id": "53209743051"
       },
       {
-        "file": "2025 Lixiang L7 silver front.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:2025_Lixiang_L7_silver_front.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/b/b2/2025_Lixiang_L7_silver_front.jpg",
-        "width": 5061,
-        "height": 3034,
-        "artist": "Throwawayacc222",
-        "license": "CC0",
-        "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+        "file": "2023 Voyah Free (Flickr 53210539863)",
+        "page": "https://www.flickr.com/photos/rutgervandermaar/53210539863/",
+        "original": "https://live.staticflickr.com/65535/53210539863_c0400c59eb_b.jpg",
+        "width": 1024,
+        "height": 724,
+        "artist": "Rutger van der Maar",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/",
+        "source": "flickr",
+        "flickr_id": "53210539863"
       },
       {
-        "file": "Moscow, Lixiang Li7, Aug 2025 02.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Moscow,_Lixiang_Li7,_Aug_2025_02.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/f/fb/Moscow%2C_Lixiang_Li7%2C_Aug_2025_02.jpg",
-        "width": 5184,
-        "height": 3456,
-        "artist": "Retired electrician",
-        "license": "CC0",
-        "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+        "file": "2023 Voyah Free (Flickr 53210249590)",
+        "page": "https://www.flickr.com/photos/rutgervandermaar/53210249590/",
+        "original": "https://live.staticflickr.com/65535/53210249590_f908f5135b_b.jpg",
+        "width": 1024,
+        "height": 724,
+        "artist": "Rutger van der Maar",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/",
+        "source": "flickr",
+        "flickr_id": "53210249590"
+      }
+    ]
+  },
+  "bg-cars": {
+    "aspect": "3:2",
+    "focus": [
+      0.5,
+      0.5
+    ],
+    "pick": 0,
+    "candidates": [
+      {
+        "file": "Genesis GV70 2.5T Sport Prestige (2026) (Flickr 55208587222)",
+        "page": "https://www.flickr.com/photos/charles79/55208587222/",
+        "original": "https://live.staticflickr.com/65535/55208587222_265e8ab9f9_b.jpg",
+        "width": 1024,
+        "height": 683,
+        "artist": "Charles (charles79)",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source": "flickr",
+        "flickr_id": "55208587222"
       },
       {
-        "file": "Moscow, Li Auto L7 silver, Apr 2026 04.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Moscow,_Li_Auto_L7_silver,_Apr_2026_04.jpg",
-        "original": "https://upload.wikimedia.org/wikipedia/commons/5/5a/Moscow%2C_Li_Auto_L7_silver%2C_Apr_2026_04.jpg",
-        "width": 3600,
-        "height": 2400,
-        "artist": "Retired electrician",
-        "license": "CC0",
-        "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+        "file": "Genesis GV70 2.5T Sport Prestige (2026) (Flickr 55209491161)",
+        "page": "https://www.flickr.com/photos/charles79/55209491161/",
+        "original": "https://live.staticflickr.com/65535/55209491161_3bd5aef289_b.jpg",
+        "width": 1024,
+        "height": 683,
+        "artist": "Charles (charles79)",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source": "flickr",
+        "flickr_id": "55209491161"
+      }
+    ]
+  },
+  "bg-invite": {
+    "aspect": "3:2",
+    "focus": [
+      0.5,
+      0.5
+    ],
+    "pick": 0,
+    "candidates": [
+      {
+        "file": "Volkswagen T7 Multivan 2.0 TSI (2024) (Flickr 54534165301)",
+        "page": "https://www.flickr.com/photos/charles79/54534165301/",
+        "original": "https://live.staticflickr.com/65535/54534165301_dbe0c00382_b.jpg",
+        "width": 1024,
+        "height": 683,
+        "artist": "Charles (charles79)",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/",
+        "source": "flickr",
+        "flickr_id": "54534165301"
+      }
+    ]
+  },
+  "bg-request": {
+    "aspect": "3:2",
+    "focus": [
+      0.5,
+      0.6
+    ],
+    "pick": 0,
+    "candidates": [
+      {
+        "file": "Genesis GV70 2.5T Sport Prestige (2026) (Flickr 55251800652)",
+        "page": "https://www.flickr.com/photos/charles79/55251800652/",
+        "original": "https://live.staticflickr.com/65535/55251800652_642fba3c79_b.jpg",
+        "width": 1024,
+        "height": 713,
+        "artist": "Charles (charles79)",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source": "flickr",
+        "flickr_id": "55251800652"
       }
     ]
   }
