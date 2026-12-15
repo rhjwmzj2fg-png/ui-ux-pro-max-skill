@@ -432,7 +432,7 @@ html.lenis, html.lenis body { height: auto; }
 @media (min-width: 768px) { .route__sub { display: block; } }
 
 .hero__badge {
-  position: absolute; right: var(--pad); top: calc(var(--header-h) + 6vh);
+  position: absolute; z-index: 2; right: var(--pad); top: calc(var(--header-h) + 6vh);
   width: clamp(110px, 11vw, 150px); aspect-ratio: 1; display: none;
 }
 .hero__badge svg.ring { width: 100%; height: 100%; }
