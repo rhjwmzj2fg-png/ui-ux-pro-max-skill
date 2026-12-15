@@ -1,24 +1,24 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="dark">
+<html lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Кий Бар — бильярдный клуб и бар в Шушарах · круглосуточно</title>
-  <meta name="description" content="Кий Бар — бильярдный клуб с баром в Санкт-Петербурге, посёлок Шушары, улица Окуловская, 2Ж. Работаем круглосуточно, 24/7. Бильярд, меню бара, маршрут и телефон +7 969 711-03-30.">
-  <meta name="theme-color" content="#171819">
-  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="Кий Бар — бильярдный клуб и бар в Санкт-Петербурге, посёлок Шушары, улица Окуловская, 2Ж. Работаем круглосуточно. Стоимость игры, меню бара, маршрут и телефон +7 969 711-03-30.">
+  <meta name="theme-color" content="#0B0C0A">
+  <meta name="color-scheme" content="dark">
   <meta name="format-detection" content="telephone=no">
 
-  <!-- Open Graph. После публикации замените пути на абсолютные (https://ваш-домен/...) -->
+  <!-- Open Graph. После публикации замените путь к картинке на абсолютный (https://ваш-домен/...) -->
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ru_RU">
   <meta property="og:site_name" content="Кий Бар">
   <meta property="og:title" content="Кий Бар — бильярдный клуб и бар в Шушарах · 24/7">
-  <meta property="og:description" content="Бильярд, бар и время, которое принадлежит тебе. Санкт-Петербург, Шушары, улица Окуловская, 2Ж. Работаем круглосуточно.">
+  <meta property="og:description" content="Бильярд и бар в Санкт-Петербурге, посёлок Шушары, улица Окуловская, 2Ж. Работаем круглосуточно.">
   <meta property="og:image" content="assets/images/og-image.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Кий Бар — бильярдный клуб · Шушары · 24/7">
+  <meta property="og:image:alt" content="Кий Бар — бильярдный клуб и бар · Шушары · круглосуточно">
   <meta name="twitter:card" content="summary_large_image">
 
   <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
@@ -26,21 +26,10 @@
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <link rel="manifest" href="site.webmanifest">
 
-  <link rel="preload" href="assets/fonts/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/fonts/inter-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preconnect" href="https://upload.wikimedia.org">
-  <link rel="preload" as="image" href="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/File_by_Alexander_Baranov_-_IMG_0986_%2815976920168%29.jpg/1280px-File_by_Alexander_Baranov_-_IMG_0986_%2815976920168%29.jpg"
-        imagesrcset="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/File_by_Alexander_Baranov_-_IMG_0986_%2815976920168%29.jpg/960px-File_by_Alexander_Baranov_-_IMG_0986_%2815976920168%29.jpg 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/File_by_Alexander_Baranov_-_IMG_0986_%2815976920168%29.jpg/1280px-File_by_Alexander_Baranov_-_IMG_0986_%2815976920168%29.jpg 1280w, https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/File_by_Alexander_Baranov_-_IMG_0986_%2815976920168%29.jpg/1920px-File_by_Alexander_Baranov_-_IMG_0986_%2815976920168%29.jpg 1920w"
-        imagesizes="(orientation: portrait) 150vh, 100vw" fetchpriority="high">
-
+  <link rel="preload" href="assets/fonts/jetbrains-mono-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/animations.css">
-  <link rel="stylesheet" href="css/responsive.css">
-
-  <!-- Тема применяется до отрисовки, чтобы не было «мигания» -->
-  <script src="js/theme.js"></script>
-  <!-- Резерв для внешних фотографий: локальная копия, если ссылка не ответила -->
-  <script src="js/media.js"></script>
+  <script>document.documentElement.classList.add('js');</script>
 
   <script type="application/ld+json">
   {
@@ -68,507 +57,356 @@
 </head>
 
 <body>
-  <!-- SVG-спрайт иконок -->
+  <!-- Иконки (линейные, 24×24). Используются через <use href="#i-…"> -->
   <svg class="sprite" aria-hidden="true" focusable="false">
-    <defs>
-      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
-      <symbol id="i-arrow-ur" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
-      <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z"/></symbol>
-      <symbol id="i-nav" viewBox="0 0 24 24"><path d="M3 11 22 2l-9 19-2-8-8-2Z"/></symbol>
-      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
-      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
-      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
-      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
-      <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
-      <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
-      <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
-      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
-      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
-      <symbol id="i-map" viewBox="0 0 24 24"><path d="M14.1 5.55a2 2 0 0 0 1.8 0l3.65-1.83A1 1 0 0 1 21 4.62v12.76a1 1 0 0 1-.55.9l-4.55 2.27a2 2 0 0 1-1.8 0l-4.2-2.1a2 2 0 0 0-1.8 0l-3.65 1.83A1 1 0 0 1 3 19.38V6.62a1 1 0 0 1 .55-.9L8.1 3.45a2 2 0 0 1 1.8 0ZM15 5.76v15M9 3.24v15"/></symbol>
-      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/></symbol>
-      <symbol id="i-expand" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></symbol>
-      <!-- бильярдные и барные -->
-      <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10.5" r="3.2"/></symbol>
-      <symbol id="i-table" viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="1.5"/><rect x="5.5" y="8.5" width="13" height="7" rx=".5"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/></symbol>
-      <symbol id="i-pizza" viewBox="0 0 24 24"><path d="M15 11h.01M11 15h.01M16 16h.01M2 16l20 6-6-20A20 20 0 0 0 2 16ZM5.71 17.11a17 17 0 0 1 11.4-11.4"/></symbol>
-      <symbol id="i-burger" viewBox="0 0 24 24"><path d="M4 11a8 6 0 0 1 16 0ZM3 14.5h18M5 18h14a2 2 0 0 0 2-2v-.5H3v.5a2 2 0 0 0 2 2Z"/></symbol>
-      <symbol id="i-snack" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5M8.5 8.5v.01M16 15.5v.01M12 12v.01M11 17v.01M7 14v.01"/></symbol>
-      <symbol id="i-beer" viewBox="0 0 24 24"><path d="M17 11h1a3 3 0 0 1 0 6h-1M9 12v6M13 12v6M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8M5 8a2.5 2.5 0 0 1 .5-5c.9 0 1.6.5 2.5.5S9.4 2 11 2s2 1.5 3 1.5 1.7-.5 2.5-.5a2.5 2.5 0 0 1 .5 5Z"/></symbol>
-      <symbol id="i-bottle" viewBox="0 0 24 24"><path d="M10 2h4M10.5 2v3.5c0 .8-.5 1.4-1.1 2A4 4 0 0 0 8 10.4V20a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-9.6a4 4 0 0 0-1.4-2.9c-.6-.6-1.1-1.2-1.1-2V2M8 13h8"/></symbol>
-      <symbol id="i-cup" viewBox="0 0 24 24"><path d="M10 2v2M14 2v2M6 2v2M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1Zm0 0h1a4 4 0 1 1 0 8h-1"/></symbol>
-      <symbol id="i-glass" viewBox="0 0 24 24"><path d="M5.12 4.1A1 1 0 0 1 6.1 3h11.8a1 1 0 0 1 1 1.1L17.2 20.2a2 2 0 0 1-2 1.8H8.8a2 2 0 0 1-2-1.8ZM6 12a5 5 0 0 1 6 0 5 5 0 0 0 6 0"/></symbol>
-      <symbol id="i-hookah" viewBox="0 0 24 24"><path d="M9.5 3h5M10.5 3v6M13.5 3v6M8 9h8M12 9v3.5M9 12.5h6l1.6 3.8A4 4 0 0 1 12.9 22h-1.8a4 4 0 0 1-3.7-5.7ZM16.4 16.5c1.8 0 3 .9 3.6 2.5"/></symbol>
-    </defs>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><path d="M3 11 22 2l-9 19-2-8-8-2z"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h12v12H9z"/><path d="M15 9V3H3v12h6"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M10 14 20 4"/><path d="M19 14v6H4V5h6"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16"/><path d="m14 6 6 6-6 6"/></symbol>
   </svg>
 
   <a class="skip-link" href="#main">Перейти к содержимому</a>
 
-  <!-- ============================ HEADER ============================ -->
+  <!-- ============================== ШАПКА ============================== -->
   <header class="header" data-header>
-    <div class="header__inner container">
-      <a class="logo" href="#top" aria-label="Кий Бар — на главную">
-        <svg class="logo__mark" viewBox="0 0 40 40" aria-hidden="true">
-          <path class="logo__cue" d="M1 17.6 13 19.2v1.6L1 22.4Z"/>
-          <g class="logo__ball"><circle cx="27" cy="20" r="11.5"/><circle class="logo__spot" cx="27" cy="20" r="4.6"/></g>
+    <div class="container header__inner">
+      <a class="brand" href="#top" aria-label="Кий Бар — в начало страницы">
+        <svg class="brand__mark" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
+          <circle cx="14" cy="14" r="12.25"/>
+          <circle class="brand__spot" cx="18" cy="10" r="2.5"/>
         </svg>
-        <span class="logo__text">Кий<span class="logo__gap"></span>Бар</span>
+        <span class="brand__name">Кий Бар</span>
       </a>
 
       <nav class="nav" aria-label="Основная навигация">
         <ul class="nav__list">
-          <li><a class="nav__link" href="#top" data-nav="top">Главная</a></li>
           <li><a class="nav__link" href="#billiard" data-nav="billiard">Бильярд</a></li>
           <li><a class="nav__link" href="#menu" data-nav="menu">Меню</a></li>
-          <li><a class="nav__link" href="#gallery" data-nav="gallery">Галерея</a></li>
           <li><a class="nav__link" href="#about" data-nav="about">О клубе</a></li>
           <li><a class="nav__link" href="#contacts" data-nav="contacts">Контакты</a></li>
         </ul>
       </nav>
 
-      <div class="header__actions">
-        <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Включить светлую тему">
-          <svg class="icon icon--sun" aria-hidden="true"><use href="#i-sun"/></svg>
-          <svg class="icon icon--moon" aria-hidden="true"><use href="#i-moon"/></svg>
-        </button>
-        <a class="btn btn--primary btn--sm header__cta" href="https://yandex.ru/maps/?rtext=~%D0%A1%D0%B0%D0%BD%D0%BA%D1%82-%D0%9F%D0%B5%D1%82%D0%B5%D1%80%D0%B1%D1%83%D1%80%D0%B3%2C%20%D0%BF%D0%BE%D1%81%D1%91%D0%BB%D0%BE%D0%BA%20%D0%A8%D1%83%D1%88%D0%B0%D1%80%D1%8B%2C%20%D0%9E%D0%BA%D1%83%D0%BB%D0%BE%D0%B2%D1%81%D0%BA%D0%B0%D1%8F%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%2C%202%D0%96&amp;rtt=auto" target="_blank" rel="noopener">
-          <svg class="icon" aria-hidden="true"><use href="#i-nav"/></svg>
-          <span>Построить маршрут</span>
-        </a>
-        <button class="icon-btn burger" type="button" data-burger aria-label="Открыть меню навигации" aria-expanded="false" aria-controls="mobile-nav">
-          <span class="burger__line"></span>
-          <span class="burger__line"></span>
-        </button>
-      </div>
+      <a class="header__phone" href="tel:+79697110330">
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-phone"/></svg>
+        <span class="header__phone-text">+7 969 711-03-30</span>
+      </a>
+
+      <button class="burger" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Открыть меню навигации" data-burger>
+        <span class="burger__lines" aria-hidden="true"></span>
+      </button>
     </div>
   </header>
 
-  <!-- Мобильная навигация -->
+  <!-- Мобильное меню -->
   <div class="mobile-nav" id="mobile-nav" data-mobile-nav hidden>
-    <div class="mobile-nav__backdrop" data-mobile-close></div>
-    <div class="mobile-nav__panel" role="dialog" aria-modal="true" aria-label="Навигация по сайту">
-      <nav aria-label="Мобильная навигация">
-        <ol class="mobile-nav__list">
-          <li><a href="#top" data-mobile-link><span class="mobile-nav__num">00</span>Главная</a></li>
-          <li><a href="#billiard" data-mobile-link><span class="mobile-nav__num">01</span>Бильярд</a></li>
-          <li><a href="#menu" data-mobile-link><span class="mobile-nav__num">02</span>Меню</a></li>
-          <li><a href="#gallery" data-mobile-link><span class="mobile-nav__num">03</span>Галерея</a></li>
-          <li><a href="#about" data-mobile-link><span class="mobile-nav__num">04</span>О клубе</a></li>
-          <li><a href="#contacts" data-mobile-link><span class="mobile-nav__num">05</span>Контакты</a></li>
-        </ol>
-      </nav>
-      <div class="mobile-nav__footer">
-        <p class="mobile-nav__meta"><span class="live-dot" aria-hidden="true"></span>Открыто круглосуточно · 24/7</p>
-        <a class="mobile-nav__phone" href="tel:+79697110330">+7 969 711-03-30</a>
-        <div class="mobile-nav__actions">
-          <a class="btn btn--primary" href="https://yandex.ru/maps/?rtext=~%D0%A1%D0%B0%D0%BD%D0%BA%D1%82-%D0%9F%D0%B5%D1%82%D0%B5%D1%80%D0%B1%D1%83%D1%80%D0%B3%2C%20%D0%BF%D0%BE%D1%81%D1%91%D0%BB%D0%BE%D0%BA%20%D0%A8%D1%83%D1%88%D0%B0%D1%80%D1%8B%2C%20%D0%9E%D0%BA%D1%83%D0%BB%D0%BE%D0%B2%D1%81%D0%BA%D0%B0%D1%8F%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%2C%202%D0%96&amp;rtt=auto" target="_blank" rel="noopener">
-            <svg class="icon" aria-hidden="true"><use href="#i-nav"/></svg>Маршрут
-          </a>
-          <a class="btn btn--ghost" href="tel:+79697110330">
-            <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>Позвонить
-          </a>
-        </div>
+    <nav class="container mobile-nav__inner" aria-label="Мобильная навигация">
+      <ul class="mobile-nav__list">
+        <li><a href="#billiard" data-mobile-link><span>Бильярд</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a></li>
+        <li><a href="#menu" data-mobile-link><span>Меню</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a></li>
+        <li><a href="#about" data-mobile-link><span>О клубе</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a></li>
+        <li><a href="#contacts" data-mobile-link><span>Контакты</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a></li>
+      </ul>
+      <div class="mobile-nav__info">
+        <p class="mobile-nav__hours"><span class="status__dot" aria-hidden="true"></span>Открыто круглосуточно</p>
+        <p class="mobile-nav__address">Санкт-Петербург, посёлок Шушары, улица Окуловская, 2Ж</p>
+        <a class="btn btn--primary btn--block" href="tel:+79697110330">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-phone"/></svg>
+          <span>+7 969 711-03-30</span>
+        </a>
       </div>
-    </div>
+    </nav>
   </div>
 
   <main id="main">
-    <!-- ============================ HERO ============================ -->
+    <!-- ============================== ПЕРВЫЙ ЭКРАН ============================== -->
     <section class="hero" id="top" aria-labelledby="hero-title">
-      <div class="hero__media">
-        <img class="hero__img" src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/File_by_Alexander_Baranov_-_IMG_0986_%2815976920168%29.jpg/1280px-File_by_Alexander_Baranov_-_IMG_0986_%2815976920168%29.jpg" srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/File_by_Alexander_Baranov_-_IMG_0986_%2815976920168%29.jpg/960px-File_by_Alexander_Baranov_-_IMG_0986_%2815976920168%29.jpg 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/File_by_Alexander_Baranov_-_IMG_0986_%2815976920168%29.jpg/1280px-File_by_Alexander_Baranov_-_IMG_0986_%2815976920168%29.jpg 1280w, https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/File_by_Alexander_Baranov_-_IMG_0986_%2815976920168%29.jpg/1920px-File_by_Alexander_Baranov_-_IMG_0986_%2815976920168%29.jpg 1920w" sizes="(orientation: portrait) 150vh, 100vw" data-fallback="assets/images/hero-1280.webp" data-fallback-srcset="assets/images/hero-1280.webp 1280w, assets/images/hero-1920.webp 1920w" width="2544" height="1696" fetchpriority="high" decoding="async" alt="Бильярдный зал: столы для русского бильярда под зелёными абажурами">
-      </div>
-      <div class="hero__shade" aria-hidden="true"></div>
-      <svg class="hero__trajectory" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <path class="trajectory-path" pathLength="1" d="M1480 70 L1150 300 L1480 470"/>
-        <circle class="trajectory-ball" cx="1150" cy="300" r="6"/>
-      </svg>
-
-      <div class="hero__content container">
-        <p class="eyebrow eyebrow--light hero__eyebrow" data-hero-item>Бильярдный клуб · Шушары</p>
-        <h1 class="hero__title" id="hero-title">
-          <span class="line"><span class="line__inner">Твоя игра.</span></span>
-          <span class="line"><span class="line__inner">Твоё <span class="hero__accent">пространство.</span></span></span>
-        </h1>
-        <p class="hero__lead" data-hero-item>Бильярд, бар и время, которое принадлежит тебе.</p>
-        <div class="hero__actions" data-hero-item>
-          <a class="btn btn--primary btn--lg" href="#menu">
-            <span>Открыть меню</span>
-            <svg class="icon btn__arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
-          </a>
-          <a class="btn btn--glass btn--lg" href="#contacts">
-            <svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>
-            <span>Как добраться</span>
-          </a>
-        </div>
-      </div>
-
-      <div class="hero__badge" data-hero-item>
-        <svg class="hero__badge-ring" viewBox="0 0 200 200" aria-hidden="true">
-          <defs><path id="badge-circle" d="M100 100 m-78 0 a78 78 0 1 1 156 0 a78 78 0 1 1 -156 0"/></defs>
-          <text><textPath href="#badge-circle" textLength="482">РАБОТАЕМ КРУГЛОСУТОЧНО · РАБОТАЕМ КРУГЛОСУТОЧНО · </textPath></text>
-        </svg>
-        <p class="hero__badge-core"><strong>24/7</strong><span class="visually-hidden"> — работаем круглосуточно</span></p>
-      </div>
-
-      <div class="hero__bottom container" data-hero-item>
-        <p class="hero__meta"><span class="live-dot" aria-hidden="true"></span>Открыто сейчас</p>
-        <p class="hero__meta hero__meta--addr">ул. Окуловская, 2Ж · Шушары</p>
-        <a class="hero__scroll" href="#billiard" aria-label="Прокрутить к разделу «Бильярд»"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-      </div>
-    </section>
-
-    <!-- ============================ 01 БИЛЬЯРД · СТОИМОСТЬ ИГРЫ ============================ -->
-    <!-- Таблица строится из data/tariffs.js — цены меняются только там -->
-    <section class="section tariffs-section" id="billiard" aria-labelledby="billiard-title">
-      <div class="container">
-        <header class="section-head" data-reveal>
-          <p class="eyebrow"><span class="eyebrow__num">01</span>Бильярд</p>
-          <h2 class="section-title" id="billiard-title">Стоимость игры</h2>
-          <p class="section-lead">Выбирай формат игры и планируй своё время.</p>
-          <div class="rail" aria-hidden="true"></div>
-        </header>
-
-        <div class="tariffs" data-tariffs data-reveal>
-          <div class="tariffs__table" role="table" aria-labelledby="billiard-title" aria-describedby="tariffs-note" data-tariffs-table></div>
-          <div class="tariffs__foot">
-            <p class="tariffs__note" id="tariffs-note" data-tariffs-note>Свободные столы и действующие тарифы уточняйте по телефону.</p>
-            <a class="btn btn--outline tariffs__call" href="tel:+79697110330">
-              <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span>+7 969 711-03-30</span>
+      <div class="container hero__grid">
+        <div class="hero__text">
+          <p class="status">
+            <span class="status__dot" aria-hidden="true"></span>
+            <span class="status__open">Открыто круглосуточно</span>
+            <span class="status__time" data-clock hidden>· сейчас <time data-clock-time>00:00</time></span>
+          </p>
+          <h1 class="hero__title" id="hero-title"><span>Кий</span> <span>Бар</span></h1>
+          <p class="hero__lead">Бильярдный клуб и бар в Шушарах. Работаем круглосуточно, без выходных.</p>
+          <div class="hero__actions">
+            <a class="btn btn--primary" href="tel:+79697110330">
+              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-phone"/></svg>
+              <span>Позвонить</span>
+            </a>
+            <a class="btn" href="https://yandex.ru/maps/?rtext=~%D0%A1%D0%B0%D0%BD%D0%BA%D1%82-%D0%9F%D0%B5%D1%82%D0%B5%D1%80%D0%B1%D1%83%D1%80%D0%B3%2C%20%D0%BF%D0%BE%D1%81%D1%91%D0%BB%D0%BE%D0%BA%20%D0%A8%D1%83%D1%88%D0%B0%D1%80%D1%8B%2C%20%D0%9E%D0%BA%D1%83%D0%BB%D0%BE%D0%B2%D1%81%D0%BA%D0%B0%D1%8F%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%2C%202%D0%96&amp;rtt=auto" target="_blank" rel="noopener">
+              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-route"/></svg>
+              <span>Построить маршрут</span>
             </a>
           </div>
         </div>
-      </div>
-    </section>
 
-    <!-- ============================ 02 МЕНЮ ============================ -->
-    <section class="section menu" id="menu" aria-labelledby="menu-title">
-      <div class="container">
-        <header class="section-head section-head--split" data-reveal>
-          <div>
-            <p class="eyebrow"><span class="eyebrow__num">02</span>Меню</p>
-            <h2 class="section-title" id="menu-title">Меню бара</h2>
-          </div>
-          <p class="section-lead">Еда, напитки и кальян. Выбирай категорию — всё на одном экране.</p>
-        </header>
-
-        <div class="menu__app" data-menu>
-          <div class="menu__tabs-wrap">
-            <div class="menu__tabs" role="tablist" aria-label="Категории меню" data-menu-tabs></div>
-          </div>
-          <div class="menu__panels" data-menu-panels aria-live="polite"></div>
-          <p class="menu__footnote">Цены и наличие позиций уточняйте у администратора.</p>
-
-          <noscript>
-            <p class="notice">Чтобы посмотреть меню, включите JavaScript — или позвоните нам: <a href="tel:+79697110330">+7 969 711-03-30</a>.</p>
-          </noscript>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============================ 03 ГАЛЕРЕЯ ============================ -->
-    <section class="section gallery" id="gallery" aria-labelledby="gallery-title">
-      <div class="container">
-        <header class="section-head section-head--split" data-reveal>
-          <div>
-            <p class="eyebrow"><span class="eyebrow__num">03</span>Галерея</p>
-            <h2 class="section-title" id="gallery-title">Атмосфера</h2>
-          </div>
-          <p class="section-lead">Свет над столами, стук шаров и тишина перед ударом. Нажмите на фото, чтобы открыть его на весь экран.</p>
-        </header>
-
-        <!-- Галерея: data-caption — подпись в полноэкранном просмотре -->
-        <ul class="gallery__grid" data-gallery>
-          <li class="gallery__item gallery__item--hero" data-reveal>
-            <a class="gallery__link" href="https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/%D0%A1%D0%B5%D1%81%D1%82%D1%80%D0%BE%D1%80%D0%B5%D1%86%D0%BA_%D0%A1%D0%9F%D0%B1._%D0%91%D0%B8%D0%BB%D1%8C%D1%8F%D1%80%D0%B4.JPG/1920px-%D0%A1%D0%B5%D1%81%D1%82%D1%80%D0%BE%D1%80%D0%B5%D1%86%D0%BA_%D0%A1%D0%9F%D0%B1._%D0%91%D0%B8%D0%BB%D1%8C%D1%8F%D1%80%D0%B4.JPG" data-fallback-href="assets/images/gallery-hall-1600.webp" data-caption="Общий вид зала">
-              <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/%D0%A1%D0%B5%D1%81%D1%82%D1%80%D0%BE%D1%80%D0%B5%D1%86%D0%BA_%D0%A1%D0%9F%D0%B1._%D0%91%D0%B8%D0%BB%D1%8C%D1%8F%D1%80%D0%B4.JPG/1280px-%D0%A1%D0%B5%D1%81%D1%82%D1%80%D0%BE%D1%80%D0%B5%D1%86%D0%BA_%D0%A1%D0%9F%D0%B1._%D0%91%D0%B8%D0%BB%D1%8C%D1%8F%D1%80%D0%B4.JPG" srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/%D0%A1%D0%B5%D1%81%D1%82%D1%80%D0%BE%D1%80%D0%B5%D1%86%D0%BA_%D0%A1%D0%9F%D0%B1._%D0%91%D0%B8%D0%BB%D1%8C%D1%8F%D1%80%D0%B4.JPG/960px-%D0%A1%D0%B5%D1%81%D1%82%D1%80%D0%BE%D1%80%D0%B5%D1%86%D0%BA_%D0%A1%D0%9F%D0%B1._%D0%91%D0%B8%D0%BB%D1%8C%D1%8F%D1%80%D0%B4.JPG 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/%D0%A1%D0%B5%D1%81%D1%82%D1%80%D0%BE%D1%80%D0%B5%D1%86%D0%BA_%D0%A1%D0%9F%D0%B1._%D0%91%D0%B8%D0%BB%D1%8C%D1%8F%D1%80%D0%B4.JPG/1280px-%D0%A1%D0%B5%D1%81%D1%82%D1%80%D0%BE%D1%80%D0%B5%D1%86%D0%BA_%D0%A1%D0%9F%D0%B1._%D0%91%D0%B8%D0%BB%D1%8C%D1%8F%D1%80%D0%B4.JPG 1280w, https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/%D0%A1%D0%B5%D1%81%D1%82%D1%80%D0%BE%D1%80%D0%B5%D1%86%D0%BA_%D0%A1%D0%9F%D0%B1._%D0%91%D0%B8%D0%BB%D1%8C%D1%8F%D1%80%D0%B4.JPG/1920px-%D0%A1%D0%B5%D1%81%D1%82%D1%80%D0%BE%D1%80%D0%B5%D1%86%D0%BA_%D0%A1%D0%9F%D0%B1._%D0%91%D0%B8%D0%BB%D1%8C%D1%8F%D1%80%D0%B4.JPG 1920w" sizes="(min-width: 1440px) 880px, (min-width: 1024px) 62vw, (min-width: 768px) 68vw, 100vw" data-fallback="assets/images/gallery-hall-800.webp" data-fallback-srcset="assets/images/gallery-hall-800.webp 800w, assets/images/gallery-hall-1600.webp 1600w" width="2048" height="1709" style="object-position: 50% 40%" loading="lazy" decoding="async" alt="Бильярдный зал: столы с зелёным сукном под рядом подвесных ламп">
-              <span class="gallery__cap">Общий вид зала</span>
-            </a>
-          </li>
-          <li class="gallery__item gallery__item--tall" data-reveal>
-            <a class="gallery__link" href="https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/A_carom_table_in_Caf%C3%A9_Z%C3%A9phyr%2C_Paris%2C_France%2C_14_January_2007.jpg/1920px-A_carom_table_in_Caf%C3%A9_Z%C3%A9phyr%2C_Paris%2C_France%2C_14_January_2007.jpg" data-fallback-href="assets/images/gallery-light-1600.webp" data-caption="Свет над столом">
-              <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/A_carom_table_in_Caf%C3%A9_Z%C3%A9phyr%2C_Paris%2C_France%2C_14_January_2007.jpg/1280px-A_carom_table_in_Caf%C3%A9_Z%C3%A9phyr%2C_Paris%2C_France%2C_14_January_2007.jpg" srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/A_carom_table_in_Caf%C3%A9_Z%C3%A9phyr%2C_Paris%2C_France%2C_14_January_2007.jpg/960px-A_carom_table_in_Caf%C3%A9_Z%C3%A9phyr%2C_Paris%2C_France%2C_14_January_2007.jpg 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/A_carom_table_in_Caf%C3%A9_Z%C3%A9phyr%2C_Paris%2C_France%2C_14_January_2007.jpg/1280px-A_carom_table_in_Caf%C3%A9_Z%C3%A9phyr%2C_Paris%2C_France%2C_14_January_2007.jpg 1280w, https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/A_carom_table_in_Caf%C3%A9_Z%C3%A9phyr%2C_Paris%2C_France%2C_14_January_2007.jpg/1920px-A_carom_table_in_Caf%C3%A9_Z%C3%A9phyr%2C_Paris%2C_France%2C_14_January_2007.jpg 1920w" sizes="(min-width: 1440px) 720px, (min-width: 1024px) 52vw, (min-width: 768px) 75vw, 89vw" data-fallback="assets/images/gallery-light-800.webp" data-fallback-srcset="assets/images/gallery-light-800.webp 800w, assets/images/gallery-light-1600.webp 1600w" width="2560" height="1920" style="object-position: 42% 35%" loading="lazy" decoding="async" alt="Зелёные лампы над бильярдным столом в тёмном интерьере">
-              <span class="gallery__cap">Свет над столом</span>
-            </a>
-          </li>
-          <li class="gallery__item" data-reveal>
-            <a class="gallery__link" href="https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Black_eight_%288998792220%29.jpg/1920px-Black_eight_%288998792220%29.jpg" data-fallback-href="assets/images/gallery-eight-1600.webp" data-caption="Восьмёрка">
-              <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Black_eight_%288998792220%29.jpg/1280px-Black_eight_%288998792220%29.jpg" srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Black_eight_%288998792220%29.jpg/960px-Black_eight_%288998792220%29.jpg 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Black_eight_%288998792220%29.jpg/1280px-Black_eight_%288998792220%29.jpg 1280w, https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Black_eight_%288998792220%29.jpg/1920px-Black_eight_%288998792220%29.jpg 1920w" sizes="(min-width: 1440px) 640px, (min-width: 1024px) 47vw, (min-width: 768px) 59vw, 100vw" data-fallback="assets/images/gallery-eight-800.webp" data-fallback-srcset="assets/images/gallery-eight-800.webp 800w, assets/images/gallery-eight-1600.webp 1600w" width="4928" height="3264" style="object-position: 38% 55%" loading="lazy" decoding="async" alt="Чёрный шар «восьмёрка» на зелёном сукне крупным планом">
-              <span class="gallery__cap">Восьмёрка</span>
-            </a>
-          </li>
-          <li class="gallery__item gallery__item--wide" data-reveal>
-            <a class="gallery__link" href="https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/DFC_0932_A_close-up_of_a_person_holding_a_colorful_pool_cue_over_a_blue_billiards_table_lit_by_cool_club_lighting.jpg/1920px-DFC_0932_A_close-up_of_a_person_holding_a_colorful_pool_cue_over_a_blue_billiards_table_lit_by_cool_club_lighting.jpg" data-fallback-href="assets/images/gallery-cue-1600.webp" data-caption="Перед ударом">
-              <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/DFC_0932_A_close-up_of_a_person_holding_a_colorful_pool_cue_over_a_blue_billiards_table_lit_by_cool_club_lighting.jpg/1280px-DFC_0932_A_close-up_of_a_person_holding_a_colorful_pool_cue_over_a_blue_billiards_table_lit_by_cool_club_lighting.jpg" srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/DFC_0932_A_close-up_of_a_person_holding_a_colorful_pool_cue_over_a_blue_billiards_table_lit_by_cool_club_lighting.jpg/960px-DFC_0932_A_close-up_of_a_person_holding_a_colorful_pool_cue_over_a_blue_billiards_table_lit_by_cool_club_lighting.jpg 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/DFC_0932_A_close-up_of_a_person_holding_a_colorful_pool_cue_over_a_blue_billiards_table_lit_by_cool_club_lighting.jpg/1280px-DFC_0932_A_close-up_of_a_person_holding_a_colorful_pool_cue_over_a_blue_billiards_table_lit_by_cool_club_lighting.jpg 1280w, https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/DFC_0932_A_close-up_of_a_person_holding_a_colorful_pool_cue_over_a_blue_billiards_table_lit_by_cool_club_lighting.jpg/1920px-DFC_0932_A_close-up_of_a_person_holding_a_colorful_pool_cue_over_a_blue_billiards_table_lit_by_cool_club_lighting.jpg 1920w" sizes="(min-width: 1440px) 880px, (min-width: 768px) 62vw, 100vw" data-fallback="assets/images/gallery-cue-800.webp" data-fallback-srcset="assets/images/gallery-cue-800.webp 800w, assets/images/gallery-cue-1600.webp 1600w" width="5568" height="3712" style="object-position: 62% 50%" loading="lazy" decoding="async" alt="Рука с кием над бильярдным столом в холодном синем свете">
-              <span class="gallery__cap">Перед ударом</span>
-            </a>
-          </li>
-          <li class="gallery__item gallery__item--tall" data-reveal>
-            <a class="gallery__link" href="https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Bar_counter_with_beer_taps%2C_Vieux-Qu%C3%A9bec.jpg/1920px-Bar_counter_with_beer_taps%2C_Vieux-Qu%C3%A9bec.jpg" data-fallback-href="assets/images/gallery-bar-1600.webp" data-caption="Бар">
-              <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Bar_counter_with_beer_taps%2C_Vieux-Qu%C3%A9bec.jpg/1280px-Bar_counter_with_beer_taps%2C_Vieux-Qu%C3%A9bec.jpg" srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Bar_counter_with_beer_taps%2C_Vieux-Qu%C3%A9bec.jpg/960px-Bar_counter_with_beer_taps%2C_Vieux-Qu%C3%A9bec.jpg 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Bar_counter_with_beer_taps%2C_Vieux-Qu%C3%A9bec.jpg/1280px-Bar_counter_with_beer_taps%2C_Vieux-Qu%C3%A9bec.jpg 1280w, https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Bar_counter_with_beer_taps%2C_Vieux-Qu%C3%A9bec.jpg/1920px-Bar_counter_with_beer_taps%2C_Vieux-Qu%C3%A9bec.jpg 1920w" sizes="(min-width: 1440px) 660px, (min-width: 1024px) 46vw, (min-width: 768px) 59vw, 100vw" data-fallback="assets/images/gallery-bar-800.webp" data-fallback-srcset="assets/images/gallery-bar-800.webp 800w, assets/images/gallery-bar-1600.webp 1600w" width="6000" height="4000" style="object-position: 30% 50%" loading="lazy" decoding="async" alt="Барная стойка с пивными кранами и бокалами на фоне каменной стены">
-              <span class="gallery__cap">Бар</span>
-            </a>
-          </li>
-          <li class="gallery__item" data-reveal>
-            <a class="gallery__link" href="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/British-pool-table-pocket.JPG/1920px-British-pool-table-pocket.JPG" data-fallback-href="assets/images/gallery-pocket-1600.webp" data-caption="Детали стола">
-              <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/British-pool-table-pocket.JPG/1280px-British-pool-table-pocket.JPG" srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/British-pool-table-pocket.JPG/960px-British-pool-table-pocket.JPG 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/British-pool-table-pocket.JPG/1280px-British-pool-table-pocket.JPG 1280w, https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/British-pool-table-pocket.JPG/1920px-British-pool-table-pocket.JPG 1920w" sizes="(min-width: 1440px) 780px, (min-width: 1024px) 54vw, (min-width: 768px) 69vw, 119vw" data-fallback="assets/images/gallery-pocket-800.webp" data-fallback-srcset="assets/images/gallery-pocket-800.webp 800w, assets/images/gallery-pocket-1600.webp 1600w" width="2304" height="1296" style="object-position: 68% 45%" loading="lazy" decoding="async" alt="Угловая луза и шары на зелёном сукне">
-              <span class="gallery__cap">Детали стола</span>
-            </a>
-          </li>
-          <li class="gallery__item gallery__item--wide" data-reveal>
-            <a class="gallery__link" href="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/DSCF0418_A_close-up_of_a_striped_billiard_ball_resting_on_the_green_felt_of_a_pool_table_with_blurred_bar_lights_and_cues_in_the_background.jpg/1920px-DSCF0418_A_close-up_of_a_striped_billiard_ball_resting_on_the_green_felt_of_a_pool_table_with_blurred_bar_lights_and_cues_in_the_background.jpg" data-fallback-href="assets/images/gallery-evening-1600.webp" data-caption="Вечер у стола">
-              <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/DSCF0418_A_close-up_of_a_striped_billiard_ball_resting_on_the_green_felt_of_a_pool_table_with_blurred_bar_lights_and_cues_in_the_background.jpg/1280px-DSCF0418_A_close-up_of_a_striped_billiard_ball_resting_on_the_green_felt_of_a_pool_table_with_blurred_bar_lights_and_cues_in_the_background.jpg" srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/DSCF0418_A_close-up_of_a_striped_billiard_ball_resting_on_the_green_felt_of_a_pool_table_with_blurred_bar_lights_and_cues_in_the_background.jpg/960px-DSCF0418_A_close-up_of_a_striped_billiard_ball_resting_on_the_green_felt_of_a_pool_table_with_blurred_bar_lights_and_cues_in_the_background.jpg 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/DSCF0418_A_close-up_of_a_striped_billiard_ball_resting_on_the_green_felt_of_a_pool_table_with_blurred_bar_lights_and_cues_in_the_background.jpg/1280px-DSCF0418_A_close-up_of_a_striped_billiard_ball_resting_on_the_green_felt_of_a_pool_table_with_blurred_bar_lights_and_cues_in_the_background.jpg 1280w, https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/DSCF0418_A_close-up_of_a_striped_billiard_ball_resting_on_the_green_felt_of_a_pool_table_with_blurred_bar_lights_and_cues_in_the_background.jpg/1920px-DSCF0418_A_close-up_of_a_striped_billiard_ball_resting_on_the_green_felt_of_a_pool_table_with_blurred_bar_lights_and_cues_in_the_background.jpg 1920w" sizes="(min-width: 1440px) 660px, (min-width: 1024px) 46vw, (min-width: 768px) 59vw, 100vw" data-fallback="assets/images/gallery-evening-800.webp" data-fallback-srcset="assets/images/gallery-evening-800.webp 800w, assets/images/gallery-evening-1600.webp 1600w" width="6240" height="4160" style="object-position: 35% 55%" loading="lazy" decoding="async" alt="Полосатый шар на сукне на фоне размытых огней бара">
-              <span class="gallery__cap">Вечер у стола</span>
-            </a>
-          </li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- ============================ 04 О КЛУБЕ ============================ -->
-    <section class="section about" id="about" aria-labelledby="about-title">
-      <div class="container about__grid">
-        <div class="about__head" data-reveal>
-          <p class="eyebrow"><span class="eyebrow__num">04</span>О клубе</p>
-          <h2 class="section-title section-title--xl" id="about-title">Место, где встречаются за игрой</h2>
-          <svg class="about__trace" viewBox="0 0 420 160" aria-hidden="true">
-            <path pathLength="1" d="M0 140 L150 20 L300 120 L420 40"/>
-            <circle cx="150" cy="20" r="5"/><circle cx="300" cy="120" r="5"/>
+        <div class="hero__visual">
+          <div class="board">
+          <svg class="table" viewBox="0 0 1000 560" aria-hidden="true" focusable="false">
+            <g class="t-frame">
+              <rect class="t-rail" x="20" y="20" width="960" height="520"/>
+              <rect class="t-cloth" x="60" y="60" width="880" height="440"/>
+              <path class="t-string" d="M280 60V500"/>
+              <path class="t-spot" d="M274 280H286M280 274V286M494 280H506M500 274V286"/>
+              <path class="t-sight" d="M170 35L175 40L170 45L165 40ZM280 35L285 40L280 45L275 40ZM390 35L395 40L390 45L385 40ZM610 35L615 40L610 45L605 40ZM720 35L725 40L720 45L715 40ZM830 35L835 40L830 45L825 40ZM170 515L175 520L170 525L165 520ZM280 515L285 520L280 525L275 520ZM390 515L395 520L390 525L385 520ZM610 515L615 520L610 525L605 520ZM720 515L725 520L720 525L715 520ZM830 515L835 520L830 525L825 520ZM40 165L45 170L40 175L35 170ZM40 275L45 280L40 285L35 280ZM40 385L45 390L40 395L35 390ZM960 165L965 170L960 175L955 170ZM960 275L965 280L960 285L955 280ZM960 385L965 390L960 395L955 390Z"/>
+              <circle class="t-pocket" cx="60" cy="60" r="18"/>
+              <circle class="t-pocket" cx="940" cy="60" r="18"/>
+              <circle class="t-pocket" cx="60" cy="500" r="18"/>
+              <circle class="t-pocket" cx="940" cy="500" r="18"/>
+              <circle class="t-pocket" cx="500" cy="52" r="16"/>
+              <circle class="t-pocket" cx="500" cy="508" r="16"/>
+            </g>
+            <path class="aim" d="M214.9 338.3L673.3 285.2"/>
+            <circle class="ghost" cx="688.2" cy="283.5" r="15"/>
+            <g class="rack">
+              <circle class="ball" style="--i:0" cx="718.0" cy="280.0" r="15"/>
+              <circle class="ball" style="--i:1" cx="744.6" cy="264.6" r="15"/>
+              <circle class="ball" style="--i:2" cx="744.6" cy="295.4" r="15"/>
+              <circle class="ball" style="--i:3" cx="771.2" cy="249.2" r="15"/>
+              <circle class="ball" style="--i:4" cx="771.2" cy="280.0" r="15"/>
+              <circle class="ball" style="--i:5" cx="771.2" cy="310.8" r="15"/>
+              <circle class="ball" style="--i:6" cx="797.7" cy="233.8" r="15"/>
+              <circle class="ball" style="--i:7" cx="797.7" cy="264.6" r="15"/>
+              <circle class="ball" style="--i:8" cx="797.7" cy="295.4" r="15"/>
+              <circle class="ball" style="--i:9" cx="797.7" cy="326.2" r="15"/>
+              <circle class="ball" style="--i:10" cx="824.3" cy="218.4" r="15"/>
+              <circle class="ball" style="--i:11" cx="824.3" cy="249.2" r="15"/>
+              <circle class="ball" style="--i:12" cx="824.3" cy="280.0" r="15"/>
+              <circle class="ball" style="--i:13" cx="824.3" cy="310.8" r="15"/>
+              <circle class="ball" style="--i:14" cx="824.3" cy="341.6" r="15"/>
+            </g>
+            <circle class="contact" cx="703.1" cy="281.7" r="3"/>
+            <polygon class="cue" points="176.5,345.3 -290,403.3 -291.5,390.4 175.9,340.2"/>
+            <path class="cue-tip" d="M162.6 347.5L161.9 341.3"/>
+            <circle class="cue-ball" cx="200" cy="340" r="15"/>
           </svg>
-          <dl class="about__facts">
-            <div><dt>Формат</dt><dd>Бильярд + бар</dd></div>
-            <div><dt>График</dt><dd>Круглосуточно, 24/7</dd></div>
-            <div><dt>Адрес</dt><dd>Шушары, ул. Окуловская, 2Ж</dd></div>
+          </div>
+          <dl class="plate">
+            <div class="plate__cell">
+              <dt>Адрес</dt>
+              <dd>пос. Шушары, ул.&nbsp;Окуловская,&nbsp;2Ж</dd>
+            </div>
+            <div class="plate__cell">
+              <dt>Режим работы</dt>
+              <dd>Круглосуточно, 24/7</dd>
+            </div>
+            <div class="plate__cell">
+              <dt>Телефон</dt>
+              <dd><a href="tel:+79697110330">+7&nbsp;969&nbsp;711-03-30</a></dd>
+            </div>
           </dl>
         </div>
-        <div class="about__body" data-reveal>
-          <p class="about__lead">«Кий Бар» — пространство для тех, кто любит бильярд, хорошую компанию и атмосферу настоящей игры.</p>
-          <p>Здесь можно провести вечер с друзьями, сыграть партию или просто отдохнуть.</p>
-          <p>Работаем круглосуточно — выбирай удобное время для своей игры.</p>
-          <figure class="about__figure">
-            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/Bar_with_beer_taps_and_shelves_of_bottles%2C_%C3%8Ele_d%27Orl%C3%A9ans.jpg/1280px-Bar_with_beer_taps_and_shelves_of_bottles%2C_%C3%8Ele_d%27Orl%C3%A9ans.jpg" srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/Bar_with_beer_taps_and_shelves_of_bottles%2C_%C3%8Ele_d%27Orl%C3%A9ans.jpg/960px-Bar_with_beer_taps_and_shelves_of_bottles%2C_%C3%8Ele_d%27Orl%C3%A9ans.jpg 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/Bar_with_beer_taps_and_shelves_of_bottles%2C_%C3%8Ele_d%27Orl%C3%A9ans.jpg/1280px-Bar_with_beer_taps_and_shelves_of_bottles%2C_%C3%8Ele_d%27Orl%C3%A9ans.jpg 1280w, https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/Bar_with_beer_taps_and_shelves_of_bottles%2C_%C3%8Ele_d%27Orl%C3%A9ans.jpg/1920px-Bar_with_beer_taps_and_shelves_of_bottles%2C_%C3%8Ele_d%27Orl%C3%A9ans.jpg 1920w" sizes="(min-width: 1024px) 80vw, (min-width: 768px) 118vw, 214vw" data-fallback="assets/images/about-800.webp" data-fallback-srcset="assets/images/about-800.webp 800w, assets/images/about-1280.webp 1280w" width="7529" height="4405" style="object-position: 55% 50%" loading="lazy" decoding="async" alt="Бар: деревянные полки с бокалами и бутылками, пивные краны">
-          </figure>
+      </div>
+    </section>
+
+    <!-- ============================== СТОИМОСТЬ ИГРЫ ============================== -->
+    <section class="section" id="billiard" aria-labelledby="billiard-title">
+      <div class="container">
+        <header class="section__head" data-reveal>
+          <h2 class="section__title" id="billiard-title">Стоимость игры</h2>
+          <p class="section__lead">Выбирай формат игры и планируй своё время.</p>
+        </header>
+
+        <!-- Таблица строится из data/tariffs.js -->
+        <div class="tariffs" data-tariffs data-reveal>
+          <div class="tariffs__table" role="table" aria-label="Стоимость часа игры по дням недели" data-tariffs-table></div>
+          <noscript>
+            <p class="tariffs__noscript">Стоимость игры уточняйте по телефону <a href="tel:+79697110330">+7&nbsp;969&nbsp;711-03-30</a>.</p>
+          </noscript>
+          <div class="tariffs__foot">
+            <p class="tariffs__note" data-tariffs-note></p>
+            <a class="btn" href="tel:+79697110330">
+              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-phone"/></svg>
+              <span>Позвонить</span>
+            </a>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- ============================ 05 ПОЧЕМУ КИЙ БАР ============================ -->
-    <section class="section why" id="why" aria-labelledby="why-title">
+    <!-- ============================== МЕНЮ ============================== -->
+    <section class="section" id="menu" aria-labelledby="menu-title">
       <div class="container">
-        <header class="section-head" data-reveal>
-          <p class="eyebrow eyebrow--light"><span class="eyebrow__num">05</span>Почему мы</p>
-          <h2 class="section-title" id="why-title">Почему «Кий Бар»</h2>
+        <header class="section__head" data-reveal>
+          <h2 class="section__title" id="menu-title">Меню бара</h2>
+          <p class="section__lead">Еда, напитки и кальян — к игре и между партиями.</p>
         </header>
-        <ul class="why__grid">
-          <li class="why-card why-card--accent" data-reveal>
-            <span class="why-card__big" aria-hidden="true">24/7</span>
-            <h3 class="why-card__title">Работаем круглосуточно</h3>
-            <p class="why-card__text">Без выходных и перерывов: приезжай играть, когда удобно именно тебе.</p>
-          </li>
-          <li class="why-card" data-reveal>
-            <svg class="why-card__icon" aria-hidden="true"><use href="#i-table"/></svg>
-            <h3 class="why-card__title">Бильярдное пространство</h3>
-            <p class="why-card__text">Просторный зал, столы с зелёным сукном и свет, сфокусированный на игре.</p>
-          </li>
-          <li class="why-card" data-reveal>
-            <svg class="why-card__icon" aria-hidden="true"><use href="#i-beer"/></svg>
-            <h3 class="why-card__title">Барное меню</h3>
-            <p class="why-card__text">Пицца, фаст-фуд, снеки, пиво, горячие и холодные напитки, кальян.</p>
-          </li>
-          <li class="why-card" data-reveal>
-            <svg class="why-card__icon" aria-hidden="true"><use href="#i-pin"/></svg>
-            <h3 class="why-card__title">Удобно в Шушарах</h3>
-            <p class="why-card__text">Улица Окуловская, 2Ж — маршрут строится в один клик.</p>
-          </li>
-        </ul>
+
+        <!-- Вкладки и позиции строятся из data/menu.js -->
+        <div class="menu" data-menu data-reveal>
+          <div class="menu__tabs" role="tablist" aria-label="Разделы меню" data-menu-tabs></div>
+          <div class="menu__panels" data-menu-panels></div>
+          <noscript>
+            <p class="menu__noscript">Меню бара уточняйте у администратора по телефону <a href="tel:+79697110330">+7&nbsp;969&nbsp;711-03-30</a>.</p>
+          </noscript>
+          <p class="menu__foot">Цены и наличие позиций уточняйте у администратора.</p>
+        </div>
       </div>
     </section>
 
-    <!-- ============================ 06 КОНТАКТЫ ============================ -->
-    <section class="section contacts" id="contacts" aria-labelledby="contacts-title">
+    <!-- ============================== О КЛУБЕ ============================== -->
+    <section class="section" id="about" aria-labelledby="about-title">
+      <div class="container about">
+        <div class="about__text" data-reveal>
+          <h2 class="section__title" id="about-title">Место, где встречаются за игрой</h2>
+          <p class="about__intro">«Кий Бар» — пространство для тех, кто любит бильярд, хорошую компанию и атмосферу настоящей игры.</p>
+          <p>Здесь можно провести вечер с друзьями, сыграть партию или просто отдохнуть.</p>
+          <p>Работаем круглосуточно — выбирай удобное время для своей игры.</p>
+        </div>
+
+        <div class="spec" data-reveal>
+          <p class="spec__big">
+            <span class="spec__num" aria-hidden="true">24/7</span>
+            <span class="spec__caption">Открыто круглосуточно, без выходных</span>
+          </p>
+          <dl class="spec__list">
+            <div class="spec__row"><dt>Формат</dt><dd>Бильярдный клуб и бар</dd></div>
+            <div class="spec__row"><dt>Бильярд</dt><dd>Русский бильярд, пул</dd></div>
+            <div class="spec__row"><dt>Бар</dt><dd>Еда, напитки, кальян</dd></div>
+            <div class="spec__row"><dt>Адрес</dt><dd>Санкт-Петербург, посёлок Шушары, улица Окуловская,&nbsp;2Ж</dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== КОНТАКТЫ ============================== -->
+    <section class="section section--last" id="contacts" aria-labelledby="contacts-title">
       <div class="container">
-        <header class="section-head" data-reveal>
-          <p class="eyebrow"><span class="eyebrow__num">06</span>Контакты</p>
-          <h2 class="section-title" id="contacts-title">Найдёмся за бильярдным столом</h2>
+        <header class="section__head" data-reveal>
+          <h2 class="section__title" id="contacts-title">Контакты</h2>
+          <p class="section__lead">Приезжайте в любое время — мы открыты круглосуточно.</p>
         </header>
 
-        <div class="contacts__grid">
-          <div class="contact-card" data-reveal>
-            <p class="contact-card__name">Кий Бар</p>
-            <p class="contact-card__status"><span class="live-dot" aria-hidden="true"></span>Открыто сейчас · круглосуточно</p>
-
-            <dl class="contact-list">
-              <div class="contact-list__row">
-                <dt><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>Адрес</dt>
+        <div class="contacts">
+          <div class="contacts__info" data-reveal>
+            <dl class="contacts__list">
+              <div class="contacts__row">
+                <dt>Адрес</dt>
                 <dd>
-                  <address data-address>Санкт-Петербург, посёлок Шушары,<br>улица Окуловская, 2Ж</address>
+                  <address class="contacts__address">Санкт-Петербург, посёлок Шушары,<br>улица Окуловская,&nbsp;2Ж</address>
                   <button class="link-btn" type="button" data-copy="Санкт-Петербург, посёлок Шушары, улица Окуловская, 2Ж">
-                    <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-copy-label>Скопировать адрес</span>
+                    <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg>
+                    <span data-copy-label>Скопировать адрес</span>
                   </button>
                 </dd>
               </div>
-              <div class="contact-list__row">
-                <dt><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>Телефон</dt>
-                <dd><a class="contact-list__phone" href="tel:+79697110330">+7 969 711-03-30</a></dd>
+              <div class="contacts__row">
+                <dt>Телефон</dt>
+                <dd><a class="contacts__phone" href="tel:+79697110330">+7&nbsp;969&nbsp;711-03-30</a></dd>
               </div>
-              <div class="contact-list__row">
-                <dt><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>График</dt>
-                <dd>Круглосуточно · 24/7</dd>
+              <div class="contacts__row">
+                <dt>Режим работы</dt>
+                <dd>Круглосуточно, без выходных</dd>
+              </div>
+              <div class="contacts__row">
+                <dt>Официальная страница</dt>
+                <dd>
+                  <a class="text-link" href="https://kiy-bar.pbxcard.ru" target="_blank" rel="noopener">
+                    <span>kiy-bar.pbxcard.ru</span>
+                    <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-external"/></svg>
+                  </a>
+                </dd>
               </div>
             </dl>
 
-            <div class="contact-card__actions">
-              <a class="btn btn--primary" href="tel:+79697110330">
-                <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span>Позвонить</span>
+            <div class="contacts__actions">
+              <a class="btn btn--primary btn--block" href="tel:+79697110330">
+                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-phone"/></svg>
+                <span>Позвонить</span>
               </a>
-              <a class="btn btn--outline" href="https://yandex.ru/maps/?rtext=~%D0%A1%D0%B0%D0%BD%D0%BA%D1%82-%D0%9F%D0%B5%D1%82%D0%B5%D1%80%D0%B1%D1%83%D1%80%D0%B3%2C%20%D0%BF%D0%BE%D1%81%D1%91%D0%BB%D0%BE%D0%BA%20%D0%A8%D1%83%D1%88%D0%B0%D1%80%D1%8B%2C%20%D0%9E%D0%BA%D1%83%D0%BB%D0%BE%D0%B2%D1%81%D0%BA%D0%B0%D1%8F%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%2C%202%D0%96&amp;rtt=auto" target="_blank" rel="noopener">
-                <svg class="icon" aria-hidden="true"><use href="#i-nav"/></svg><span>Построить маршрут</span>
+              <a class="btn btn--block" href="https://yandex.ru/maps/?rtext=~%D0%A1%D0%B0%D0%BD%D0%BA%D1%82-%D0%9F%D0%B5%D1%82%D0%B5%D1%80%D0%B1%D1%83%D1%80%D0%B3%2C%20%D0%BF%D0%BE%D1%81%D1%91%D0%BB%D0%BE%D0%BA%20%D0%A8%D1%83%D1%88%D0%B0%D1%80%D1%8B%2C%20%D0%9E%D0%BA%D1%83%D0%BB%D0%BE%D0%B2%D1%81%D0%BA%D0%B0%D1%8F%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%2C%202%D0%96&amp;rtt=auto" target="_blank" rel="noopener">
+                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-route"/></svg>
+                <span>Маршрут в Яндекс Картах</span>
+              </a>
+              <a class="btn btn--block" href="https://2gis.ru/spb/search/%D0%9A%D0%B8%D0%B9%20%D0%91%D0%B0%D1%80%2C%20%D0%A8%D1%83%D1%88%D0%B0%D1%80%D1%8B%2C%20%D0%9E%D0%BA%D1%83%D0%BB%D0%BE%D0%B2%D1%81%D0%BA%D0%B0%D1%8F%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%2C%202%D0%96" target="_blank" rel="noopener">
+                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pin"/></svg>
+                <span>Открыть в 2ГИС</span>
               </a>
             </div>
-
-            <ul class="contact-links">
-              <li>
-                <a href="https://2gis.ru/spb/search/%D0%9A%D0%B8%D0%B9%20%D0%91%D0%B0%D1%80%2C%20%D0%A8%D1%83%D1%88%D0%B0%D1%80%D1%8B%2C%20%D0%9E%D0%BA%D1%83%D0%BB%D0%BE%D0%B2%D1%81%D0%BA%D0%B0%D1%8F%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%2C%202%D0%96" target="_blank" rel="noopener">
-                  <svg class="icon" aria-hidden="true"><use href="#i-map"/></svg>Открыть в 2ГИС<svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-ur"/></svg>
-                </a>
-              </li>
-              <li>
-                <a href="https://kiy-bar.pbxcard.ru" target="_blank" rel="noopener">
-                  <svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg>kiy-bar.pbxcard.ru<svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-ur"/></svg>
-                </a>
-              </li>
-            </ul>
           </div>
 
+          <!-- Карта: Яндекс ищет точку по точному адресу, координаты вручную не задаются -->
           <div class="map" data-reveal>
-            <!-- Карта ищет точку по адресу (геокодер Яндекса), без приблизительных координат -->
-            <iframe class="map__frame" title="Кий Бар на карте: Санкт-Петербург, посёлок Шушары, улица Окуловская, 2Ж"
-                    data-src="https://yandex.ru/map-widget/v1/?mode=search&amp;text=%D0%A1%D0%B0%D0%BD%D0%BA%D1%82-%D0%9F%D0%B5%D1%82%D0%B5%D1%80%D0%B1%D1%83%D1%80%D0%B3%2C%20%D0%BF%D0%BE%D1%81%D1%91%D0%BB%D0%BE%D0%BA%20%D0%A8%D1%83%D1%88%D0%B0%D1%80%D1%8B%2C%20%D0%9E%D0%BA%D1%83%D0%BB%D0%BE%D0%B2%D1%81%D0%BA%D0%B0%D1%8F%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%2C%202%D0%96&amp;z=16"
-                    loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade" data-map></iframe>
-            <div class="map__fallback" aria-hidden="true">
-              <svg class="map__grid" viewBox="0 0 600 450" preserveAspectRatio="xMidYMid slice">
-                <path d="M0 120 L600 60 M0 300 L600 250 M120 0 L190 450 M380 0 L420 450 M0 420 L600 380"/>
-              </svg>
-              <span class="map__pin"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg></span>
-              <p class="map__label">Загружаем карту…</p>
+            <div class="map__placeholder">
+              <svg class="icon map__pin" aria-hidden="true" focusable="false"><use href="#i-pin"/></svg>
+              <p class="map__label" data-map-label>Загружаем карту…</p>
+              <a class="text-link" href="https://yandex.ru/maps/?text=%D0%A1%D0%B0%D0%BD%D0%BA%D1%82-%D0%9F%D0%B5%D1%82%D0%B5%D1%80%D0%B1%D1%83%D1%80%D0%B3%2C%20%D0%BF%D0%BE%D1%81%D1%91%D0%BB%D0%BE%D0%BA%20%D0%A8%D1%83%D1%88%D0%B0%D1%80%D1%8B%2C%20%D0%9E%D0%BA%D1%83%D0%BB%D0%BE%D0%B2%D1%81%D0%BA%D0%B0%D1%8F%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%2C%202%D0%96" target="_blank" rel="noopener">
+                <span>Открыть в Яндекс Картах</span>
+                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-external"/></svg>
+              </a>
             </div>
-            <a class="map__open" href="https://yandex.ru/maps/?text=%D0%A1%D0%B0%D0%BD%D0%BA%D1%82-%D0%9F%D0%B5%D1%82%D0%B5%D1%80%D0%B1%D1%83%D1%80%D0%B3%2C%20%D0%BF%D0%BE%D1%81%D1%91%D0%BB%D0%BE%D0%BA%20%D0%A8%D1%83%D1%88%D0%B0%D1%80%D1%8B%2C%20%D0%9E%D0%BA%D1%83%D0%BB%D0%BE%D0%B2%D1%81%D0%BA%D0%B0%D1%8F%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%2C%202%D0%96" target="_blank" rel="noopener">
-              Открыть в Яндекс Картах<svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-ur"/></svg>
-            </a>
+            <iframe class="map__frame" title="Кий Бар на Яндекс Картах: посёлок Шушары, улица Окуловская, 2Ж"
+                    data-src="https://yandex.ru/map-widget/v1/?mode=search&amp;text=%D0%A1%D0%B0%D0%BD%D0%BA%D1%82-%D0%9F%D0%B5%D1%82%D0%B5%D1%80%D0%B1%D1%83%D1%80%D0%B3%2C%20%D0%BF%D0%BE%D1%81%D1%91%D0%BB%D0%BE%D0%BA%20%D0%A8%D1%83%D1%88%D0%B0%D1%80%D1%8B%2C%20%D0%9E%D0%BA%D1%83%D0%BB%D0%BE%D0%B2%D1%81%D0%BA%D0%B0%D1%8F%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%2C%202%D0%96&amp;z=16"
+                    data-map loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
           </div>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- ============================ FOOTER ============================ -->
+  <!-- ============================== ПОДВАЛ ============================== -->
   <footer class="footer">
-    <div class="container">
-      <div class="footer__top">
-        <div class="footer__brand">
-          <a class="logo logo--footer" href="#top" aria-label="Кий Бар — наверх">
-            <svg class="logo__mark" viewBox="0 0 40 40" aria-hidden="true">
-              <path class="logo__cue" d="M1 17.6 13 19.2v1.6L1 22.4Z"/>
-              <g class="logo__ball"><circle cx="27" cy="20" r="11.5"/><circle class="logo__spot" cx="27" cy="20" r="4.6"/></g>
-            </svg>
-            <span class="logo__text">Кий<span class="logo__gap"></span>Бар</span>
-          </a>
-          <p class="footer__desc">Бильярдный клуб и бар в Шушарах. Игра, компания и время, которое принадлежит тебе — круглосуточно.</p>
-        </div>
-
-        <nav class="footer__col" aria-label="Навигация в подвале">
-          <p class="footer__label">Разделы</p>
-          <ul class="footer__links">
-            <li><a href="#billiard">Бильярд</a></li>
-            <li><a href="#menu">Меню</a></li>
-            <li><a href="#gallery">Галерея</a></li>
-            <li><a href="#about">О клубе</a></li>
-            <li><a href="#contacts">Контакты</a></li>
-          </ul>
-        </nav>
-
-        <div class="footer__col">
-          <p class="footer__label">Контакты</p>
-          <ul class="footer__links">
-            <li><a href="tel:+79697110330">+7 969 711-03-30</a></li>
-            <li><address>Санкт-Петербург, пос. Шушары,<br>ул. Окуловская, 2Ж</address></li>
-            <li>Круглосуточно · 24/7</li>
-            <li><a href="https://kiy-bar.pbxcard.ru" target="_blank" rel="noopener">kiy-bar.pbxcard.ru<svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a></li>
-          </ul>
-        </div>
+    <div class="container footer__grid">
+      <div class="footer__brand">
+        <a class="brand" href="#top" aria-label="Кий Бар — в начало страницы">
+          <svg class="brand__mark" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
+            <circle cx="14" cy="14" r="12.25"/>
+            <circle class="brand__spot" cx="18" cy="10" r="2.5"/>
+          </svg>
+          <span class="brand__name">Кий Бар</span>
+        </a>
+        <p class="footer__text">Бильярдный клуб и бар в Шушарах. Работаем круглосуточно.</p>
       </div>
 
-      <div class="footer__rail rail" aria-hidden="true"></div>
-
-      <div class="footer__bottom">
-        <p>КИЙ БАР © 2026</p>
-        <p class="footer__note">Алкоголь и кальян — только для гостей старше 18 лет.</p>
-      </div>
-
-      <!-- Авторы фотографий: условие лицензий Creative Commons. Список собирается вместе с фото. -->
-      <details class="credits">
-        <summary>Фотографии на сайте</summary>
-        <p class="credits__note">Снимки с Wikimedia Commons, сделаны в других бильярдных и барах; для сайта они кадрированы и уменьшены.</p>
-        <ul class="credits__list" data-credits>
-          <!-- CREDITS:START -->
-          <li>Первый экран: <a href="https://commons.wikimedia.org/wiki/File:File_by_Alexander_Baranov_-_IMG_0986_(15976920168).jpg" target="_blank" rel="noopener">File by Alexander Baranov - IMG 0986 (15976920168)</a> — Alexander Baranov from Montpellier, France, <a href="https://creativecommons.org/licenses/by/2.0" target="_blank" rel="noopener license">CC BY 2.0</a></li>
-          <li>Стоимость игры — русский бильярд: <a href="https://commons.wikimedia.org/wiki/File:Russian-style_billiards_in_Chi%C8%99in%C4%83u_(3105311353).jpg" target="_blank" rel="noopener">Russian-style billiards in Chișinău (3105311353)</a> — marktristan from Bristol, UK, <a href="https://creativecommons.org/licenses/by-sa/2.0" target="_blank" rel="noopener license">CC BY-SA 2.0</a></li>
-          <li>Стоимость игры — пул: <a href="https://commons.wikimedia.org/wiki/File:Pool_Tournament_(9802016).jpg" target="_blank" rel="noopener">Pool Tournament (9802016)</a> — U.S. Navy photo by Seaman Ayanna Mahurin, общественное достояние</li>
-          <li>Галерея — общий вид зала: <a href="https://commons.wikimedia.org/wiki/File:%D0%A1%D0%B5%D1%81%D1%82%D1%80%D0%BE%D1%80%D0%B5%D1%86%D0%BA_%D0%A1%D0%9F%D0%B1._%D0%91%D0%B8%D0%BB%D1%8C%D1%8F%D1%80%D0%B4.JPG" target="_blank" rel="noopener">Сестрорецк СПб. Бильярд</a> — Пётр Иванов, <a href="https://creativecommons.org/publicdomain/zero/1.0/deed.en" target="_blank" rel="noopener license">CC0</a></li>
-          <li>Галерея — свет над столом: <a href="https://commons.wikimedia.org/wiki/File:A_carom_table_in_Caf%C3%A9_Z%C3%A9phyr,_Paris,_France,_14_January_2007.jpg" target="_blank" rel="noopener">A carom table in Café Zéphyr, Paris, France, 14 January…</a> — David Monniaux, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener license">CC BY-SA 3.0</a></li>
-          <li>Галерея — восьмёрка: <a href="https://commons.wikimedia.org/wiki/File:Black_eight_(8998792220).jpg" target="_blank" rel="noopener">Black eight (8998792220)</a> — kishjar? from Moscow, Russia, <a href="https://creativecommons.org/licenses/by/2.0" target="_blank" rel="noopener license">CC BY 2.0</a></li>
-          <li>Галерея — перед ударом: <a href="https://commons.wikimedia.org/wiki/File:DFC_0932_A_close-up_of_a_person_holding_a_colorful_pool_cue_over_a_blue_billiards_table_lit_by_cool_club_lighting.jpg" target="_blank" rel="noopener">DFC 0932 A close-up of a person holding a colorful pool…</a> — PattayaPatrol, <a href="https://creativecommons.org/licenses/by-sa/4.0" target="_blank" rel="noopener license">CC BY-SA 4.0</a></li>
-          <li>Галерея — бар: <a href="https://commons.wikimedia.org/wiki/File:Bar_counter_with_beer_taps,_Vieux-Qu%C3%A9bec.jpg" target="_blank" rel="noopener">Bar counter with beer taps, Vieux-Québec</a> — Wilfredo Rodríguez (Wilfredor), <a href="https://creativecommons.org/licenses/by-sa/4.0" target="_blank" rel="noopener license">CC BY-SA 4.0</a></li>
-          <li>Галерея — детали стола: <a href="https://commons.wikimedia.org/wiki/File:British-pool-table-pocket.JPG" target="_blank" rel="noopener">British-pool-table-pocket</a> — Londonguy78, <a href="https://creativecommons.org/licenses/by/3.0" target="_blank" rel="noopener license">CC BY 3.0</a></li>
-          <li>Галерея — вечер у стола: <a href="https://commons.wikimedia.org/wiki/File:DSCF0418_A_close-up_of_a_striped_billiard_ball_resting_on_the_green_felt_of_a_pool_table_with_blurred_bar_lights_and_cues_in_the_background.jpg" target="_blank" rel="noopener">DSCF0418 A close-up of a striped billiard ball resting…</a> — PattayaPatrol, <a href="https://creativecommons.org/licenses/by-sa/4.0" target="_blank" rel="noopener license">CC BY-SA 4.0</a></li>
-          <li>О клубе: <a href="https://commons.wikimedia.org/wiki/File:Bar_with_beer_taps_and_shelves_of_bottles,_%C3%8Ele_d%27Orl%C3%A9ans.jpg" target="_blank" rel="noopener">Bar with beer taps and shelves of bottles, Île d'Orléans</a> — Wilfredo Rodríguez (Wilfredor), <a href="https://creativecommons.org/publicdomain/zero/1.0/deed.en" target="_blank" rel="noopener license">CC0</a></li>
-          <!-- CREDITS:END -->
+      <nav class="footer__nav" aria-label="Навигация в подвале">
+        <ul>
+          <li><a href="#billiard">Бильярд</a></li>
+          <li><a href="#menu">Меню</a></li>
+          <li><a href="#about">О клубе</a></li>
+          <li><a href="#contacts">Контакты</a></li>
         </ul>
-      </details>
+      </nav>
+
+      <div class="footer__contacts">
+        <a class="footer__phone" href="tel:+79697110330">+7&nbsp;969&nbsp;711-03-30</a>
+        <p>Санкт-Петербург, посёлок Шушары, улица Окуловская,&nbsp;2Ж</p>
+        <a class="text-link" href="https://kiy-bar.pbxcard.ru" target="_blank" rel="noopener">
+          <span>kiy-bar.pbxcard.ru</span>
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-external"/></svg>
+        </a>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <div class="container footer__bottom-inner">
+        <p>Алкоголь и кальян — только для гостей старше 18 лет.</p>
+        <p>© <span data-year>2026</span> Кий Бар</p>
+      </div>
     </div>
   </footer>
 
   <!-- Быстрые действия на телефоне -->
-  <div class="quickbar" data-quickbar role="group" aria-label="Быстрые действия">
-    <a class="quickbar__btn" href="tel:+79697110330">
-      <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>Позвонить
+  <div class="quickbar" data-quickbar>
+    <a class="btn btn--primary" href="tel:+79697110330">
+      <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-phone"/></svg>
+      <span>Позвонить</span>
     </a>
-    <a class="quickbar__btn quickbar__btn--primary" href="https://yandex.ru/maps/?rtext=~%D0%A1%D0%B0%D0%BD%D0%BA%D1%82-%D0%9F%D0%B5%D1%82%D0%B5%D1%80%D0%B1%D1%83%D1%80%D0%B3%2C%20%D0%BF%D0%BE%D1%81%D1%91%D0%BB%D0%BE%D0%BA%20%D0%A8%D1%83%D1%88%D0%B0%D1%80%D1%8B%2C%20%D0%9E%D0%BA%D1%83%D0%BB%D0%BE%D0%B2%D1%81%D0%BA%D0%B0%D1%8F%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%2C%202%D0%96&amp;rtt=auto" target="_blank" rel="noopener">
-      <svg class="icon" aria-hidden="true"><use href="#i-nav"/></svg>Маршрут
+    <a class="btn" href="https://yandex.ru/maps/?rtext=~%D0%A1%D0%B0%D0%BD%D0%BA%D1%82-%D0%9F%D0%B5%D1%82%D0%B5%D1%80%D0%B1%D1%83%D1%80%D0%B3%2C%20%D0%BF%D0%BE%D1%81%D1%91%D0%BB%D0%BE%D0%BA%20%D0%A8%D1%83%D1%88%D0%B0%D1%80%D1%8B%2C%20%D0%9E%D0%BA%D1%83%D0%BB%D0%BE%D0%B2%D1%81%D0%BA%D0%B0%D1%8F%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%2C%202%D0%96&amp;rtt=auto" target="_blank" rel="noopener">
+      <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-route"/></svg>
+      <span>Маршрут</span>
     </a>
   </div>
 
-  <!-- Полноэкранный просмотр (lightbox) -->
-  <div class="lightbox" data-lightbox hidden>
-    <div class="lightbox__backdrop" data-lb-close></div>
-    <div class="lightbox__dialog" role="dialog" aria-modal="true" aria-label="Просмотр фотографии">
-      <figure class="lightbox__figure">
-        <div class="lightbox__stage" data-lb-stage>
-          <img class="lightbox__img" data-lb-img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="">
-        </div>
-        <figcaption class="lightbox__caption">
-          <span data-lb-caption></span>
-          <span class="lightbox__count" data-lb-count></span>
-        </figcaption>
-      </figure>
-      <button class="lightbox__btn lightbox__btn--close" type="button" data-lb-close aria-label="Закрыть просмотр">
-        <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
-      </button>
-      <button class="lightbox__btn lightbox__btn--prev" type="button" data-lb-prev aria-label="Предыдущее фото">
-        <svg class="icon" aria-hidden="true"><use href="#i-left"/></svg>
-      </button>
-      <button class="lightbox__btn lightbox__btn--next" type="button" data-lb-next aria-label="Следующее фото">
-        <svg class="icon" aria-hidden="true"><use href="#i-right"/></svg>
-      </button>
-    </div>
-  </div>
+  <div class="toast" role="status" aria-live="polite" data-toast></div>
 
-  <div class="toast" data-toast role="status" aria-live="polite"></div>
-
-  <script src="data/tariffs.js" defer></script>
-  <script src="js/tariffs.js" defer></script>
-  <script src="data/menu.js" defer></script>
-  <script src="js/menu.js" defer></script>
-  <script src="js/gallery.js" defer></script>
-  <script src="js/main.js" defer></script>
+  <script src="data/tariffs.js"></script>
+  <script src="data/menu.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/tariffs.js"></script>
+  <script src="js/menu.js"></script>
 </body>
 </html>

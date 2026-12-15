@@ -1,18 +1,14 @@
 Шрифты в этой папке / Fonts in this folder
 ==========================================
 
-manrope-cyrillic.woff2, manrope-latin.woff2
-  Manrope — Copyright 2018 The Manrope Project Authors
-  https://github.com/sharanda/manrope
+jetbrains-mono-cyrillic.woff2, jetbrains-mono-latin.woff2, jetbrains-mono-latin-ext.woff2
+  JetBrains Mono — Copyright 2020 The JetBrains Mono Project Authors
+  https://github.com/JetBrains/JetBrainsMono
 
-inter-cyrillic.woff2, inter-latin.woff2
-  Inter — Copyright 2016 The Inter Project Authors
-  https://github.com/rsms/inter
-
-Both fonts are licensed under the SIL Open Font License, Version 1.1.
-The files are unmodified variable-font subsets (cyrillic, latin) as served
+Licensed under the SIL Open Font License, Version 1.1.
+The files are unmodified variable-font subsets (weight 400–800) as served
 by Google Fonts. Full license text: https://openfontlicense.org/open-font-license-official-text/
 
-Оба шрифта распространяются по лицензии SIL Open Font License 1.1:
-их можно свободно использовать на сайте, встраивать и распространять
-вместе с ним. Продавать сами файлы шрифтов отдельно нельзя.
+Шрифт распространяется по лицензии SIL Open Font License 1.1: его можно
+свободно использовать на сайте, встраивать и распространять вместе с ним.
+Продавать сами файлы шрифта отдельно нельзя.
