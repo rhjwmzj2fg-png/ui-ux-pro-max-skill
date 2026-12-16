@@ -51,13 +51,20 @@
   /* ------------------------------------------------------------------ */
   /* Header: scrolled state, hide on scroll down                         */
   /* ------------------------------------------------------------------ */
-  var lastY = 0, menuOpen = false;
+  /* Hidden while scrolling down; shown again only after a deliberate scroll up
+     (16px+, so smooth-scroll jitter never flips it) or 2 s after scrolling has fully stopped. */
+  var lastY = 0, upDist = 0, menuOpen = false, idleTimer = null;
+  function setHidden(v) { if (header.classList.contains('is-hidden') !== v) header.classList.toggle('is-hidden', v); }
   function onScroll() {
-    var y = w.pageYOffset || root.scrollTop;
+    var y = w.pageYOffset || root.scrollTop, dy = y - lastY;
     if (header) {
       header.classList.toggle('is-scrolled', y > 24);
-      if (!menuOpen && !header.contains(d.activeElement)) header.classList.toggle('is-hidden', y > lastY + 2 && y > 480);
-      if (y < lastY - 2) header.classList.remove('is-hidden');
+      if (y < 120 || menuOpen || header.contains(d.activeElement)) { setHidden(false); upDist = 0; }
+      else if (dy >= 1.5) { upDist = 0; if (y > 480) setHidden(true); }
+      else if (dy < 0) { upDist -= dy; if (upDist > 16) setHidden(false); }
+      /* the smooth-scroll tail moves by fractions of a pixel for a while: it does not count as scrolling */
+      if (Math.abs(dy) >= 0.5 || !idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+      if (header.classList.contains('is-hidden') && !idleTimer) idleTimer = setTimeout(function () { idleTimer = null; setHidden(false); upDist = 0; }, 2000);
     }
     lastY = y;
   }

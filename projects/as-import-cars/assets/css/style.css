@@ -303,7 +303,8 @@ html.lenis, html.lenis body { height: auto; }
   position: fixed; inset: 0 0 auto; z-index: 70; height: var(--header-h);
   display: flex; align-items: center;
   border-bottom: 1px solid transparent;
-  transition: transform .7s var(--ease-out), background-color .5s, border-color .5s, backdrop-filter .5s;
+  transform: translate3d(0, 0, 0); will-change: transform;
+  transition: transform .65s cubic-bezier(.22, 1, .36, 1), background-color .5s, border-color .5s;
 }
 .site-header.is-scrolled {
   background: rgba(11, 11, 12, .72);
@@ -311,7 +312,7 @@ html.lenis, html.lenis body { height: auto; }
           backdrop-filter: blur(18px) saturate(150%);
   border-color: var(--line);
 }
-.site-header.is-hidden { transform: translateY(-101%); }
+.site-header.is-hidden { transform: translate3d(0, -101%, 0); transition-duration: .5s; transition-timing-function: cubic-bezier(.4, 0, .6, 1); }
 .header__inner {
   width: 100%; max-width: var(--max); margin-inline: auto; padding-inline: var(--pad);
   display: flex; align-items: center; gap: 24px;
