@@ -26,11 +26,12 @@
     ScrollTrigger.config({ ignoreMobileResize: true });
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     if (w.Lenis) {
-      lenis = new Lenis({ lerp: 0.085, smoothWheel: true, wheelMultiplier: 1, touchMultiplier: 1.2 });
+      lenis = new Lenis({ lerp: 0.068, smoothWheel: true, wheelMultiplier: 0.9, touchMultiplier: 1.1 });
       w.__lenis = lenis;
       lenis.on('scroll', ScrollTrigger.update);
       gsap.ticker.add(function (t) { lenis.raf(t * 1000); });
       gsap.ticker.lagSmoothing(0);
+      ScrollTrigger.config({ ignoreMobileResize: true });
       lenis.stop();
     }
   }
@@ -40,7 +41,7 @@
     opts = opts || {};
     var isTop = target === 0 || target === $('#main');
     if (lenis) {
-      lenis.scrollTo(isTop ? 0 : target, { offset: isTop ? 0 : -headerOffset() + (opts.offset || 0), duration: opts.duration || 1.5, immediate: !!opts.immediate });
+      lenis.scrollTo(isTop ? 0 : target, { offset: isTop ? 0 : -headerOffset() + (opts.offset || 0), duration: opts.duration || 1.8, easing: function (t) { return t === 1 ? 1 : 1 - Math.pow(2, -10 * t); }, immediate: !!opts.immediate });
     } else {
       var y = isTop ? 0 : target.getBoundingClientRect().top + w.pageYOffset - headerOffset();
       w.scrollTo({ top: y, behavior: reduce || opts.immediate ? 'auto' : 'smooth' });
@@ -241,8 +242,8 @@
     /* Magnetic elements */
     $$('[data-magnetic]').forEach(function (el) {
       var s = parseFloat(el.dataset.magneticStrength) || 0.28;
-      var xTo = gsap.quickTo(el, 'x', { duration: 0.9, ease: 'elastic.out(1, 0.45)' });
-      var yTo = gsap.quickTo(el, 'y', { duration: 0.9, ease: 'elastic.out(1, 0.45)' });
+      var xTo = gsap.quickTo(el, 'x', { duration: 1.1, ease: 'power3.out' });
+      var yTo = gsap.quickTo(el, 'y', { duration: 1.1, ease: 'power3.out' });
       el.addEventListener('pointermove', function (e) {
         var r = el.getBoundingClientRect();
         xTo((e.clientX - (r.left + r.width / 2)) * s);
@@ -253,8 +254,8 @@
 
     /* Car cards: gentle tilt */
     $$('.car').forEach(function (card) {
-      var rx = gsap.quickTo(card, 'rotationX', { duration: 0.7, ease: 'power3' });
-      var ry = gsap.quickTo(card, 'rotationY', { duration: 0.7, ease: 'power3' });
+      var rx = gsap.quickTo(card, 'rotationX', { duration: 1.1, ease: 'power3' });
+      var ry = gsap.quickTo(card, 'rotationY', { duration: 1.1, ease: 'power3' });
       card.addEventListener('pointermove', function (e) {
         var r = card.getBoundingClientRect();
         var px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
@@ -416,7 +417,7 @@
     track.appendChild(group.cloneNode(true));
     var loop = gsap.to(track, { xPercent: -50, duration: 46, ease: 'none', repeat: -1 });
     loop.totalTime(loop.duration() * 500);
-    var skewTo = gsap.quickTo(track, 'skewX', { duration: 0.5, ease: 'power3' });
+    var skewTo = gsap.quickTo(track, 'skewX', { duration: 0.9, ease: 'power3' });
     var settle = null;
     ScrollTrigger.create({
       start: 0, end: 'max',
@@ -442,17 +443,17 @@
   /* Headings: masked line reveal */
   $$('[data-split]').forEach(function (el) {
     var s = splitLines(el, function (self) {
-      return gsap.from(self.lines, { yPercent: 108, duration: 1.25, stagger: 0.09, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 86%', once: true } });
+      return gsap.from(self.lines, { yPercent: 108, duration: 1.45, stagger: 0.1, ease: 'power4.out', scrollTrigger: { trigger: el, start: 'top 86%', once: true } });
     });
-    if (!s) gsap.from(el, { y: 40, opacity: 0, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 86%', once: true } });
+    if (!s) gsap.from(el, { y: 32, opacity: 0, duration: 1.5, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 86%', once: true } });
   });
 
   /* Simple reveals */
   $$('[data-reveal]').forEach(function (el) {
-    gsap.from(el, { y: 44, opacity: 0, duration: 1.25, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 90%', once: true } });
+    gsap.from(el, { y: 36, opacity: 0, duration: 1.5, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 90%', once: true } });
   });
   $$('[data-stagger]').forEach(function (el) {
-    gsap.from(el.children, { y: 64, opacity: 0, duration: 1.25, stagger: 0.085, ease: 'expo.out', clearProps: 'transform,opacity', scrollTrigger: { trigger: el, start: 'top 86%', once: true } });
+    gsap.from(el.children, { y: 48, opacity: 0, duration: 1.5, stagger: 0.1, ease: 'power3.out', clearProps: 'transform,opacity', scrollTrigger: { trigger: el, start: 'top 86%', once: true } });
   });
 
   /* Directions: image clip reveal + inner parallax */
@@ -493,7 +494,7 @@
   var firstPanel = panelOf(activeTab);
   if (firstPanel) {
     gsap.from($$('.car', firstPanel), {
-      y: 90, opacity: 0, clipPath: 'inset(16% 0% 0% 0% round 22px)', duration: 1.3, stagger: 0.1, ease: 'expo.out',
+      y: 70, opacity: 0, clipPath: 'inset(16% 0% 0% 0% round 22px)', duration: 1.55, stagger: 0.11, ease: 'power4.out',
       clearProps: 'clipPath', scrollTrigger: { trigger: firstPanel, start: 'top 85%', once: true }
     });
   }
@@ -512,7 +513,7 @@
         trigger: stage,
         start: function () { return stage.offsetHeight < w.innerHeight - 120 ? 'center center' : 'top top+=' + (headerOffset() + 16); },
         end: function () { return '+=' + Math.round(w.innerHeight * 1.5); },
-        pin: true, scrub: 0.6, anticipatePin: 1,
+        pin: true, scrub: 0.8, anticipatePin: 1,
         onUpdate: function (self) {
           var p = self.progress;
           line.style.setProperty('--p', p.toFixed(4));
@@ -536,7 +537,7 @@
   if (sum) {
     var items = $$('.sum__item', sum), ops = $$('.sum__op', sum), total = $('.sum__total', sum);
     gsap.timeline({ scrollTrigger: { trigger: sum, start: 'top 80%', once: true } })
-      .from(items, { y: 80, opacity: 0, duration: 1.2, stagger: 0.15, ease: 'expo.out', clearProps: 'transform,opacity' })
+      .from(items, { y: 60, opacity: 0, duration: 1.45, stagger: 0.15, ease: 'power4.out', clearProps: 'transform,opacity' })
       .from(ops, { scale: 0, rotation: -180, opacity: 0, duration: 0.9, stagger: 0.15, ease: 'back.out(2)', clearProps: 'transform,opacity' }, 0.2)
       .add(function () { total && total.classList.add('is-lit'); }, '-=0.4');
   }
