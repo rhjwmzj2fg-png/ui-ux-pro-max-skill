@@ -50,12 +50,16 @@ export function createLabels(container, svg) {
       it.side = side;
       it.y = pts[i].y - lead;
     }
-    // de-overlap the column top-down, then pull it back up from the bottom edge
+    // de-overlap the column top-down, then pull it back up from the bottom edge; when the column is
+    // short of room the gaps close up first
     const col = items.slice().sort((a, b) => a.y - b.y);
+    let sum = 0;
+    for (const it of col) sum += it.h;
+    const g2 = Math.max(2, Math.min(gap, (bottom - top - sum) / Math.max(1, col.length - 1)));
     let y = top;
-    for (const it of col) { it.y = Math.max(it.y, y); y = it.y + it.h + gap; }
+    for (const it of col) { it.y = Math.max(it.y, y); y = it.y + it.h + g2; }
     let lim = bottom;
-    for (let k = col.length - 1; k >= 0; k--) { const it = col[k]; it.y = Math.min(it.y, lim - it.h); lim = it.y - gap; }
+    for (let k = col.length - 1; k >= 0; k--) { const it = col[k]; it.y = Math.min(it.y, lim - it.h); lim = it.y - g2; }
     for (let i = 0; i < items.length; i++) {
       const it = items[i], p = pts[i];
       const a = p.ok ? master * Math.min(1, sep[i] * 1.15) : 0;

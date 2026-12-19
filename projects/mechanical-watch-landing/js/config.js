@@ -2,16 +2,23 @@
 // Every state is a flat object of numbers so two states can be blended key by key.
 import { clamp01, smoothstep } from './geom.js';
 
+// pin: the section has a stretch where its content scrubs (hold); the others are a single stop
 export const SECTIONS = [
-  { id: 'hero', label: 'Abysse' },
-  { id: 'light', label: 'Игра света' },
-  { id: 'layers', label: 'Слой за слоем' },
-  { id: 'calibre', label: 'Калибр 6497' },
+  { id: 'hero', label: 'Submarine' },
+  { id: 'light', label: 'Игра света', pin: true },
+  { id: 'layers', label: 'Слой за слоем', pin: true },
+  { id: 'calibre', label: 'Калибр 6497', pin: true },
   { id: 'time', label: 'Время до секунды' },
 ];
 
+// how long a snap through the transition into section i + 1 takes, s (the watch turns over twice
+// on the way to the calibre and back, so those get more time)
+export const TRANSITION_TIME = [1.4, 1.55, 2.15, 2.5];
+
 const TAU = Math.PI * 2;
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const sstep = (t) => t * t * (3 - 2 * t);
+const smoother = (t) => t * t * t * (t * (6 * t - 15) + 10);
 
 // Lines, in viewport fractions. A runs from A0 to A1 (both may sit past an edge); B and C start at
 // (x, y) and end on the point at parameter t on A. B lies below/left of A, C above/right,
@@ -24,13 +31,19 @@ const LINES = {
     { A0x: 0, A0y: 0.76, A1x: 0.42, A1y: 1, Bx: 0.13, By: 1, Bt: 0.5, Cx: 1, Cy: 0.89, Ct: 0.9 },
     { A0x: 0, A0y: 0.87, A1x: 0.47, A1y: 1, Bx: 0.12, By: 1, Bt: 0.45, Cx: 1, Cy: 0.58, Ct: 0.7 },
   ],
-  // portrait: the copy sits at the bottom, so after the hero the lines move up behind the watch
+  // portrait: the copy sits at the bottom, so after the hero the lines move up behind the watch.
+  // lines.js keeps them inside the band between the header (or the hero's name) and the copy
   tall: [
     { A0x: 0, A0y: 0.44, A1x: 1.04, A1y: 0.83, Bx: 0, By: 0.85, Bt: 0.38, Cx: 1, Cy: 0.4, Ct: 0.57 },
     { A0x: 0, A0y: 0.3, A1x: 1.04, A1y: 0.5, Bx: 0, By: 0.52, Bt: 0.2, Cx: 1, Cy: 0.16, Ct: 0.8 },
     { A0x: -0.04, A0y: 0.3, A1x: 1.04, A1y: 0.36, Bx: 0, By: 0.47, Bt: 0.3, Cx: 1, Cy: 0.12, Ct: 0.72 },
-    { A0x: 0, A0y: 0.8, A1x: 1.04, A1y: 0.3, Bx: 0, By: 1, Bt: 0.3, Cx: 1, Cy: 0.22, Ct: 0.75 },
+    { A0x: 0, A0y: 0.1, A1x: 1.04, A1y: 0.28, Bx: 0, By: 0.2, Bt: 0.33, Cx: 1, Cy: 0.12, Ct: 0.78 }, // over the label column
     { A0x: 0, A0y: 0.24, A1x: 0.92, A1y: 0.44, Bx: 0, By: 0.46, Bt: 0.4, Cx: 1, Cy: 0.13, Ct: 0.7 },
+  ],
+  // phones held sideways: the time block fills the left column top to bottom, so A rises from under
+  // the bottom edge right of it and the lines gather behind the watch
+  short: [{ Cy: 0.37, Ct: 0.22 }, null, null, null, // hero: C, flatter, between the name and the specs
+    { A0x: 0, A0y: 1.1, A1x: 1.04, A1y: 0.62, Bx: 0.62, By: 1, Bt: 0.7, Cx: 1, Cy: 0.3, Ct: 0.88 },
   ],
 };
 
@@ -53,7 +66,7 @@ const STATES = [
       lx: 0, ly: -1.5, lz: -11,
       fh, fw: 76, fov: 26, el: 12, az: 0, ox: 0, oy,
       e3: 0, e4: 0, away: 0, glintPos: -30, glintI: 0, envRot: 0,
-      shadow: 0.62, glow: 1, drift: sw, lxp: 0, labels: 0, fr: c.tall ? 27 : c.short ? 30 : 0, fy: 38, fyb: 37,
+      shadow: c.tall ? 0 : 0.62, glow: 1, drift: sw, lxp: 0, labels: 0, lroom: 0, fr: c.tall ? 27 : c.short ? 30 : 0, fy: 38, fyb: 37,
     };
   },
   // 2. Light: macro on the dial, a highlight slides over the crystal and bezel with the scroll
@@ -63,37 +76,38 @@ const STATES = [
     lx: c.tall ? 0 : 2.5, ly: c.tall ? 1 : 2.5, lz: 1.5,
     fh: c.tall ? 46 : 50, fw: 44, fov: 22, el: 3, az: 0, ox: c.tall ? 0 : 0.19, oy: c.tall ? 0 : -0.04,
     e3: 0, e4: 0, away: 0, glintPos: -27 + 54 * p, glintI: 1, envRot: 0.55 * p,
-    shadow: 0, glow: 0.55, drift: 0, lxp: 0, labels: 0, fr: c.tall ? 21 : 22, fy: 22, fyb: c.tall ? 38 : 22,
+    shadow: 0, glow: 0.55, drift: 0, lxp: 0, labels: 0, lroom: 0, fr: c.tall ? 21 : 22, fy: 22, fyb: c.tall ? 38 : 22,
   }),
   // 3. Layers: the watch stands up, parts move apart along its axis, bracelet halves to the sides
   (p, c) => {
     const e = ease(clamp01((p - 0.05) / 0.85));
     // portrait fit, mm above/below the case centre: the crystal rises first, the case back sinks
-    // last, and until the bracelet halves leave (watch.js) the lower one hangs under the case
-    const up = ease(clamp01(e / 0.6)), down = ease(clamp01((e - 0.4) / 0.6)), gone = ease(clamp01(e / 0.45));
+    // last, and until the bracelet has dissolved (watch.js, by e 0.34) its lower half hangs 53 mm
+    // under the case: the frame keeps room for it to the end, so it never reaches the copy
+    const up = ease(clamp01(e / 0.6)), down = ease(clamp01((e - 0.4) / 0.6)), gone = smoothstep(0.28, 0.42, e);
     return c.tall ? {
       rx: -62, ry: -24, rz: 0, lx: 0, ly: 0, lz: 0,
       fh: 112 + 18 * e, fw: 70, fov: 26, el: 4, az: 0, ox: 0, oy: -0.022 * e,
       e3: e, e4: 0, away: 0, glintPos: -30, glintI: 0, envRot: 0.55,
-      shadow: 0, glow: 0.7, drift: 0, lxp: e, labels: 0, fr: 24,
-      fy: 13 + 28 * up, fyb: Math.max(16 + 24 * down, 48 * (1 - gone)),
+      shadow: 0, glow: 0.7, drift: 0, lxp: e, labels: 0, lroom: 0, fr: 24,
+      fy: 13 + 28 * up, fyb: Math.max(16 + 24 * down, 53 * (1 - gone)),
     } : {
       rx: -4, ry: -76, rz: 0, lx: 0, ly: 0, lz: 0,
       fh: 80 + 8 * e, fw: 0, fov: 26, el: 6, az: 0, ox: 0.15, oy: 0,
       e3: e, e4: 0, away: 0, glintPos: -30, glintI: 0, envRot: 0.55,
-      shadow: 0.5 * (1 - smoothstep(0, 0.35, e)), glow: 0.7, drift: 0, lxp: e, labels: 0, fr: 26 + 13 * e, fy: 0,
+      shadow: 0.5 * (1 - smoothstep(0, 0.35, e)), glow: 0.7, drift: 0, lxp: e, labels: 0, lroom: 0, fr: 26 + 13 * e, fy: 0,
     };
   },
-  // 4. Calibre: the movement alone, coming apart level by level
+  // 4. Calibre: the movement alone, bridges up, coming apart level by level
   (p, c) => {
     const e = clamp01((p - 0.04) / 0.88);
     const v = ease(e);
     const top = ease(clamp01(e / 0.58)); // the balance bridge, first off (see calibre.js setExplode)
     return {
-      rx: 52 + 38 * v, ry: 160, rz: 0, lx: 0, ly: 0, lz: -15.9 - 27.5 * top,
+      rx: 52 + 38 * v, ry: -200, rz: 0, lx: 0, ly: 0, lz: -15.9 - 27.5 * top, // -200 = 160, the short way from the layers
       fh: (c.tall ? 58 : 52) + 30 * top, fw: 52, fov: 26, el: 14 + 12 * v, az: 0, ox: c.tall ? 0.1 : 0.02, oy: c.tall ? 0 : 0.05,
       e3: 1, e4: e, away: 1, glintPos: -30, glintI: 0, envRot: 0.9,
-      shadow: 0, glow: 0.5, drift: 0, lxp: e, labels: 1, fr: c.tall ? 20 : 19 + 3 * e, fy: 22 + 20 * top,
+      shadow: 0, glow: 0.5, drift: 0, lxp: e, labels: 1, lroom: 1, fr: c.tall ? 20 : 19 + 3 * e, fy: 22 + 20 * top,
     };
   },
   // 5. Time: reassembled, showing the visitor's time
@@ -101,33 +115,109 @@ const STATES = [
     rx: -9, ry: -17, rz: 0, lx: 0, ly: -1.5, lz: -11,
     fh: c.tall ? 150 : 106, fw: 76, fov: 26, el: 5, az: 0, ox: c.tall ? 0 : 0.2, oy: 0,
     e3: 0, e4: 0, away: 0, glintPos: -30, glintI: 0, envRot: 0.2,
-    shadow: 0.62, glow: 1, drift: 0, lxp: 0, labels: 0, fr: c.tall ? 23 : 25, fy: 31,
+    shadow: c.tall ? 0 : 0.62, glow: 1, drift: 0, lxp: 0, labels: 0, lroom: 0, fr: c.tall ? 23 : 25, fy: 31,
   }),
 ];
 
-const NO_GUARD = { gX0: 0, gX1: 0, gY: 0, bT: 0, bB: 1, cT: 1 };
+const NO_GUARD = { gX0: 0, gX1: 0, gY: 0, bT: 0, bB: 1, cT: 1, lh: 0, lo: 0, hi: 1 };
 
 // ctx.guards[i]: the copy block of section i in viewport fractions. Wide layout: line A keeps below
 // it and the camera keeps the object to its right. Portrait: the object is fitted into the free
 // band bT..bB (fy, fr: its half-height and half-width in mm, oy a fine offset from the centre).
 export function sectionState(i, p, ctx) {
-  const s = STATES[i](clamp01(p), ctx);
+  p = clamp01(p);
+  const s = STATES[i](p, ctx);
   if (s.fyb === undefined) s.fyb = s.fy; // extent below the look point (portrait fit), mm
-  Object.assign(s, LINES[ctx.tall ? 'tall' : 'wide'][i]);
+  Object.assign(s, LINES[ctx.tall ? 'tall' : 'wide'][i], (!ctx.tall && ctx.short && LINES.short[i]) || null);
+  if (SECTIONS[i].pin && ctx.motion) {
+    // paper layers drift at their own depth while a section scrubs: the upper sheet (A, C) rises
+    // faster than the lower one (B), and the junctions glide along A in opposite directions
+    const k = p - 0.5;
+    s.A0y -= 0.035 * k; s.A1y -= 0.035 * k;
+    s.Cy -= 0.022 * k; s.Ct -= 0.016 * k;
+    s.By -= 0.008 * k; s.Bt += 0.014 * k;
+  }
   const g = (ctx.guards && ctx.guards[i]) || NO_GUARD;
   s.gX0 = ctx.tall ? 0 : g.gX0; s.gX1 = ctx.tall ? 0 : g.gX1; s.gY = ctx.tall ? 0 : g.gY;
   s.bT = g.bT; s.bB = g.bB; s.cT = g.cT === undefined ? 1 : g.cT;
+  // portrait: the band the lines keep to (lines.js): under the header (lh), under the hero's name
+  // (lo) and over the copy or the specs at the bottom (hi)
+  s.lh = ctx.tall ? g.lh || 0 : 0; s.lo = ctx.tall ? g.lo || 0 : 0; s.hi = ctx.tall && g.hi !== undefined ? g.hi : 1;
+  // wide hero: C passes over the specs (sT: their top, sL: their left edge)
+  s.sT = !ctx.tall && g.sT ? g.sT : 1; s.sL = g.sL || 1; s.sR = g.sR || 1;
+  s.nB = !ctx.tall && g.nB ? g.nB : 0; s.nR = g.nR || 1; // and under the giant name (nB: its baseline)
   return s;
 }
 
-export function blendState(a, b, k, out = {}) {
-  for (const key in b) out[key] = a[key] + (b[key] - a[key]) * k;
+// Transition from section i (state a, at its end) to i + 1 (state b, at its start), u 0..1 along
+// the scroll. Each key moves over its own part of the transition, so the watch does one thing at
+// a time; keys not listed move over all of it.
+const CHOREO = [
+  { shadow: [0, 0.45] }, // hero -> light: a dolly onto the dial; the floor shadow goes first
+  { lz: [0, 0.8] }, // light -> layers: the watch turns side-on
+  // layers -> calibre: the case parts leave, the watch turns its back to the camera and tips it up
+  // (lroom: the room the frame keeps for the label column, ready before the labels come in)
+  { away: [0, 0.55], e4: [0.6, 1], ry: [0.1, 0.92], rx: [0.28, 1], el: [0.28, 1], lz: [0.2, 0.9], fh: [0.15, 1], labels: [0.3, 1], lroom: [0.05, 0.4] },
+  // calibre -> time: the labels go, the levels close up, the movement stands up showing its bridges,
+  // the case comes back around it and the whole watch turns round to its dial. The frame gives the
+  // label column's room back only once the labels have all but gone
+  { labels: [0, 0.18], lroom: [0.12, 0.5], e4: [0, 0.4], rx: [0.1, 0.56], el: [0.1, 0.6], lz: [0.05, 0.6], away: [0.24, 0.72], ry: [0.34, 1], e3: [0.5, 0.96], fh: [0.1, 0.9], shadow: [0.78, 1] },
+];
+// the turn keys ease more gently (smoothstep), the rest settle softer still (smootherstep)
+const TURN = { rx: 1, ry: 1, rz: 1 };
+// background lines: the lower sheet (B) trails the upper one (A, C), so the layers slide past each other.
+// Portrait: the copy comes in across the bottom of the screen, so the lines are up and out of its way
+// before it does (u 0.5)
+const LINE_WIN = {
+  A0x: [0, 0.86], A0y: [0, 0.86], A1x: [0, 0.86], A1y: [0, 0.86],
+  Cx: [0.04, 0.92], Cy: [0.04, 0.92], Ct: [0.04, 0.92],
+  Bx: [0.14, 1], By: [0.14, 1], Bt: [0.14, 1],
+};
+const LINE_WIN_TALL = {
+  A0x: [0, 0.54], A0y: [0, 0.54], A1x: [0, 0.54], A1y: [0, 0.54],
+  Cx: [0.03, 0.58], Cy: [0.03, 0.58], Ct: [0.03, 0.58],
+  Bx: [0.08, 0.62], By: [0.08, 0.62], Bt: [0.08, 0.62],
+};
+
+export function transitionState(i, a, b, u, motion, out = {}, tall = false) {
+  if (!motion) { // reduced motion: a cut half way (main.js fades the picture through it)
+    const src = u < 0.5 ? a : b;
+    for (const key in b) out[key] = src[key];
+    return out;
+  }
+  const ch = CHOREO[i] || {}, lw = tall ? LINE_WIN_TALL : LINE_WIN;
+  const w0 = smoother(u);
+  for (const key in b) {
+    const win = ch[key] || lw[key];
+    let w = w0;
+    if (win) { const t = clamp01((u - win[0]) / (win[1] - win[0])); w = TURN[key] ? sstep(t) : smoother(t); }
+    else if (TURN[key]) w = sstep(u);
+    out[key] = a[key] + (b[key] - a[key]) * w;
+  }
+  // the 3D keeps clear of both copy blocks: its band narrows to what both allow before the new copy
+  // comes in, and widens again only after the old one has gone
+  for (const key of ['bT', 'bB', 'cT']) {
+    const m = key === 'bT' ? Math.max(a[key], b[key]) : Math.min(a[key], b[key]);
+    out[key] = u < 0.5 ? a[key] + (m - a[key]) * sstep(clamp01(u / 0.4)) : m + (b[key] - m) * sstep(clamp01((u - 0.6) / 0.4));
+  }
+  // the lines keep clear of a copy block while it is on screen: the old one lets go as its last
+  // lines leave (u 0.12..0.4), the new one takes hold just before its first line comes in (u 0.5),
+  // so the lines are never squeezed between both
+  const pa = 1 - sstep(clamp01((u - 0.12) / 0.28)), pb = sstep(clamp01((u - 0.36) / 0.14));
+  out.lo = Math.max(a.lo * pa, b.lo * pb);
+  out.hi = 1 - Math.max((1 - a.hi) * pa, (1 - b.hi) * pb);
+  // wide: A is held under the old copy block until its last lines have gone (u 0.26..0.4), then
+  // under the new one before its first line comes in (u 0.4..0.52); gw weighs the hold
+  const g = u < 0.4 ? a : b;
+  out.gX0 = g.gX0; out.gX1 = g.gX1; out.gY = g.gY;
+  out.gw = u < 0.4 ? 1 - sstep(clamp01((u - 0.26) / 0.14)) : sstep(clamp01((u - 0.4) / 0.12));
+  out.sT = g.sT; out.sL = g.sL; out.sR = g.sR; out.nB = g.nB; out.nR = g.nR; out.sw = out.gw;
   return out;
 }
 
 // search index: [title, where, keywords, section, progress inside the section]
 export const SEARCH = [
-  ['Abysse', 'Главный экран', 'дайвер модель часы 44 мм', 0, 0],
+  ['Submarine', 'Главный экран', 'дайвер модель часы 44 мм сабмарин', 0, 0],
   ['Водозащита 300 м', 'Характеристики', 'вода погружение 1000 ft', 0, 0],
   ['Игра света', 'Отделка', 'блик свет отражение', 1, 0],
   ['Сапфировое стекло', 'Игра света', 'сапфир стекло антиблик', 1, 0.45],

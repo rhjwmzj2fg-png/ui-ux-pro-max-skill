@@ -94,6 +94,20 @@ function contactShadow(renderer, scene, { size = 190, far = 64, res = 512, darkn
     );
   };
   depth.depthTest = false; depth.depthWrite = false;
+  // parts that fade out (userData.fade, set in watch.js) leave the depth pass and are drawn after
+  // it on their own, their darkness scaled by the fade, so their shadow fades with them. The max
+  // blend keeps the darker of the two where they overlap.
+  const fadeDepth = new THREE.MeshDepthMaterial({ transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation });
+  fadeDepth.userData.darkness = { value: darkness };
+  fadeDepth.onBeforeCompile = (sh) => {
+    sh.uniforms.darkness = fadeDepth.userData.darkness;
+    sh.fragmentShader = 'uniform float darkness;\n' + sh.fragmentShader.replace(
+      'gl_FragColor = vec4( vec3( 1.0 - fragCoordZ ), opacity );',
+      'gl_FragColor = vec4( vec3( 1.0 ), ( 1.0 - fragCoordZ ) * darkness );',
+    );
+  };
+  fadeDepth.depthTest = false; fadeDepth.depthWrite = false;
+  const fading = [], held = [], swap = [];
   const hBlur = new THREE.ShaderMaterial(HorizontalBlurShader); hBlur.depthTest = false;
   const vBlur = new THREE.ShaderMaterial(VerticalBlurShader); vBlur.depthTest = false;
   const blurPass = (amount) => {
@@ -108,6 +122,8 @@ function contactShadow(renderer, scene, { size = 190, far = 64, res = 512, darkn
     if (mat.opacity < 0.01) return;
     const env = scene.environment;
     plane.visible = false;
+    held.length = 0;
+    for (const o of fading) if (o.visible && o.userData.fade < 0.999) { o.visible = false; held.push(o); }
     scene.overrideMaterial = depth;
     scene.environment = null;
     const alpha = renderer.getClearAlpha();
@@ -118,13 +134,26 @@ function contactShadow(renderer, scene, { size = 190, far = 64, res = 512, darkn
     renderer.render(scene, cam);
     scene.overrideMaterial = null;
     scene.environment = env;
+    if (held.length) {
+      const auto = renderer.autoClear;
+      renderer.autoClear = false;
+      for (const o of held) {
+        o.visible = true;
+        fadeDepth.userData.darkness.value = darkness * o.userData.fade;
+        o.traverse((m) => { if (m.isMesh) { swap.push(m, m.material); m.material = fadeDepth; } });
+        renderer.render(o, cam);
+        for (let i = 0; i < swap.length; i += 2) swap[i].material = swap[i + 1];
+        swap.length = 0;
+      }
+      renderer.autoClear = auto;
+    }
     blurPass(blur);
     blurPass(blur * 0.4);
     renderer.setRenderTarget(null);
     renderer.setClearColor(_clear, alpha);
     plane.visible = true;
   }
-  return { group, render, material: mat, target: rt };
+  return { group, render, material: mat, target: rt, fading };
 }
 
 function blobShadow(material) {

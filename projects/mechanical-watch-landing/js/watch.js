@@ -518,11 +518,12 @@ export function buildWatch(M) {
   // assembly order: crystal -> bezel -> dial with hands -> calibre -> case back
   const plan = { crystal: [3.1, 0.0], bezel: [2.1, 0.1], dial: [1.08, 0.2], calibre: [-1.22, 0.3], caseback: [-2.4, 0.4] };
   const away = { crystal: [0, 0, 80], bezel: [0, 0, 64], dial: [0, 0, 48], case: [0, 0, 36], caseback: [84, 0, -10] };
-  let lastFade = -1;
+  let lastFade = -1, lastLinks = -1;
 
   const partT = { crystal: 0, bezel: 0, dial: 0, calibre: 0, caseback: 0 };
-  // e: explode 0..1; a: exterior away 0..1; far: extra bracelet travel, mm
-  function setExplode(e, a, far = 0) {
+  // e: explode 0..1; a: exterior away 0..1; down: how far the 6 o'clock half of the bracelet
+  // slides, mm (portrait frames keep it short: the copy lies right under the watch)
+  function setExplode(e, a, down = 34) {
     for (const [name, [k, start]] of Object.entries(plan)) {
       const t = ease(clamp01((e - start) / 0.6));
       partT[name] = t;
@@ -530,28 +531,36 @@ export function buildWatch(M) {
     }
     const aa = a * a;
     for (const [name, v] of Object.entries(away)) {
-      parts[name].position.x += v[0] * aa;
-      parts[name].position.y += v[1] * aa;
-      parts[name].position.z += v[2] * aa;
+      const pos = parts[name].position;
+      if (!(name in plan)) pos.set(0, 0, 0); // the case is not in the plan: start it from rest every frame
+      pos.x += v[0] * aa; pos.y += v[1] * aa; pos.z += v[2] * aa;
     }
-    const tb = ease(clamp01(e / 0.45)); // the bracelet clears the frame before the head comes apart
-    const reach = 66 + 40 * aa + far;
-    parts.braceletTop.position.set(0, reach * tb, -4 * tb);
-    parts.braceletBottom.position.set(0, -reach * tb, -4 * tb);
-    // fade the exterior out on the way to the calibre section
-    const f = 1 - smoothstep(0.04, 0.62, a);
-    if (Math.abs(f - lastFade) > 0.002) {
-      lastFade = f;
-      const fading = f < 0.999;
+    // the bracelet comes off before the head comes apart: its halves slide apart along the watch
+    // and dissolve on the way, so neither sails across the copy
+    const tb = ease(clamp01(e / 0.5));
+    parts.braceletTop.position.set(0, (34 + 30 * aa) * tb, -4 * tb);
+    parts.braceletBottom.position.set(0, -(down + 30 * aa) * tb, -4 * tb);
+    // fade the exterior out on the way to the calibre section: the parts dissolve while they have
+    // only begun to drift (a^2 of their way), so nothing sails across the copy
+    const f = 1 - smoothstep(0.03, 0.45, a);
+    const fl = f * (1 - smoothstep(0.04, 0.34, e)); // the bracelet's links
+    if (Math.abs(f - lastFade) > 0.002 || Math.abs(fl - lastLinks) > 0.002) {
+      lastFade = f; lastLinks = fl;
       for (const m of extMats) {
+        const k = m === ext.linkPolish || m === ext.linkSatin ? fl : f;
         const base = m.userData.base || (m.userData.base = { transparent: m.transparent, opacity: m.opacity });
+        const fading = k < 0.999;
         const tr = fading || base.transparent;
-        // OPAQUE is a program define: flipping `transparent` needs a program switch (pre-warmed in stage.js)
+        // OPAQUE is a program define: flipping `transparent` needs a program switch (pre-warmed in main.js)
         if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; }
-        m.opacity = base.opacity * f;
-        m.depthWrite = m.userData.noDepthWrite ? false : !fading || f > 0.6;
+        m.opacity = base.opacity * k;
+        m.depthWrite = m.userData.noDepthWrite ? false : !fading || k > 0.6;
       }
-      for (const n of exterior) parts[n].visible = f > 0.002;
+      for (const n of exterior) {
+        const k = n === 'braceletTop' || n === 'braceletBottom' ? fl : f;
+        parts[n].visible = k > 0.002;
+        parts[n].userData.fade = k; // the contact shadow fades with the part (stage.js)
+      }
     }
   }
 

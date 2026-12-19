@@ -1,4 +1,4 @@
-/* Abysse — editorial watch landing
+/* Submarine · DeNora studio — editorial watch landing
    Palette: bg #E9EDE6 · accent #788675 · bg-2 #C9CCC3 · warm #D8CBB8 · ink #252825 · rule #E1E4DE */
 
 :root {
@@ -53,8 +53,10 @@ html.lenis, html.lenis body { height: auto; }
   stroke: var(--accent); stroke-width: 2; stroke-linecap: round; fill: none;
 }
 #lines line { stroke-dasharray: 1 1.0001; stroke-dashoffset: 1; }
-/* tone-on-tone shadows the lines fold the page into (geometry and gradients: lines.js) */
-#shades { stroke: none; opacity: 0; }
+/* paper sheets: each line is a cut edge. The upper sheet catches a hairline of light along it,
+   the sheet under it takes a soft contact shadow (geometry and gradients: lines.js) */
+#lines .hl { stroke: #FBFCF9; stroke-width: 1.1; stroke-opacity: .9; }
+#lines .shades { stroke: none; opacity: 0; }
 #glow {
   position: fixed; left: 0; top: 0; width: 200px; height: 200px; margin: -100px 0 0 -100px;
   z-index: 0; pointer-events: none; border-radius: 50%; opacity: 0;
@@ -72,15 +74,17 @@ html.lenis, html.lenis body { height: auto; }
   display: grid; place-content: center; justify-items: center; gap: 22px;
   background: var(--bg);
 }
-.pre-ring { position: relative; width: 88px; height: 88px; }
-.pre-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); fill: none; }
-.ring-track { stroke: var(--bg-2); stroke-width: .75; }
-.ring-bar { stroke: var(--accent); stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 1 1.0001; stroke-dashoffset: 1; }
-.pre-pct {
-  position: absolute; inset: 0; display: grid; place-items: center;
-  font: 500 12px/1 var(--sans); letter-spacing: .12em; font-variant-numeric: tabular-nums;
-}
-.pre-cap { margin: 0; font: 500 11px/1.4 var(--sans); letter-spacing: .3em; text-transform: uppercase; color: var(--ink-2); }
+.pre-dial { width: 116px; height: 116px; overflow: visible; }
+.dial-face { fill: rgba(216, 203, 184, .28); stroke: var(--bg-2); stroke-width: .8; }
+.pre-dial .tk { stroke: var(--bg-2); stroke-width: 1; stroke-linecap: round; transition: stroke .5s var(--ease); }
+.pre-dial .tk-major { stroke-width: 1.6; }
+.pre-dial .tk.on { stroke: var(--accent); }
+.pre-dial .hand { stroke: var(--ink); stroke-linecap: round; }
+.pre-dial .hand-h { stroke-width: 3.2; }
+.pre-dial .hand-m { stroke-width: 1.7; }
+.dial-cap { fill: var(--accent); }
+.pre-pct { margin: -4px 0 0; font: 500 12px/1 var(--sans); letter-spacing: .14em; font-variant-numeric: tabular-nums; }
+.pre-cap { margin: -12px 0 0; font: 500 11px/1.4 var(--sans); letter-spacing: .3em; text-transform: uppercase; color: var(--ink-2); }
 
 /* ---------- header ---------- */
 .top {
@@ -99,9 +103,13 @@ html.lenis, html.lenis body { height: auto; }
 .burger i { display: block; height: 1px; background: currentColor; transition: transform .35s var(--ease); }
 .burger i:last-child { width: 14px; }
 .menu-btn:hover .burger i:last-child { transform: scaleX(1.57); transform-origin: left; }
-.logo { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; min-height: 44px; padding: 0 6px; }
-.logo svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1; }
-.logo span { font: 500 19px/1 var(--serif); letter-spacing: .34em; text-transform: uppercase; margin-right: -.34em; }
+.logo { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; min-height: 44px; padding: 0 6px; }
+.logo svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round; }
+.logo .lg-h { stroke-width: 1.7; }
+.logo .lg-m { stroke-width: 1.1; }
+.logo .lg-c { fill: var(--accent); stroke: none; }
+.logo-t { font: 500 22px/1 var(--serif); letter-spacing: .005em; white-space: nowrap; }
+.logo-t em { font-style: italic; font-weight: 400; color: var(--accent); }
 .tools { justify-self: end; display: flex; gap: 2px; }
 .icon-btn {
   width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%;
@@ -116,18 +124,22 @@ html.lenis, html.lenis body { height: auto; }
 
 /* ---------- sections ---------- */
 main { position: relative; }
-/* --vh: 1% of the real viewport height, set by main.js (svh is wrong in some in-app web views) */
+/* --vh: 1% of the real viewport height, set by main.js (svh is wrong in some in-app web views).
+   The sections only give the page its length: everything they show is fixed on the screen and
+   main.js decides, from the scroll position, what is in view (js/ui.js createCopy). */
 .sec { position: relative; height: calc(var(--h, 100) * 1vh); height: calc(var(--h, 100) * var(--vh, 1svh)); }
-.pin { position: sticky; top: 0; height: 100vh; height: calc(100 * var(--vh, 1svh)); z-index: 3; overflow: clip; }
+.pin { display: contents; }
 .snap-pt { position: absolute; left: 0; width: 1px; height: 1px; top: calc((var(--h, 100) - 100) * var(--vh, 1svh)); pointer-events: none; }
 
 .copy {
-  position: absolute; z-index: 3;
+  position: fixed; z-index: 3;
   left: var(--pad); top: 50%;
   width: clamp(300px, 29vw, 440px);
   transform: translateY(-46%);
 }
-.sec-hero .copy, .sec-time .copy, .specs { z-index: 3; }
+/* a copy block that is not on screen takes no clicks */
+.copy, .specs, .foot { pointer-events: none; }
+.sec.is-on .copy, .sec.is-on .specs, .sec.is-on .foot { pointer-events: auto; }
 
 .eyebrow {
   margin: 0 0 22px;
@@ -153,20 +165,20 @@ main { position: relative; }
 /* hero */
 .sec-hero { height: 100vh; height: calc(100 * var(--vh, 1svh)); }
 .giant {
-  position: absolute; inset: 0; z-index: 1; margin: 0;
+  position: fixed; inset: 0; z-index: 1; margin: 0;
   display: grid; place-items: start end; padding: var(--giant-top, 30vh) calc(var(--pad) - .06em) 0 0; pointer-events: none;
   font: 500 var(--giant-fs, clamp(120px, 23.5vw, 480px))/.8 var(--serif);
   letter-spacing: -.025em;
 }
 .giant-in {
-  display: block; padding: .06em .04em .16em;
+  display: block; padding: .06em .04em .16em; white-space: nowrap; will-change: transform, opacity;
   background: linear-gradient(100deg, var(--accent) 8%, #9aa595 46%, var(--bg-2) 92%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .copy-hero { top: calc(var(--hdr) + 7 * var(--vh, 1svh)); transform: none; width: min(384px, 42vw); }
 .copy-hero .eyebrow { margin-bottom: 16px; }
 .specs {
-  position: absolute; right: var(--pad); bottom: calc(var(--hud) + 18px);
+  position: fixed; z-index: 3; right: var(--pad); bottom: calc(var(--hud) + 18px);
   display: grid; gap: 16px; margin: 0; text-align: right;
 }
 .specs dt { font: 500 11px/1.4 var(--sans); letter-spacing: .3em; text-transform: uppercase; color: var(--ink-2); }
@@ -238,10 +250,12 @@ main { position: relative; }
 .btn-line { border: 1px solid var(--bg-2); }
 .btn-line:hover { border-color: var(--ink); }
 .now { font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+/* the colophon sits in the HUD row, where the section name was (the last section's title says it) */
 .foot {
-  position: absolute; z-index: 3; left: var(--pad); right: var(--pad); bottom: calc(var(--hud) + 8px);
-  display: flex; flex-wrap: wrap; gap: 6px 28px; justify-content: flex-end;
-  font-size: 12px; color: var(--ink-2);
+  position: fixed; z-index: 3; right: var(--pad); bottom: env(safe-area-inset-bottom, 0px);
+  height: var(--hud); width: min(42vw, 540px);
+  display: flex; flex-wrap: wrap; align-content: center; justify-content: flex-end; gap: 3px 22px;
+  font-size: 11px; line-height: 1.4; color: var(--ink-2); text-align: right;
 }
 
 /* ---------- HUD ---------- */
@@ -267,7 +281,8 @@ main { position: relative; }
 .next svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; animation: nudge 2.6s var(--ease) infinite; }
 .next.up { transform: rotate(180deg); }
 @keyframes nudge { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(3px); } }
-.where { margin: 0; justify-self: end; font: 500 11px/1.4 var(--sans); letter-spacing: .3em; text-transform: uppercase; color: var(--ink-2); text-align: right; }
+.where { margin: 0; justify-self: end; font: 500 11px/1.4 var(--sans); letter-spacing: .3em; text-transform: uppercase; color: var(--ink-2); text-align: right; transition: opacity .5s var(--ease); }
+.where.off, .where.hid { opacity: 0; } /* hid: the watch passes over it (main.js) */
 
 /* ---------- overlays ---------- */
 .overlay {
@@ -333,6 +348,8 @@ main { position: relative; }
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .noscript { position: fixed; left: var(--pad); bottom: 100px; z-index: 30; margin: 0; }
+/* a jump past the next section fades the page through this (js/scroll.js jump) */
+#veil { position: fixed; inset: 0; z-index: 15; background: var(--bg); opacity: 0; pointer-events: none; }
 
 /* ---------- portrait / phone (a phone held sideways takes the short layout below) ---------- */
 @media (max-width: 760px) and (min-height: 521px), (max-width: 760px) and (max-aspect-ratio: 119/100), (max-aspect-ratio: 4/5) {
@@ -340,7 +357,7 @@ main { position: relative; }
   .top { padding: 0 6px; background: var(--bg); }
   .menu-word { display: none; }
   .menu-btn { padding: 0 11px; }
-  .logo span { font-size: 17px; }
+  .logo-t { font-size: 20px; }
   .copy {
     left: var(--pad); right: var(--pad); width: auto;
     top: auto; bottom: calc(var(--hud) + 4px); transform: none;
@@ -353,7 +370,7 @@ main { position: relative; }
   .facts b { font-size: 16px; }
   .layer-list li { padding: 5px 0; }
   .layer-list .t { font-size: 16px; }
-  .giant { font-size: clamp(96px, 30vw, 260px); place-items: start center; padding: var(--giant-top, calc(var(--band-top, 24svh) + 22px)) 0 0; }
+  .giant { font-size: var(--giant-fs, clamp(96px, 30vw, 260px)); place-items: start center; padding: var(--giant-top, calc(var(--band-top, 24svh) + 22px)) 0 0; }
   .copy-hero { top: calc(var(--hdr) + 18px); bottom: auto; }
   .specs { left: var(--pad); right: var(--pad); bottom: calc(var(--hud) + 8px); grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; text-align: left; }
   .specs dt { font-size: 10px; letter-spacing: .22em; }
@@ -374,19 +391,23 @@ main { position: relative; }
   .title { font-size: clamp(40px, 9vh, 72px); margin-bottom: 16px; }
   .facts, .layer-list { display: none; }
 }
-@media (max-height: 700px) and (max-width: 760px) {
+/* phones: the lists make way for the watch */
+@media (max-height: 900px) and (max-width: 760px) {
   .layer-list, .facts { display: none; }
 }
 /* narrow phones: three header tools and a centred logo have to share 360px */
 @media (max-width: 400px) {
   .tools { gap: 0; }
   .icon-btn { width: 40px; }
-  .logo { gap: 7px; padding: 0 4px; }
+  .logo { gap: 6px; padding: 0 2px; }
   .logo svg { width: 20px; height: 20px; }
-  .logo span { font-size: 16px; letter-spacing: .26em; margin-right: -.26em; }
+  .logo-t { font-size: 19px; }
 }
-@media (max-width: 340px) {
-  .logo span { display: none; }
+@media (max-width: 374px) {
+  .logo svg { display: none; }
+}
+@media (max-width: 320px) {
+  .logo-t em { display: none; }
 }
 /* phones in landscape and other very short screens */
 @media (max-height: 520px) and (min-aspect-ratio: 6/5) {
@@ -401,10 +422,16 @@ main { position: relative; }
   .giant { font-size: var(--giant-fs, clamp(90px, 34vh, 200px)); }
   .specs { gap: 8px; bottom: calc(var(--hud) + 6px); }
   .specs dd { font-size: 18px; }
-  .chrono { padding: 10px 14px 12px; margin-bottom: 10px; }
-  .chrono-digits { font-size: 36px; margin-bottom: 8px; }
   .btn { min-height: 44px; }
-  .copy-time .text { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .copy-time .text { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+  /* centred between the header and the HUD, so a tall block never runs under either; the time
+     block is compact, so it fits there with room for the background lines under it */
+  .copy:not(.copy-hero) { top: calc(50% + (var(--hdr) - var(--hud)) / 2); transform: translateY(-50%); }
+  .copy-time .title { font-size: clamp(28px, 8vh, 38px); margin-bottom: 8px; }
+  .copy-time .eyebrow { margin-bottom: 8px; }
+  .chrono { padding: 8px 12px 10px; margin-bottom: 8px; }
+  .chrono-digits { font-size: 30px; margin-bottom: 6px; }
+  .copy-time .text { -webkit-line-clamp: 2; line-clamp: 2; margin-bottom: 0; }
   .foot, .where { display: none; }
   .lbl { width: 210px; }
   .lbl-n { display: inline; margin: 0 6px 0 0; font-size: 10px; letter-spacing: .22em; vertical-align: 2px; }
@@ -412,11 +439,13 @@ main { position: relative; }
   .lbl-d { display: none; }
 }
 
-/* the same, held sideways on a small phone: a narrower copy column and calibre labels */
+/* the same, held sideways on a small phone: a narrower copy column and calibre labels, and a
+   compact stopwatch so the time block fits between the header and the HUD */
 @media (max-height: 520px) and (min-aspect-ratio: 6/5) and (max-width: 760px) {
   .copy { width: clamp(236px, 38vw, 280px); }
   .lbl { width: 150px; }
   .lbl-t { font-size: 14px; }
+  .chrono-btns .btn { padding: 0 18px; }
 }
 
 /* ---------- reduced motion ---------- */

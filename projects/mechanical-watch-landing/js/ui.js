@@ -5,18 +5,39 @@ const $ = (id) => document.getElementById(id);
 const pad2 = (n) => String(n).padStart(2, '0');
 
 // ---------- preloader ----------
+// A dial: the minute hand makes one turn from 0 to 100 %, the hour hand moves on by an hour, and the
+// minute track lights up behind the minute hand.
 export function preloader() {
-  const root = $('preloader'), bar = root.querySelector('.ring-bar'), pct = $('pre-pct'), cap = $('pre-cap');
-  let shown = 0, target = 0, raf = 0;
-  const draw = () => {
-    shown += (target - shown) * 0.18;
-    if (Math.abs(target - shown) < 0.002) shown = target;
-    bar.style.strokeDashoffset = String(1 - shown);
+  const root = $('preloader'), hm = $('pre-m'), hh = $('pre-h'), ticks = $('pre-ticks'), pct = $('pre-pct'), cap = $('pre-cap');
+  const NS = 'http://www.w3.org/2000/svg';
+  const marks = [];
+  for (let k = 0; k < 60; k++) {
+    const major = k % 5 === 0, l = document.createElementNS(NS, 'line');
+    l.setAttribute('x1', '60'); l.setAttribute('x2', '60');
+    l.setAttribute('y1', major ? '7.5' : '9'); l.setAttribute('y2', major ? '15' : '12.5');
+    l.setAttribute('transform', `rotate(${k * 6} 60 60)`);
+    l.setAttribute('class', major ? 'tk tk-major' : 'tk');
+    ticks.appendChild(l); marks.push(l);
+  }
+  let shown = 0, target = 0, raf = 0, lit = 0, last = 0, arrived = null;
+  const paint = () => {
+    hm.setAttribute('transform', `rotate(${(shown * 360).toFixed(2)} 60 60)`);
+    hh.setAttribute('transform', `rotate(${(shown * 30).toFixed(2)} 60 60)`);
+    const n = Math.min(60, Math.floor(shown * 60 + 1e-3));
+    while (lit < n) marks[lit++].classList.add('on');
     const v = Math.round(shown * 100);
     pct.textContent = `${v}%`;
     root.setAttribute('aria-valuenow', String(v));
-    raf = shown === target ? 0 : requestAnimationFrame(draw);
   };
+  const draw = (now) => {
+    const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60; last = now;
+    shown += (target - shown) * (1 - Math.exp(-dt * 6.5));
+    if (Math.abs(target - shown) < 0.0015) shown = target;
+    paint();
+    if (shown === target) { raf = 0; last = 0; if (arrived && shown >= 1) arrived(); return; }
+    raf = requestAnimationFrame(draw);
+  };
+  paint();
   return {
     set(p, caption) {
       target = Math.max(target, Math.min(1, p));
@@ -26,92 +47,116 @@ export function preloader() {
     done(gsap, reduced) {
       target = 1;
       return new Promise((res) => {
+        let gone = false;
         const finish = () => {
-          shown = 1; bar.style.strokeDashoffset = '0'; pct.textContent = '100%';
+          if (gone) return;
+          gone = true; arrived = null;
+          shown = 1; paint();
           gsap.to(root, {
-            autoAlpha: 0, duration: reduced ? 0.2 : 0.7, delay: reduced ? 0 : 0.15, ease: 'power2.out',
+            autoAlpha: 0, duration: reduced ? 0.2 : 0.7, delay: reduced ? 0 : 0.25, ease: 'power2.out',
             onComplete: () => { root.remove(); res(); },
           });
         };
-        if (reduced) finish(); else setTimeout(finish, 260);
+        if (reduced) { finish(); return; }
+        // let the hands come round to twelve first
+        arrived = finish;
+        if (!raf) raf = requestAnimationFrame(draw);
+        setTimeout(finish, 1200);
       });
     },
     fail(msg) { cap.textContent = msg; },
   };
 }
 
-// ---------- reveal ----------
-// Each line sits in a clipping mask and rises 20px while fading in: 0.8s, power3.out.
-// The italic second line of a title follows 0.15s later.
-export function createReveal(gsap, SplitText, reduced) {
+// ---------- copy ----------
+// Every section's copy is fixed on the screen and the scroll position decides what shows, so no
+// text ever scrolls under the header. Across a transition the old copy leaves line by line (each
+// line rising into its mask) in the first 40 % and the new one rises into place in the second half,
+// so the two never overlap. The copy on screen after the preloader comes in on a timer (intro).
+const RISE = 24, LIFT = 14;
+const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const outCubic = (t) => 1 - (1 - t) * (1 - t) * (1 - t);
+
+export function createCopy(SplitText, reduced) {
   const groups = SECTIONS.map((s) => {
     const sec = $(s.id);
-    const g = { eyebrow: [], title: [], text: [], blocks: [], splits: [], shown: false, giant: null };
+    const g = { sec, slots: [], list: null, giant: null, hidden: false, on: null };
+    const sel = '.eyebrow, .title .tl, .text, .lead, .facts li, .layer-list li, .chrono, .specs > div';
     for (const box of sec.querySelectorAll('[data-reveal]')) {
-      g.eyebrow.push(...box.querySelectorAll('.eyebrow'));
-      for (const tl of box.querySelectorAll('.title .tl')) {
-        const mask = document.createElement('span'); mask.className = 'rv-mask';
-        const inner = document.createElement('span'); inner.className = 'rv-in';
-        while (tl.firstChild) inner.appendChild(tl.firstChild);
-        mask.appendChild(inner); tl.appendChild(mask);
-        g.title.push(inner);
+      for (const el of box.querySelectorAll(sel)) {
+        if (el.matches('.tl')) {
+          const mask = document.createElement('span'); mask.className = 'rv-mask';
+          const inner = document.createElement('span'); inner.className = 'rv-in';
+          while (el.firstChild) inner.appendChild(el.firstChild);
+          mask.appendChild(inner); el.appendChild(mask);
+          g.slots.push(inner);
+        } else if (el.matches('.text, .lead')) {
+          // lines are split again on resize: the list is rebuilt and the new lines picked up next frame
+          const split = SplitText.create(el, {
+            type: 'lines', mask: 'lines', linesClass: 'rv-line', autoSplit: true,
+            onSplit(self) { g.list = null; for (const l of self.lines) l.style.opacity = '0'; },
+          });
+          g.slots.push(split);
+        } else g.slots.push(el);
       }
-      for (const p of box.querySelectorAll('.text, .lead')) {
-        const split = SplitText.create(p, {
-          type: 'lines', mask: 'lines', linesClass: 'rv-line', autoSplit: true,
-          onSplit(self) {
-            gsap.set(self.lines, g.shown ? { y: 0, opacity: 1 } : { y: reduced ? 0 : 20, opacity: 0 });
-          },
-        });
-        g.splits.push(split);
-      }
-      g.blocks.push(...box.querySelectorAll('.facts li, .layer-list li, .chrono, .specs > div'));
-      if (box.matches('.specs')) g.blocks.push(...box.children);
     }
-    g.blocks = [...new Set(g.blocks)];
-    if (s.id === 'time') g.blocks.push(...sec.querySelectorAll('.foot'));
+    for (const el of sec.querySelectorAll('.foot')) { el.__late = true; g.slots.push(el); } // in once the watch has settled
     if (s.id === 'hero') g.giant = sec.querySelector('.giant-in');
-    g.lines = () => g.splits.flatMap((sp) => sp.lines);
-    g.all = () => [...g.eyebrow, ...g.title, ...g.lines(), ...g.blocks];
-    gsap.set(g.all(), { y: reduced ? 0 : 20, opacity: 0 });
-    if (g.giant) gsap.set(g.giant, { opacity: 0, yPercent: reduced ? 0 : 14 });
     return g;
   });
 
-  function show(i, delay = 0) {
-    const g = groups[i];
-    g.shown = true;
-    const all = g.all();
-    gsap.killTweensOf(all);
-    if (reduced) { gsap.to(all, { opacity: 1, y: 0, duration: 0.3, delay, overwrite: true }); return; }
-    const base = { y: 0, opacity: 1, duration: 0.8, ease: 'power3.out', overwrite: true };
-    const tl = gsap.timeline({ delay });
-    if (g.eyebrow.length) tl.to(g.eyebrow, base, 0);
-    g.title.forEach((el, k) => tl.to(el, base, 0.08 + k * 0.15));
-    const lines = g.lines();
-    const t0 = g.title.length ? 0.32 : 0.1;
-    if (lines.length) tl.to(lines, { ...base, stagger: 0.07 }, t0);
-    if (g.blocks.length) tl.to(g.blocks, { ...base, stagger: 0.06 }, t0 + lines.length * 0.07 + 0.04);
+  const items = (g) => g.list || (g.list = g.slots.flatMap((x) => (x.lines ? x.lines : [x])));
+
+  function set(el, o, y, unit = 'px') {
+    o = Math.round(o * 1000) / 1000;
+    y = reduced ? 0 : Math.round(y * 10) / 10;
+    if (el.__o !== o) { el.__o = o; el.style.opacity = String(o); }
+    if (el.__y !== y) { el.__y = y; el.style.transform = y ? `translate3d(0, ${y}${unit}, 0)` : ''; }
   }
 
-  function hide(i) {
-    const g = groups[i];
-    g.shown = false;
-    const all = g.all();
-    gsap.killTweensOf(all);
-    gsap.to(all, {
-      opacity: 0, duration: 0.35, ease: 'power2.out', overwrite: true,
-      onComplete: () => { if (!g.shown) gsap.set(all, { y: reduced ? 0 : 20 }); },
-    });
+  let introAt = 0;
+  // L: where the page is (scroll.js locate); now: ms
+  function update(L, now) {
+    const ti = introAt ? (now - introAt) / 1000 : -1;
+    for (let gi = 0; gi < groups.length; gi++) {
+      const g = groups[gi];
+      let mode = 0, u = 0; // 0 hidden, 1 shown, 2 coming in (u), 3 leaving (u)
+      if (L.u <= 0) mode = gi === L.i ? 1 : 0;
+      else if (gi === L.i) { mode = 3; u = L.u; }
+      else if (gi === L.i + 1) { mode = 2; u = L.u; }
+      if (mode === 0 && g.hidden) continue;
+      g.hidden = mode === 0;
+      const on = mode === 1 || (mode === 2 && u > 0.7) || (mode === 3 && u < 0.3);
+      if (on !== g.on) { g.on = on; g.sec.classList.toggle('is-on', on); }
+
+      const list = items(g), N = list.length;
+      const sIn = Math.min(0.03, 0.2 / Math.max(1, N - 1)), sOut = Math.min(0.02, 0.14 / Math.max(1, N - 1));
+      for (let k = 0; k < N; k++) {
+        let o = 0, y = 0;
+        if (mode === 1) o = 1;
+        else if (mode === 2) { const e = outCubic(clamp01(list[k].__late ? (u - 0.84) / 0.16 : (u - 0.5 - k * sIn) / 0.3)); o = e; y = (1 - e) * RISE; }
+        else if (mode === 3) { const b = clamp01((u - k * sOut) / 0.26), e = b * b; o = 1 - e; y = -e * LIFT; }
+        if (o > 0) { // the intro gate: the first copy rises in line by line after the preloader
+          const e = ti < 0 ? 0 : reduced ? clamp01(ti / 0.35) : outCubic(clamp01((ti - 0.3 - k * 0.07) / 0.85));
+          o *= e; y += (1 - e) * RISE;
+        }
+        set(list[k], o, y);
+      }
+      if (g.giant) {
+        let o = 0, y = 0;
+        if (mode === 1) o = 1;
+        else if (mode === 3) { const b = clamp01(u / 0.34), e = b * b * b * (b * (6 * b - 15) + 10); o = 1 - e; y = -5 * e; } // gone before the lines rise through it
+        else if (mode === 2) { const e = outCubic(clamp01((u - 0.5) / 0.45)); o = e; y = (1 - e) * 8; }
+        if (o > 0) { const e = ti < 0 ? 0 : reduced ? clamp01(ti / 0.35) : outCubic(clamp01(ti / 1.4)); o *= e; y += (1 - e) * 14; }
+        set(g.giant, o, y, '%');
+      }
+    }
   }
 
-  function intro() {
-    const g = groups[0];
-    if (g.giant) gsap.to(g.giant, { opacity: 1, yPercent: 0, duration: reduced ? 0.3 : 1.4, ease: 'power3.out' });
-    show(0, reduced ? 0 : 0.35);
-  }
+  // everything starts hidden, below its place
+  for (const g of groups) { for (const el of items(g)) set(el, 0, RISE); if (g.giant) set(g.giant, 0, 14, '%'); }
 
-  return { show, hide, intro };
+  return { update, intro(now) { introAt = now; } };
 }
 
 // ---------- HUD ----------
@@ -123,6 +168,7 @@ export function hud(onNext) {
     set(i, atEnd) {
       cur.textContent = pad2(i + 1);
       where.textContent = SECTIONS[i].label;
+      where.classList.toggle('off', atEnd); // the colophon takes its place
       const up = atEnd;
       next.classList.toggle('up', up);
       next.setAttribute('aria-label', up ? 'Наверх' : 'Следующий раздел');
