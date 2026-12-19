@@ -1,0 +1,168 @@
+// Renderer, camera, studio environment and the soft shadow under the watch.
+import * as THREE from 'three';
+import { HorizontalBlurShader } from 'three/addons/shaders/HorizontalBlurShader.js';
+import { VerticalBlurShader } from 'three/addons/shaders/VerticalBlurShader.js';
+
+// Studio built from a gradient dome and emissive softboxes, prefiltered with PMREM.
+function buildEnvironment(renderer, mobile) {
+  const env = new THREE.Scene();
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(90, 48, 24),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false,
+      uniforms: {
+        top: { value: new THREE.Color(0.36, 0.364, 0.36) },
+        mid: { value: new THREE.Color(0.14, 0.142, 0.14) },
+        bottom: { value: new THREE.Color(0.03, 0.03, 0.03) },
+      },
+      vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform vec3 top, mid, bottom; varying vec3 vD;
+        void main(){ float y = vD.y; vec3 c = y > 0.0 ? mix(mid, top, pow(y, 0.7)) : mix(mid, bottom, pow(-y, 0.5)); gl_FragColor = vec4(c, 1.0); }`,
+    }),
+  );
+  env.add(dome);
+  const box = (w, h, hex, k, pos, round = false) => {
+    const geo = round ? new THREE.CircleGeometry(w / 2, 48) : new THREE.PlaneGeometry(w, h);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), side: THREE.DoubleSide }));
+    m.position.set(...pos);
+    m.lookAt(0, 0, 0);
+    env.add(m);
+    return m;
+  };
+  box(46, 30, 0xffffff, 4.2, [-44, 52, 46]); // key, above front left
+  box(10, 64, 0xffffff, 3.6, [70, 8, 28]); // strip, right
+  box(96, 7, 0xffffff, 2.6, [0, 74, -8]); // long top strip: line highlight on bezel and crystal
+  box(40, 26, 0xd8cbb8, 1.3, [-66, -14, 30]); // warm fill, low left
+  box(30, 30, 0xffffff, 2.2, [10, 30, -78], true); // back rim
+  box(60, 12, 0xe9ede6, 0.9, [0, -46, 60]); // low front bounce, page colour
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const rt = pmrem.fromScene(env, 0.012, 0.1, 200, { size: mobile ? 128 : 256 });
+  pmrem.dispose();
+  env.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+  return rt.texture;
+}
+
+// Contact shadow (depth from below, blurred twice), after the three.js example.
+function contactShadow(renderer, scene, { size = 190, far = 64, res = 512, darkness = 1.35, blur = 3.2 } = {}) {
+  const group = new THREE.Group(); group.name = 'ContactShadow';
+  const rt = new THREE.WebGLRenderTarget(res, res); rt.texture.generateMipmaps = false;
+  const rtBlur = new THREE.WebGLRenderTarget(res, res); rtBlur.texture.generateMipmaps = false;
+  const geo = new THREE.PlaneGeometry(size, size).rotateX(Math.PI / 2);
+  const mat = new THREE.MeshBasicMaterial({ map: rt.texture, transparent: true, depthWrite: false, opacity: 0 });
+  const plane = new THREE.Mesh(geo, mat);
+  plane.scale.y = -1;
+  plane.renderOrder = -1;
+  group.add(plane);
+  // the blur passes draw this plane through the shadow camera, which only sees layer 1
+  const blurPlane = new THREE.Mesh(geo); blurPlane.visible = false; blurPlane.layers.set(1); group.add(blurPlane);
+  const cam = new THREE.OrthographicCamera(-size / 2, size / 2, size / 2, -size / 2, 0, far);
+  cam.rotation.x = Math.PI / 2;
+  cam.layers.set(1);
+  group.add(cam);
+  const depth = new THREE.MeshDepthMaterial();
+  depth.userData.darkness = { value: darkness };
+  depth.onBeforeCompile = (sh) => {
+    sh.uniforms.darkness = depth.userData.darkness;
+    sh.fragmentShader = 'uniform float darkness;\n' + sh.fragmentShader.replace(
+      'gl_FragColor = vec4( vec3( 1.0 - fragCoordZ ), opacity );',
+      'gl_FragColor = vec4( vec3( 0.0 ), ( 1.0 - fragCoordZ ) * darkness );',
+    );
+  };
+  depth.depthTest = false; depth.depthWrite = false;
+  const hBlur = new THREE.ShaderMaterial(HorizontalBlurShader); hBlur.depthTest = false;
+  const vBlur = new THREE.ShaderMaterial(VerticalBlurShader); vBlur.depthTest = false;
+  const blurPass = (amount) => {
+    blurPlane.visible = true;
+    blurPlane.material = hBlur; hBlur.uniforms.tDiffuse.value = rt.texture; hBlur.uniforms.h.value = amount / 256;
+    renderer.setRenderTarget(rtBlur); renderer.render(blurPlane, cam);
+    blurPlane.material = vBlur; vBlur.uniforms.tDiffuse.value = rtBlur.texture; vBlur.uniforms.v.value = amount / 256;
+    renderer.setRenderTarget(rt); renderer.render(blurPlane, cam);
+    blurPlane.visible = false;
+  };
+  function render() {
+    if (mat.opacity < 0.01) return;
+    const env = scene.environment;
+    plane.visible = false;
+    scene.overrideMaterial = depth;
+    scene.environment = null;
+    const alpha = renderer.getClearAlpha();
+    renderer.setClearAlpha(0);
+    renderer.setRenderTarget(rt);
+    renderer.clear();
+    renderer.render(scene, cam);
+    scene.overrideMaterial = null;
+    scene.environment = env;
+    blurPass(blur);
+    blurPass(blur * 0.4);
+    renderer.setRenderTarget(null);
+    renderer.setClearAlpha(alpha);
+    plane.visible = true;
+  }
+  return { group, render, material: mat, target: rt };
+}
+
+function blobShadow(material) {
+  const group = new THREE.Group(); group.name = 'BlobShadow';
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(150, 110).rotateX(-Math.PI / 2), material);
+  plane.renderOrder = -1;
+  material.opacity = 0;
+  group.add(plane);
+  return { group, render() {}, material };
+}
+
+export function createStage(canvas, { mobile }) {
+  const renderer = new THREE.WebGLRenderer({
+    canvas, antialias: true, alpha: true, stencil: false, powerPreference: 'high-performance',
+  });
+  renderer.setClearColor(0x000000, 0);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1.05;
+
+  const scene = new THREE.Scene();
+  scene.environment = buildEnvironment(renderer, mobile);
+  scene.environmentIntensity = 1;
+
+  const key = new THREE.DirectionalLight(0xffffff, 1.5);
+  key.position.set(-50, 80, 70);
+  const rim = new THREE.DirectionalLight(0xd8cbb8, 0.7);
+  rim.position.set(70, 20, -60);
+  scene.add(key, rim);
+
+  const camera = new THREE.PerspectiveCamera(26, 1, 4, 1400);
+  let shadow = { group: new THREE.Group(), render() {}, material: { opacity: 0 } };
+  // simple blob on phones, blurred contact shadow elsewhere
+  function initShadow(blobMaterial) {
+    shadow = mobile ? blobShadow(blobMaterial) : contactShadow(renderer, scene);
+    scene.add(shadow.group);
+    return shadow;
+  }
+
+  const dprCap = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2);
+  let dpr = dprCap, W = 1, H = 1;
+  function setSize(w, h) {
+    W = w; H = h;
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+
+  // adaptive resolution: drop the pixel ratio when frames run long, recover when they are quick
+  let ema = 16.7, slowFor = 0, fastFor = 0, last = 0;
+  function adapt(now) {
+    if (!last) { last = now; return; }
+    const dt = Math.min(100, now - last); last = now;
+    ema += (dt - ema) * 0.05;
+    if (ema > 21) { slowFor += dt; fastFor = 0; } else if (ema < 14.5) { fastFor += dt; slowFor = 0; } else { slowFor = fastFor = 0; }
+    if (slowFor > 1200 && dpr > 1) { dpr = Math.max(1, dpr - 0.25); slowFor = 0; setSize(W, H); }
+    if (fastFor > 4000 && dpr < dprCap) { dpr = Math.min(dprCap, dpr + 0.25); fastFor = 0; setSize(W, H); }
+  }
+
+  function render() {
+    shadow.render();
+    renderer.render(scene, camera);
+  }
+
+  return { renderer, scene, camera, initShadow, setSize, render, adapt, get shadow() { return shadow; }, get size() { return { W, H, dpr }; } };
+}

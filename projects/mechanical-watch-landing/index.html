@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Механические часы Abysse</title>
+<meta name="claude:search" content="Одностраничный лендинг механических часов в журнальном стиле: стальной дайвер с чёрным циферблатом и керамическим безелем в 3D. При прокрутке камера наезжает на циферблат, часы разбираются по слоям, калибр 6497 раскладывается по уровням с подписями, а в конце работает секундомер. Похоже на премиальную продуктовую страницу часового бренда с exploded view.">
+<meta name="description" content="Abysse — стальной дайвер 44 мм вокруг калибра 6497 с ручным заводом. Разборка по слоям, живой баланс и секундомер.">
+<meta name="theme-color" content="#E9EDE6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body class="is-loading">
+<a class="skip" href="#content">К содержанию</a>
+
+<div id="preloader" role="progressbar" aria-label="Загрузка модели" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <div class="pre-ring">
+    <svg viewBox="0 0 80 80" aria-hidden="true">
+      <circle class="ring-track" cx="40" cy="40" r="37"/>
+      <circle class="ring-bar" cx="40" cy="40" r="37" pathLength="1"/>
+    </svg>
+    <span class="pre-pct" id="pre-pct">0%</span>
+  </div>
+  <p class="pre-cap" id="pre-cap">Загрузка калибра</p>
+</div>
+
+<svg id="lines" aria-hidden="true" focusable="false">
+  <line id="ln-a" pathLength="1"/>
+  <line id="ln-b" pathLength="1"/>
+  <line id="ln-c" pathLength="1"/>
+</svg>
+<div id="glow" aria-hidden="true"></div>
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<header class="top">
+  <button class="menu-btn" id="btn-menu" type="button" aria-expanded="false" aria-controls="menu">
+    <span class="burger" aria-hidden="true"><i></i><i></i></span><span class="menu-word">Меню</span>
+  </button>
+  <a class="logo" href="#hero" data-go="0" aria-label="Sauge, к началу страницы">
+    <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12.5"/><path d="M8.6 19.4C9.1 12.6 12.9 8.6 19.6 8.4 19.4 15 15.5 19 8.6 19.4Z"/><path d="M8.6 19.4 16.4 11.6"/></svg>
+    <span>Sauge</span>
+  </a>
+  <div class="tools">
+    <button class="icon-btn" id="btn-search" type="button" aria-label="Поиск по странице" aria-expanded="false" aria-controls="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.4 15.4 5.1 5.1"/></svg>
+    </button>
+    <button class="icon-btn" id="btn-sound" type="button" aria-label="Звук хода механизма" aria-pressed="false">
+      <svg class="i-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5m0-5-5 5"/></svg>
+      <svg class="i-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11"/></svg>
+    </button>
+    <button class="icon-btn" id="btn-full" type="button" aria-label="Полный экран" aria-pressed="false">
+      <svg class="i-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+      <svg class="i-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="content">
+  <section id="hero" class="sec sec-hero" data-sec="0" aria-labelledby="t-hero">
+    <h1 class="giant" id="t-hero"><span class="giant-in">Abysse</span></h1>
+    <div class="copy copy-hero" data-reveal>
+      <p class="eyebrow">Механические часы · Ручной завод</p>
+      <p class="lead">Стальной дайвер 44&nbsp;мм вокруг калибра 6497: сапфир, керамика и механизм, который разбирается прокруткой.</p>
+    </div>
+    <dl class="specs" data-reveal>
+      <div><dt>Корпус</dt><dd>44 мм, сталь</dd></div>
+      <div><dt>Водозащита</dt><dd>300 м</dd></div>
+      <div><dt>Калибр</dt><dd>6497, 17 камней</dd></div>
+    </dl>
+  </section>
+
+  <section id="light" class="sec sec-pin" data-sec="1" style="--h:190" aria-labelledby="t-light">
+    <div class="pin">
+      <div class="copy" data-reveal>
+        <p class="eyebrow">Отделка</p>
+        <h2 class="title" id="t-light"><span class="tl">Игра</span><span class="tl"><em>света</em></span></h2>
+        <p class="text">Лаковый циферблат и керамический безель отражают по-разному: лак даёт глубокий мягкий блик, керамика — узкий и холодный. Полированные фаски корпуса ловят свет, сатинированные плоскости его гасят.</p>
+        <ul class="facts">
+          <li><b>Сапфир</b><span>2 мм, антибликовое покрытие</span></li>
+          <li><b>Керамика</b><span>безель 0–60, серебряная шкала</span></li>
+          <li><b>Сталь 316L</b><span>полировка и сатин</span></li>
+        </ul>
+      </div>
+    </div>
+    <i class="snap-pt" aria-hidden="true"></i>
+  </section>
+
+  <section id="layers" class="sec sec-pin" data-sec="2" style="--h:270" aria-labelledby="t-layers">
+    <div class="pin">
+      <div class="copy" data-reveal>
+        <p class="eyebrow">Конструкция</p>
+        <h2 class="title" id="t-layers"><span class="tl">Слой</span><span class="tl"><em>за слоем</em></span></h2>
+        <p class="text">Пять уровней на одной оси, в порядке сборки. Прокрутка вниз разбирает часы, прокрутка вверх собирает их обратно.</p>
+        <ol class="layer-list" id="layer-list">
+          <li><span class="n">01</span><span class="t">Сапфировое стекло</span></li>
+          <li><span class="n">02</span><span class="t">Безель с керамической вставкой</span></li>
+          <li><span class="n">03</span><span class="t">Циферблат и стрелки</span></li>
+          <li><span class="n">04</span><span class="t">Калибр 6497</span></li>
+          <li><span class="n">05</span><span class="t">Задняя крышка с окном</span></li>
+        </ol>
+      </div>
+    </div>
+    <i class="snap-pt" aria-hidden="true"></i>
+  </section>
+
+  <section id="calibre" class="sec sec-pin" data-sec="3" style="--h:270" aria-labelledby="t-calibre">
+    <div class="pin">
+      <div class="copy" data-reveal>
+        <p class="eyebrow">Механизм</p>
+        <h2 class="title" id="t-calibre"><span class="tl">Калибр</span><span class="tl"><em>6497</em></span></h2>
+        <p class="text">Карманный калибр с ручным заводом: 36,6 мм, 17 камней, 18 000 полуколебаний в час. Баланс на экране качается с той же частотой — 2,5 Гц, колёса идут в такт.</p>
+      </div>
+      <div class="labels" id="labels">
+        <svg class="leaders" id="leaders" aria-hidden="true"></svg>
+      </div>
+    </div>
+    <i class="snap-pt" aria-hidden="true"></i>
+  </section>
+
+  <section id="time" class="sec sec-time" data-sec="4" aria-labelledby="t-time">
+    <div class="copy copy-time" data-reveal>
+      <p class="eyebrow">Точность</p>
+      <h2 class="title" id="t-time"><span class="tl">Время</span><span class="tl"><em>до секунды</em></span></h2>
+      <div class="chrono" role="group" aria-label="Секундомер">
+        <output class="chrono-digits" id="chrono" aria-live="off">00:00.00</output>
+        <div class="chrono-btns">
+          <button class="btn btn-ink" id="chrono-start" type="button">Старт</button>
+          <button class="btn btn-line" id="chrono-reset" type="button">Сброс</button>
+        </div>
+      </div>
+      <p class="text">Стрелки показывают ваше время — сейчас <span class="now" id="now">00:00:00</span>. Секундная делает пять шагов в секунду, как у калибра на 18 000 полуколебаний. «Старт» поворачивает безель к минутной стрелке, как перед погружением.</p>
+    </div>
+    <footer class="foot">
+      <span>© 2026 Sauge</span>
+      <span>Концепт: бренд и модель вымышлены</span>
+      <span id="credit">Калибр построен процедурно по габаритам 6497</span>
+    </footer>
+  </section>
+</main>
+
+<div class="hud">
+  <p class="counter"><span class="cnt-cur" id="cnt-cur">01</span><span class="cnt-sep"> — </span><span id="cnt-total">05</span></p>
+  <button class="next" id="btn-next" type="button" aria-label="Следующий раздел">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-5.5-5.5L12 19l5.5-5.5"/></svg>
+  </button>
+  <p class="where" id="where" aria-live="polite">Abysse</p>
+</div>
+
+<div class="overlay" id="menu" role="dialog" aria-modal="true" aria-labelledby="menu-title" hidden>
+  <div class="ov-top">
+    <p class="eyebrow" id="menu-title">Разделы</p>
+    <button class="close" type="button" data-close aria-label="Закрыть меню">Закрыть</button>
+  </div>
+  <div class="ov-body menu-body">
+    <ol class="menu-list">
+      <li><a href="#hero" data-go="0"><span class="n">01</span><span class="t">Abysse</span></a></li>
+      <li><a href="#light" data-go="1"><span class="n">02</span><span class="t">Игра <em>света</em></span></a></li>
+      <li><a href="#layers" data-go="2"><span class="n">03</span><span class="t">Слой <em>за слоем</em></span></a></li>
+      <li><a href="#calibre" data-go="3"><span class="n">04</span><span class="t">Калибр <em>6497</em></span></a></li>
+      <li><a href="#time" data-go="4"><span class="n">05</span><span class="t">Время <em>до секунды</em></span></a></li>
+    </ol>
+    <dl class="menu-specs">
+      <div><dt>Корпус</dt><dd>Сталь 316L, 44 мм, полировка и сатин</dd></div>
+      <div><dt>Безель</dt><dd>Односторонний, керамика, шкала 0–60</dd></div>
+      <div><dt>Стекло</dt><dd>Сапфир спереди и в задней крышке</dd></div>
+      <div><dt>Калибр</dt><dd>6497, ручной завод, 17 камней, 2,5 Гц</dd></div>
+      <div><dt>Браслет</dt><dd>Трёхзвенный, сталь</dd></div>
+    </dl>
+  </div>
+</div>
+
+<div class="overlay" id="search" role="dialog" aria-modal="true" aria-labelledby="search-title" hidden>
+  <div class="ov-top">
+    <label class="eyebrow" for="q" id="search-title">Поиск по странице</label>
+    <button class="close" type="button" data-close aria-label="Закрыть поиск">Закрыть</button>
+  </div>
+  <div class="ov-body search-body">
+    <input class="q" id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Баланс, безель, сапфир…">
+    <ul class="results" id="results"></ul>
+  </div>
+</div>
+
+<p class="toast" id="toast" role="status" aria-live="polite"></p>
+
+<noscript><p class="noscript">Для 3D-сцены нужен JavaScript и WebGL.</p></noscript>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/SplitText.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.27/dist/lenis.min.js"></script>
+<script type="module" src="js/main.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
