@@ -53,8 +53,9 @@ const STATES = [
   (p, c) => {
     const sw = c.motion ? Math.sin((c.t / 16) * TAU) : 0;
     const sw2 = c.motion ? Math.sin((c.t / 11) * TAU + 1.3) : 0;
-    // wide screens: the watch (over its sway up to 38 mm above the look point and 37 below, with
-    // the bracelet) fills the band under the giant name (main.js, measureGuards)
+    // wide screens: the watch fills the band under the giant name (main.js, measureGuards). The
+    // frame allows 38 mm above the look point and 37 below; over its sway the round bracelet
+    // reaches about 35 and 34
     const g = c.guards && c.guards[0];
     let fh = 104, oy = c.tall ? -0.02 : -0.01;
     if (!c.tall && g && g.hB - g.hT > 0.2) {
@@ -82,20 +83,25 @@ const STATES = [
   (p, c) => {
     const e = ease(clamp01((p - 0.05) / 0.85));
     // portrait fit, mm above/below the case centre: the crystal rises first, the case back sinks
-    // last, and until the bracelet has dissolved (watch.js, by e 0.34) its lower half hangs 53 mm
-    // under the case: the frame keeps room for it to the end, so it never reaches the copy
+    // last, and until the bracelet has dissolved (watch.js, by e 0.34) its lower half hangs 59 mm
+    // under the case (53 for the loop, 6 for its slide): the frame keeps room for it to the end,
+    // so it never reaches the copy
     const up = ease(clamp01(e / 0.6)), down = ease(clamp01((e - 0.4) / 0.6)), gone = smoothstep(0.28, 0.42, e);
+    // wide: while the bracelet is on (watch.js fades its links over e 0.04..0.34) the camera looks
+    // at the middle of its round loop, 24.8 mm behind the head, so the whole circle (32 mm either
+    // side of that point) stays in the frame; it glides back onto the head as the layers part
+    const br = 1 - smoothstep(0.04, 0.34, e);
     return c.tall ? {
       rx: -62, ry: -24, rz: 0, lx: 0, ly: 0, lz: 0,
       fh: 112 + 18 * e, fw: 70, fov: 26, el: 4, az: 0, ox: 0, oy: -0.022 * e,
       e3: e, e4: 0, away: 0, glintPos: -30, glintI: 0, envRot: 0.55,
       shadow: 0, glow: 0.7, drift: 0, lxp: e, labels: 0, lroom: 0, fr: 24,
-      fy: 13 + 28 * up, fyb: Math.max(16 + 24 * down, 53 * (1 - gone)),
+      fy: 13 + 28 * up, fyb: Math.max(16 + 24 * down, 59 * (1 - gone)),
     } : {
-      rx: -4, ry: -76, rz: 0, lx: 0, ly: 0, lz: 0,
+      rx: -4, ry: -76, rz: 0, lx: 0, ly: 0, lz: -24.8 * br,
       fh: 80 + 8 * e, fw: 0, fov: 26, el: 6, az: 0, ox: 0.15, oy: 0,
       e3: e, e4: 0, away: 0, glintPos: -30, glintI: 0, envRot: 0.55,
-      shadow: 0.5 * (1 - smoothstep(0, 0.35, e)), glow: 0.7, drift: 0, lxp: e, labels: 0, lroom: 0, fr: 26 + 13 * e, fy: 0,
+      shadow: 0.5 * (1 - smoothstep(0, 0.35, e)), glow: 0.7, drift: 0, lxp: e, labels: 0, lroom: 0, fr: 26 + 13 * e + 6 * br, fy: 0,
     };
   },
   // 4. Calibre: the movement alone, bridges up, coming apart level by level

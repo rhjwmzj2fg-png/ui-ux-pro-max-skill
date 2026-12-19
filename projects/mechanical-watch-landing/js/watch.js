@@ -421,21 +421,22 @@ function sweep(path, s0, s1, outline, { r = 0.4, mid = 4, ends = 4, taper = () =
 // Three-row bracelet closed into a loop around the wrist: polished centre links, satin outer
 // links, solid end links between the lugs and a folding clasp at the bottom of the loop.
 function buildBracelet(ext, head) {
-  // a wrist about 18 cm round: the bracelet runs on past the lugs before it curves away, as on a
-  // catalogue shot; the loop still meets the spring bar at (y 23.4, z -3.05)
-  const A = 34, B = 23;
-  const phi0 = Math.asin(23.4 / A); // the loop leaves the lugs at the spring bar
-  const zc = 3.05 + B * Math.cos(phi0);
-  const ellipse = (side) => (phi) => new THREE.Vector3(0, side * A * Math.sin(phi), -zc + B * Math.cos(phi));
-  const loop = { 1: curvePath(ellipse(1), phi0, Math.PI, 1), [-1]: curvePath(ellipse(-1), phi0, TAU - phi0, -1, 1440) };
+  // closed into a circle, as on a display cushion (a wrist about 19 cm round): from the side the
+  // loop is round, and its inner circle runs on through the edge of the crystal. It leaves the
+  // lugs at the spring bar (y 23.4, z -3.05), where the lug tips slope at about the circle's angle.
+  const R = 31;
+  const phi0 = Math.asin(23.4 / R); // the spring bar's angle on the circle
+  const zc = 3.05 + R * Math.cos(phi0); // the circle's centre, behind the head
+  const circle = (side) => (phi) => new THREE.Vector3(0, side * R * Math.sin(phi), -zc + R * Math.cos(phi));
+  const loop = { 1: curvePath(circle(1), phi0, Math.PI, 1), [-1]: curvePath(circle(-1), phi0, TAU - phi0, -1, 1440) };
   const total = loop[1].length;
   const claspHalf = 11.2, gap = 0.2;
   const taper = (s) => 1 - 0.16 * smoothstep(0, total - claspHalf, s);
 
   // solid end link: from inside the case to the spring bar, meeting the loop with the same tangent
-  const c0 = V2(19.6, -2.75), c1 = V2(A * Math.sin(phi0), -zc + B * Math.cos(phi0));
+  const c0 = V2(19.6, -2.75), c1 = V2(R * Math.sin(phi0), -zc + R * Math.cos(phi0));
   const t0 = V2(Math.cos(-18 * DEG), Math.sin(-18 * DEG));
-  const t1 = V2(A * Math.cos(phi0), -B * Math.sin(phi0)).normalize();
+  const t1 = V2(Math.cos(phi0), -Math.sin(phi0));
   const dd = c0.distanceTo(c1) / 3;
   const b1 = c0.clone().addScaledVector(t0, dd), b2 = c1.clone().addScaledVector(t1, -dd);
   const bez = (side) => (u) => {
