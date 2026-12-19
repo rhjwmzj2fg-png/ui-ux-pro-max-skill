@@ -35,25 +35,36 @@ function buildCase(ext, parent) {
   const ring = extrude(shape(outline, [circlePts(19.0, 256)]), 6.8, { bevel: 0.55, segs: 4, z0: -5.8 });
   mesh(ring, [ext.satin, ext.steel], 'Case_Middle', g);
 
-  // lugs, drawn as a side profile (y, z) and extruded across x
-  const prof = [[15.2, 0.95], [18.6, 0.95], [21.4, 0.32], [23.6, -0.9], [24.9, -2.35], [25.2, -3.6], [24.8, -4.9], [23.5, -5.6], [19.0, -5.75], [15.2, -5.75]];
+  // lugs, drawn as a side profile (y, z) and extruded across x: broad (4.7 mm) satin tops with a
+  // polished chamfer, rooted inside the case middle
+  const prof = [[12.0, 0.95], [18.6, 0.95], [21.4, 0.32], [23.6, -0.9], [24.9, -2.35], [25.2, -3.6], [24.8, -4.9], [23.5, -5.6], [19.0, -5.75], [12.0, -5.75]];
+  const lugW = 4.7;
   const toX = new THREE.Matrix4().set(0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1);
   const lugs = [];
   for (const s of [1, -1]) {
     const pts = chaikin(prof.map(([y, z]) => V2(s * y, z)), 3);
     const hole = circlePts(0.45, 20, s * 23.4, -3.2);
-    for (const x0 of [11.0, -13.4]) {
-      const lg = extrude(shape(pts, [hole]), 2.4, { bevel: 0.28, segs: 3 });
+    for (const x0 of [10.9, -10.9 - lugW]) {
+      const lg = extrude(shape(pts, [hole]), lugW, { bevel: 0.42, segs: 3 });
       lg.applyMatrix4(toX);
       lg.translate(x0, 0, 0);
+      // in plan the outer edge draws in towards the tip: 4.7 mm at the case, about 3.4 at the end
+      const pa = lg.attributes.position;
+      for (let i = 0; i < pa.count; i++) {
+        const x = pa.getX(i), ax = Math.abs(x) - 10.9;
+        if (ax <= 0) continue;
+        pa.setX(i, Math.sign(x) * (10.9 + ax * (1 - 0.28 * smoothstep(15, 25.4, Math.abs(pa.getY(i))))));
+      }
       lugs.push(lg);
     }
   }
-  // merge lugs keeping the two material groups (flanks polished, tops satin)
+  // merge lugs keeping the two material groups (flanks polished, tops satin); the flanks are flat,
+  // so after the taper their normals are simply recomputed per face
   const caps = [], sides = [];
   for (const lg of lugs) {
     const g0 = lg.groups.find((q) => q.materialIndex === 0), g1 = lg.groups.find((q) => q.materialIndex === 1);
-    caps.push(sliceGroup(lg, g0)); sides.push(sliceGroup(lg, g1));
+    const cap = sliceGroup(lg, g0); cap.computeVertexNormals();
+    caps.push(cap); sides.push(sliceGroup(lg, g1));
   }
   mesh(merge(caps), ext.steel, 'Lug_Flanks', g);
   mesh(merge(sides), ext.satin, 'Lug_Tops', g);
@@ -410,8 +421,11 @@ function sweep(path, s0, s1, outline, { r = 0.4, mid = 4, ends = 4, taper = () =
 // Three-row bracelet closed into a loop around the wrist: polished centre links, satin outer
 // links, solid end links between the lugs and a folding clasp at the bottom of the loop.
 function buildBracelet(ext, head) {
-  const A = 27.5, B = 24, zc = 15.67;
+  // a wrist about 18 cm round: the bracelet runs on past the lugs before it curves away, as on a
+  // catalogue shot; the loop still meets the spring bar at (y 23.4, z -3.05)
+  const A = 34, B = 23;
   const phi0 = Math.asin(23.4 / A); // the loop leaves the lugs at the spring bar
+  const zc = 3.05 + B * Math.cos(phi0);
   const ellipse = (side) => (phi) => new THREE.Vector3(0, side * A * Math.sin(phi), -zc + B * Math.cos(phi));
   const loop = { 1: curvePath(ellipse(1), phi0, Math.PI, 1), [-1]: curvePath(ellipse(-1), phi0, TAU - phi0, -1, 1440) };
   const total = loop[1].length;
@@ -507,7 +521,8 @@ export function buildWatch(M) {
   let lastFade = -1;
 
   const partT = { crystal: 0, bezel: 0, dial: 0, calibre: 0, caseback: 0 };
-  function setExplode(e, a) {
+  // e: explode 0..1; a: exterior away 0..1; far: extra bracelet travel, mm
+  function setExplode(e, a, far = 0) {
     for (const [name, [k, start]] of Object.entries(plan)) {
       const t = ease(clamp01((e - start) / 0.6));
       partT[name] = t;
@@ -520,8 +535,9 @@ export function buildWatch(M) {
       parts[name].position.z += v[2] * aa;
     }
     const tb = ease(clamp01(e / 0.45)); // the bracelet clears the frame before the head comes apart
-    parts.braceletTop.position.set(0, (66 + 40 * aa) * tb, -4 * tb);
-    parts.braceletBottom.position.set(0, -(66 + 40 * aa) * tb, -4 * tb);
+    const reach = 66 + 40 * aa + far;
+    parts.braceletTop.position.set(0, reach * tb, -4 * tb);
+    parts.braceletBottom.position.set(0, -reach * tb, -4 * tb);
     // fade the exterior out on the way to the calibre section
     const f = 1 - smoothstep(0.04, 0.62, a);
     if (Math.abs(f - lastFade) > 0.002) {

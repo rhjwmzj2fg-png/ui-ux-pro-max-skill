@@ -53,6 +53,8 @@ html.lenis, html.lenis body { height: auto; }
   stroke: var(--accent); stroke-width: 2; stroke-linecap: round; fill: none;
 }
 #lines line { stroke-dasharray: 1 1.0001; stroke-dashoffset: 1; }
+/* tone-on-tone shadows the lines fold the page into (geometry and gradients: lines.js) */
+#shades { stroke: none; opacity: 0; }
 #glow {
   position: fixed; left: 0; top: 0; width: 200px; height: 200px; margin: -100px 0 0 -100px;
   z-index: 0; pointer-events: none; border-radius: 50%; opacity: 0;
@@ -61,7 +63,7 @@ html.lenis, html.lenis body { height: auto; }
 }
 #gl {
   position: fixed; inset: 0; width: 100%; height: 100%;
-  z-index: 2; pointer-events: none; display: block;
+  z-index: 4; pointer-events: none; display: block; /* above the copy: the watch is the picture */
 }
 
 /* ---------- preloader ---------- */
@@ -114,9 +116,10 @@ html.lenis, html.lenis body { height: auto; }
 
 /* ---------- sections ---------- */
 main { position: relative; }
-.sec { position: relative; height: calc(var(--h, 100) * 1vh); height: calc(var(--h, 100) * 1svh); }
-.pin { position: sticky; top: 0; height: 100vh; height: 100svh; z-index: 3; overflow: clip; }
-.snap-pt { position: absolute; left: 0; width: 1px; height: 1px; top: calc((var(--h, 100) - 100) * 1svh); pointer-events: none; }
+/* --vh: 1% of the real viewport height, set by main.js (svh is wrong in some in-app web views) */
+.sec { position: relative; height: calc(var(--h, 100) * 1vh); height: calc(var(--h, 100) * var(--vh, 1svh)); }
+.pin { position: sticky; top: 0; height: 100vh; height: calc(100 * var(--vh, 1svh)); z-index: 3; overflow: clip; }
+.snap-pt { position: absolute; left: 0; width: 1px; height: 1px; top: calc((var(--h, 100) - 100) * var(--vh, 1svh)); pointer-events: none; }
 
 .copy {
   position: absolute; z-index: 3;
@@ -148,20 +151,19 @@ main { position: relative; }
 .title .rv-mask { padding-bottom: .14em; margin-bottom: -.14em; }
 
 /* hero */
-.sec-hero { height: 100vh; height: 100svh; }
+.sec-hero { height: 100vh; height: calc(100 * var(--vh, 1svh)); }
 .giant {
   position: absolute; inset: 0; z-index: 1; margin: 0;
-  display: grid; place-items: center; pointer-events: none;
-  font: 500 clamp(120px, 23.5vw, 480px)/.8 var(--serif);
+  display: grid; place-items: start end; padding: var(--giant-top, 30vh) calc(var(--pad) - .06em) 0 0; pointer-events: none;
+  font: 500 var(--giant-fs, clamp(120px, 23.5vw, 480px))/.8 var(--serif);
   letter-spacing: -.025em;
 }
 .giant-in {
   display: block; padding: .06em .04em .16em;
   background: linear-gradient(100deg, var(--accent) 8%, #9aa595 46%, var(--bg-2) 92%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
-  transform: translateY(-3%);
 }
-.copy-hero { top: calc(var(--hdr) + 7svh); transform: none; width: min(384px, 42vw); }
+.copy-hero { top: calc(var(--hdr) + 7 * var(--vh, 1svh)); transform: none; width: min(384px, 42vw); }
 .copy-hero .eyebrow { margin-bottom: 16px; }
 .specs {
   position: absolute; right: var(--pad); bottom: calc(var(--hud) + 18px);
@@ -198,7 +200,7 @@ main { position: relative; }
 .layer-list li.on .n { color: var(--accent); }
 
 /* calibre labels */
-.labels { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+.labels { position: fixed; inset: 0; z-index: 5; pointer-events: none; }
 .leaders { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .leaders polyline { fill: none; stroke: var(--ink); stroke-width: 1; opacity: .55; }
 .leaders circle { fill: var(--accent); }
@@ -209,7 +211,7 @@ main { position: relative; }
 .lbl-d { display: block; margin-top: 4px; font-size: 12.5px; line-height: 1.4; color: var(--ink-2); }
 
 /* time */
-.sec-time { height: 100vh; height: 100svh; }
+.sec-time { height: 100vh; height: calc(100 * var(--vh, 1svh)); }
 .copy-time { width: clamp(320px, 31vw, 460px); }
 .chrono {
   margin: 0 0 24px; padding: 20px 22px 22px;
@@ -332,8 +334,8 @@ main { position: relative; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .noscript { position: fixed; left: var(--pad); bottom: 100px; z-index: 30; margin: 0; }
 
-/* ---------- portrait / phone ---------- */
-@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+/* ---------- portrait / phone (a phone held sideways takes the short layout below) ---------- */
+@media (max-width: 760px) and (min-height: 521px), (max-width: 760px) and (max-aspect-ratio: 119/100), (max-aspect-ratio: 4/5) {
   :root { --hdr: 56px; --hud: 64px; }
   .top { padding: 0 6px; background: var(--bg); }
   .menu-word { display: none; }
@@ -343,11 +345,6 @@ main { position: relative; }
     left: var(--pad); right: var(--pad); width: auto;
     top: auto; bottom: calc(var(--hud) + 4px); transform: none;
   }
-  .copy::before {
-    content: ""; position: absolute; z-index: -1; pointer-events: none;
-    left: calc(var(--pad) * -1); right: calc(var(--pad) * -1); top: -48px; bottom: calc(var(--hud) * -1 - 8px);
-    background: linear-gradient(to top, var(--bg) calc(100% - 40px), rgba(233, 237, 230, 0));
-  }
   .eyebrow { margin-bottom: 12px; }
   .title { font-size: clamp(42px, 12vw, 68px); margin-bottom: 14px; }
   .text { font-size: 14px; line-height: 1.55; margin-bottom: 12px; }
@@ -356,9 +353,8 @@ main { position: relative; }
   .facts b { font-size: 16px; }
   .layer-list li { padding: 5px 0; }
   .layer-list .t { font-size: 16px; }
-  .giant { font-size: clamp(96px, 30vw, 260px); align-items: start; padding-top: calc(var(--band-top, 24svh) + 22px); }
+  .giant { font-size: clamp(96px, 30vw, 260px); place-items: start center; padding: var(--giant-top, calc(var(--band-top, 24svh) + 22px)) 0 0; }
   .copy-hero { top: calc(var(--hdr) + 18px); bottom: auto; }
-  .copy-hero::before { display: none; }
   .specs { left: var(--pad); right: var(--pad); bottom: calc(var(--hud) + 8px); grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; text-align: left; }
   .specs dt { font-size: 10px; letter-spacing: .22em; }
   .specs dd { font-size: 17px; }
@@ -393,7 +389,7 @@ main { position: relative; }
   .logo span { display: none; }
 }
 /* phones in landscape and other very short screens */
-@media (max-height: 520px) and (min-width: 761px) {
+@media (max-height: 520px) and (min-aspect-ratio: 6/5) {
   :root { --hdr: 52px; --hud: 56px; }
   .eyebrow { margin-bottom: 10px; }
   .title { font-size: clamp(30px, 9vh, 44px); margin-bottom: 10px; }
@@ -402,7 +398,7 @@ main { position: relative; }
   .copy-hero { top: calc(var(--hdr) + 14px); }
   .copy-hero .eyebrow { margin-bottom: 10px; }
   .lead { font-size: 13px; line-height: 1.5; }
-  .giant { font-size: clamp(90px, 34vh, 200px); padding-left: 30vw; }
+  .giant { font-size: var(--giant-fs, clamp(90px, 34vh, 200px)); }
   .specs { gap: 8px; bottom: calc(var(--hud) + 6px); }
   .specs dd { font-size: 18px; }
   .chrono { padding: 10px 14px 12px; margin-bottom: 10px; }
@@ -414,6 +410,13 @@ main { position: relative; }
   .lbl-n { display: inline; margin: 0 6px 0 0; font-size: 10px; letter-spacing: .22em; vertical-align: 2px; }
   .lbl-t { display: inline; font-size: 16px; line-height: 1.12; }
   .lbl-d { display: none; }
+}
+
+/* the same, held sideways on a small phone: a narrower copy column and calibre labels */
+@media (max-height: 520px) and (min-aspect-ratio: 6/5) and (max-width: 760px) {
+  .copy { width: clamp(236px, 38vw, 280px); }
+  .lbl { width: 150px; }
+  .lbl-t { font-size: 14px; }
 }
 
 /* ---------- reduced motion ---------- */

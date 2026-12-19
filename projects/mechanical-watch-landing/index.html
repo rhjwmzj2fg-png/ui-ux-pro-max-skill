@@ -35,6 +35,24 @@
 </div>
 
 <svg id="lines" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="sg-l" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#AEB8A9" stop-opacity=".62"/>
+      <stop offset=".16" stop-color="#BCC4B6" stop-opacity=".5"/>
+      <stop offset=".58" stop-color="#C9CCC3" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#C9CCC3" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="sg-r" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#AEB8A9" stop-opacity=".55"/>
+      <stop offset=".2" stop-color="#BCC4B6" stop-opacity=".4"/>
+      <stop offset=".64" stop-color="#C9CCC3" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#C9CCC3" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <g id="shades">
+    <path id="sh-l" fill="url(#sg-l)"/>
+    <path id="sh-r" fill="url(#sg-r)"/>
+  </g>
   <line id="ln-a" pathLength="1"/>
   <line id="ln-b" pathLength="1"/>
   <line id="ln-c" pathLength="1"/>

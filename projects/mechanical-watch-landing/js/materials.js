@@ -161,17 +161,20 @@ function bezelArt(aniso) {
       wrapped(x0, (ctx, x) => ctx.fillRect(x - w / 2, H * 0.3, w, H * 0.38));
     }
   }
-  const fontPx = Math.round(2.05 * pxmm / 0.72);
+  const fontPx = Math.round(2.45 * pxmm / 0.72);
   for (const m of [10, 20, 30, 40, 50]) {
     const x0 = X(m);
     wrapped(x0, (ctx, x) => {
       ctx.save();
       ctx.translate(x, H * 0.52);
-      ctx.scale(0.84, 1);
+      ctx.scale(0.9, 1);
       ctx.font = `600 ${fontPx}px Inter, Arial, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(String(m), 0, 2);
+      // a thin outline in the same paint: the engraved numerals read heavier, as on a dive bezel
+      ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.1 * pxmm; ctx.lineJoin = 'round';
+      ctx.strokeText(String(m), 0, 2);
       ctx.restore();
     });
   }
@@ -295,21 +298,27 @@ export function createMaterials(renderer, { dialRadius }) {
 
   // exterior (fades out in the calibre section, so every instance here is unique to the case)
   const ext = {
-    steel: P({ name: 'steel-polished', color: 0xd4d7d9, metalness: 1, roughness: 0.075 }),
+    // 904L-like steel in a high-key studio: polished bevels crisp, satin surfaces light and soft
+    steel: P({ name: 'steel-polished', color: 0xd0d3d5, metalness: 1, roughness: 0.1 }),
     satin: P({
-      name: 'steel-satin', color: 0xcdd0d2, metalness: 1, roughness: 0.3,
-      anisotropy: 0.85, anisotropyRotation: Math.PI / 2,
+      name: 'steel-satin', color: 0xc8cbcd, metalness: 1, roughness: 0.34,
+      anisotropy: 0.8, anisotropyRotation: Math.PI / 2,
       normalMap: brushedMM, normalScale: new THREE.Vector2(0.3, 0.3),
     }),
-    // bracelet parts carry a vertex colour: a baked occlusion term for the inside of the loop
+    // bracelet parts carry a vertex colour: a baked occlusion term for the inside of the loop.
+    // Outer links satin; the raised centre links a finer satin, so they read a shade brighter
     linkSatin: P({
-      name: 'link-satin', color: 0xcdd0d2, metalness: 1, roughness: 0.3, vertexColors: true,
-      anisotropy: 0.6, anisotropyRotation: Math.PI / 2,
+      name: 'link-satin', color: 0xc6c9cb, metalness: 1, roughness: 0.36, vertexColors: true,
+      anisotropy: 0.7, anisotropyRotation: Math.PI / 2,
       normalMap: brushedLink, normalScale: new THREE.Vector2(0.25, 0.25),
     }),
-    linkPolish: P({ name: 'link-polished', color: 0xd6d9db, metalness: 1, roughness: 0.07, vertexColors: true }),
+    linkPolish: P({
+      name: 'link-centre', color: 0xd0d3d5, metalness: 1, roughness: 0.22, vertexColors: true,
+      anisotropy: 0.5, anisotropyRotation: Math.PI / 2,
+      normalMap: brushedLink, normalScale: new THREE.Vector2(0.15, 0.15),
+    }),
     caseback: P({
-      name: 'caseback-satin', color: 0xcdd0d2, metalness: 1, roughness: 0.28,
+      name: 'caseback-satin', color: 0xc8cbcd, metalness: 1, roughness: 0.3,
       anisotropy: 0.9, anisotropyMap: tex.circular,
     }),
     ceramic: P({

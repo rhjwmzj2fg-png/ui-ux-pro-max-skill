@@ -24,9 +24,35 @@ const { gsap, ScrollTrigger, SplitText, Lenis } = window;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const mobile = !finePointer || Math.min(screen.width, screen.height) < 560;
-const isTall = () => innerWidth <= 760 || innerWidth / innerHeight < 0.8;
-const isShort = () => !isTall() && innerHeight <= 520; // phones in landscape
+// the layouts of style.css: portrait/phone, and short (phones in landscape); never both
+const tallMQ = matchMedia('(max-width: 760px) and (min-height: 521px), (max-width: 760px) and (max-aspect-ratio: 119/100), (max-aspect-ratio: 4/5)');
+const shortMQ = matchMedia('(max-height: 520px) and (min-aspect-ratio: 6/5)');
+const isTall = () => tallMQ.matches;
+const isShort = () => shortMQ.matches;
 const cssPx = (name, fallback) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || fallback;
+
+// --vh: 1% of the real viewport height. svh is not reliable inside some in-app web views, and a
+// touch browser's toolbar sliding in and out while scrolling must not resize the sections.
+let vhW = 0, vhH = 0;
+function setVh() {
+  const w = innerWidth, h = innerHeight;
+  if (!finePointer && w === vhW && Math.abs(h - vhH) < Math.max(120, vhH * 0.2)) return;
+  vhW = w; vhH = h;
+  document.documentElement.style.setProperty('--vh', `${(h / 100).toFixed(3)}px`);
+}
+setVh();
+
+// where the glyphs of a one-line text sit inside its element: top, baseline and bottom, px
+const measureCtx = document.createElement('canvas').getContext('2d');
+function glyphBox(el) {
+  const cs = getComputedStyle(el), fs = parseFloat(cs.fontSize) || 100;
+  const lh = parseFloat(cs.lineHeight) || fs * 0.8, pad = parseFloat(cs.paddingTop) || 0;
+  measureCtx.font = `${cs.fontStyle} ${cs.fontWeight} ${fs}px ${cs.fontFamily}`;
+  const m = measureCtx.measureText(el.textContent.trim());
+  if (!m.fontBoundingBoxAscent) return { top: pad + 0.015 * fs, base: pad + 0.715 * fs };
+  const base = pad + (lh - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent;
+  return { top: base - m.actualBoundingBoxAscent, base };
+}
 
 async function boot() {
   const pre = preloader();
@@ -60,6 +86,7 @@ async function boot() {
   if (stage) {
     pre.set(0.16, 'Материалы'); await nextFrame();
     const M = createMaterials(stage.renderer, { dialRadius: DIM.dialR });
+    stage.useDarkEnv([M.ext.dial, M.ext.flange, M.ext.ceramic, M.ext.glass]);
     stage.initShadow(M.shadowBlob);
     pre.set(0.24, 'Корпус и браслет'); await nextFrame();
     watch = buildWatch(M);
@@ -79,11 +106,14 @@ async function boot() {
   // ---------------------------------------------------------------- layout
   const view = { W: 1, H: 1, hdr: 64, hud: 76, pad: 16 };
   const secs = [...document.querySelectorAll('main > .sec')];
-  const guards = secs.map(() => ({ gX0: 0, gX1: 0, gY: 0, bT: 0, bB: 1 }));
+  const guards = secs.map(() => ({ gX0: 0, gX1: 0, gY: 0, bT: 0, bB: 1, cT: 1, hT: 0, hB: 1 }));
+  const giantIn = document.querySelector('.giant-in');
   // where each section's copy block sits while that section is on screen (viewport fractions).
   // Portrait screens also get a band (bT..bB) for the 3D: between the header, or a copy block at
-  // the top, and the copy block, or the spec row, at the bottom.
+  // the top, and the text under the title, or the spec row, at the bottom. The picture may run
+  // over an eyebrow and a title, never over the text.
   function measureGuards() {
+    const root = document.documentElement;
     secs.forEach((sec, i) => {
       const copy = sec.querySelector('.copy');
       if (!copy) return;
@@ -92,18 +122,53 @@ async function boot() {
       g.gX0 = (r.left - box.left) / view.W;
       g.gX1 = (r.right - box.left) / view.W;
       g.gY = (bottom + 26) / view.H;
-      if (top < view.H * 0.4) {
+      if (top - view.hdr < view.H - view.hud - bottom) { // the copy sits nearer the top than the bottom
         const low = sec.querySelector('.specs');
         g.bT = (bottom + 14) / view.H;
-        if (i === 0) document.documentElement.style.setProperty('--band-top', `${Math.round(bottom + 14)}px`);
         g.bB = ((low ? low.getBoundingClientRect().top - box.top : view.H - view.hud) - 14) / view.H;
+        if (i === 0) {
+          root.style.setProperty('--band-top', `${Math.round(bottom + 14)}px`);
+          // the giant name and the band the watch stands in. Portrait: the name under the copy,
+          // the band from the upper two thirds of its letters down. Wide: the name beside the copy,
+          // flush right with its letters level with the eyebrow, as large as the room there
+          // allows; the watch stands under the lowest fifth of its letters, so the name stays
+          // readable.
+          g.hT = 0; g.hB = 0;
+          root.style.removeProperty('--giant-fs');
+          if (giantIn) {
+            let glyphTop, part;
+            if (isTall()) { glyphTop = bottom + 10; part = 0.68; }
+            else {
+              const rr = document.createRange();
+              rr.selectNodeContents(copy);
+              const textR = rr.getBoundingClientRect().right - box.left;
+              const fs = parseFloat(getComputedStyle(giantIn).fontSize) || 100, w = giantIn.getBoundingClientRect().width;
+              glyphTop = top + 2; part = 0.8;
+              let k = (view.W - view.pad - textR - 36) / Math.max(1, w - 0.06 * fs);
+              if (low) { // and above the specs under them (this binds on phones held sideways)
+                const gb0 = glyphBox(giantIn);
+                k = Math.min(k, (low.getBoundingClientRect().top - box.top - 12 - glyphTop) / Math.max(1, gb0.base - gb0.top));
+              }
+              if (k < 1) root.style.setProperty('--giant-fs', `${(fs * Math.max(0.3, k)).toFixed(1)}px`);
+            }
+            const gb = glyphBox(giantIn);
+            root.style.setProperty('--giant-top', `${Math.round(glyphTop - gb.top)}px`);
+            g.hT = (glyphTop + part * (gb.base - gb.top)) / view.H;
+            g.hB = (view.H - view.hud - 6) / view.H;
+            if (isTall()) g.bT = Math.max(g.bT, g.hT);
+          }
+        }
       } else {
+        const title = copy.querySelector('.title'), next = title && title.nextElementSibling;
+        const stop = next ? next.getBoundingClientRect().top - box.top : top;
         g.bT = (view.hdr + 10) / view.H;
-        g.bB = (top - 10) / view.H;
+        g.bB = (stop - 8) / view.H;
+        g.cT = (top - 12) / view.H; // HTML labels keep above the copy block
       }
     });
   }
   function resize() {
+    setVh();
     const r = canvas.getBoundingClientRect();
     view.W = Math.max(1, Math.round(r.width || innerWidth));
     view.H = Math.max(1, Math.round(r.height || innerHeight));
@@ -205,7 +270,7 @@ async function boot() {
     const { W, H } = view;
     const cam = stage.camera, root = watch.root;
     root.rotation.set((s.rx + ptr.y * 3) * DEG, (s.ry + ptr.x * 4.5) * DEG, s.rz * DEG);
-    watch.setExplode(s.e3, s.away);
+    watch.setExplode(s.e3, s.away, ctx.tall ? 150 : 0); // portrait frames are tall: the bracelet halves go further to leave them
     cal.setExplode(s.e4);
     watch.setGlint(s.glintPos, s.glintI);
     const hands = watch.setTime(T);
@@ -213,7 +278,7 @@ async function boot() {
     clock(hands.date);
     cal.update(T);
     root.updateMatrixWorld(true);
-    stage.scene.environmentRotation.y = s.envRot;
+    stage.setEnvRotation(s.envRot);
 
     // camera orbits a look point fixed to the watch; frame height sets the distance
     look.set(s.lx, s.ly, s.lz).applyMatrix4(root.matrixWorld);
@@ -228,14 +293,15 @@ async function boot() {
       if (cx - r < x0) ox = (x0 + r) / W - 0.5;
       else if (cx + r > x1) ox = (x1 - r) / W - 0.5;
     } else if (ctx.tall && s.fy > 0.5) {
-      // portrait: centre the object (half-height fy, half-width fr, mm) in the free band, shrinking
-      // it to fit; the calibre labels take a column on the left; oy is a fine offset from the centre
+      // portrait: fit the object (fy mm above its look point, fyb below, half-width fr) into the
+      // free band, shrinking it to fit; the calibre labels take a column on the left; oy is a fine
+      // offset. Whatever sticks out past fy/fyb (a bracelet) runs on under the header.
       const y0 = s.bT * H, y1 = Math.max(y0 + 60, s.bB * H);
       const x0 = view.pad + (labels.colW + 22) * clamp01(s.labels * 2 - 1), x1 = W - view.pad * 0.5;
-      const lim = Math.min((y1 - y0) / (2 * s.fy), s.fr > 0.5 ? (x1 - x0) / (2 * s.fr) : Infinity);
+      const lim = Math.min((y1 - y0) / (s.fy + s.fyb), s.fr > 0.5 ? (x1 - x0) / (2 * s.fr) : Infinity);
       let pxmm = H / fh;
       if (pxmm > lim) { pxmm = Math.max(1e-3, lim); fh = H / pxmm; }
-      oy += 0.5 - (y0 + y1) / (2 * H);
+      oy += 0.5 - ((y0 + y1) / 2 + ((s.fy - s.fyb) * pxmm) / 2) / H;
       if (s.fr > 0.5) {
         const r = s.fr * pxmm, cx = (0.5 + ox) * W;
         if (cx - r < x0) ox = (x0 + r) / W - 0.5;
@@ -271,7 +337,7 @@ async function boot() {
         pts[i].y = (-tmp.y * 0.5 + 0.5) * H;
         pts[i].ok = tmp.z < 1;
       }
-      labelLow = labels.update(pts, cal.sep, s.labels, { tall: ctx.tall, compact: ctx.tall || ctx.short, top: view.hdr + (ctx.short ? 12 : 20), bottom: ctx.tall ? s.bB * H : H - view.hud - 16, pad: view.pad });
+      labelLow = labels.update(pts, cal.sep, s.labels, { tall: ctx.tall, compact: ctx.tall || ctx.short, top: view.hdr + (ctx.short ? 12 : 20), bottom: ctx.tall ? Math.min(s.bB, s.cT) * H : H - view.hud - 16, pad: view.pad });
     } else { labels.hide(); labelLow = -1; }
 
     // layer list follows the parts

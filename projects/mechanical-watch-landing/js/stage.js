@@ -3,14 +3,24 @@ import * as THREE from 'three';
 import { HorizontalBlurShader } from 'three/addons/shaders/HorizontalBlurShader.js';
 import { VerticalBlurShader } from 'three/addons/shaders/VerticalBlurShader.js';
 
-// Studio built from a gradient dome and emissive softboxes, prefiltered with PMREM.
-function buildEnvironment(renderer, mobile) {
+// Studios built from a gradient dome and emissive softboxes, prefiltered with PMREM.
+//   bright: a high-key product studio (a light sweep all round, large diffusers above and at the
+//           sides, a darker floor and a small dark card around the camera): satin steel reads
+//           light, as on a catalogue shot, and the polished bevels get crisp edges;
+//   dark:   the same softboxes in a dark room, for the lacquer dial, the ceramic insert and the
+//           sapphire, which stay deep black with long, clean highlights.
+function buildEnvironment(renderer, mobile, kind) {
+  const bright = kind === 'bright';
   const env = new THREE.Scene();
   const dome = new THREE.Mesh(
     new THREE.SphereGeometry(90, 48, 24),
     new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false,
-      uniforms: {
+      uniforms: bright ? {
+        top: { value: new THREE.Color(0.78, 0.8, 0.77) },
+        mid: { value: new THREE.Color(0.4, 0.415, 0.395) },
+        bottom: { value: new THREE.Color(0.13, 0.135, 0.13) },
+      } : {
         top: { value: new THREE.Color(0.36, 0.364, 0.36) },
         mid: { value: new THREE.Color(0.14, 0.142, 0.14) },
         bottom: { value: new THREE.Color(0.03, 0.03, 0.03) },
@@ -26,15 +36,28 @@ function buildEnvironment(renderer, mobile) {
     const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), side: THREE.DoubleSide }));
     m.position.set(...pos);
     m.lookAt(0, 0, 0);
+    if (round && h !== w) m.scale.y = h / w;
     env.add(m);
     return m;
   };
-  box(46, 30, 0xffffff, 4.2, [-44, 52, 46]); // key, above front left
-  box(10, 64, 0xffffff, 3.6, [70, 8, 28]); // strip, right
-  box(96, 7, 0xffffff, 2.6, [0, 74, -8]); // long top strip: line highlight on bezel and crystal
-  box(40, 26, 0xd8cbb8, 1.3, [-66, -14, 30]); // warm fill, low left
-  box(30, 30, 0xffffff, 2.2, [10, 30, -78], true); // back rim
-  box(60, 12, 0xe9ede6, 0.9, [0, -46, 60]); // low front bounce, page colour
+  if (bright) {
+    box(110, 56, 0xffffff, 2.3, [0, 84, 6]); // overhead diffuser
+    box(52, 40, 0xffffff, 2.9, [-60, 36, 44]); // key, above front left
+    box(16, 74, 0xffffff, 2.7, [72, 6, 26]); // tall strip, right
+    box(64, 30, 0xffffff, 1.6, [-8, 26, -82]); // back
+    box(44, 30, 0xd8cbb8, 1.1, [-68, -12, 30]); // warm fill, low left
+    box(50, 34, 0x000000, 0, [0, 13, 88], true); // dark card around the camera
+    box(26, 60, 0x000000, 0, [-82, -14, -24]); // flags low at the sides: the edges of the case
+    box(26, 60, 0x000000, 0, [84, -16, -18]);
+    box(130, 22, 0x000000, 0, [0, -6, -88]); // dark band behind, low: depth on the flanks
+  } else {
+    box(46, 30, 0xffffff, 4.2, [-44, 52, 46]); // key, above front left
+    box(10, 64, 0xffffff, 3.6, [70, 8, 28]); // strip, right
+    box(96, 7, 0xffffff, 2.6, [0, 74, -8]); // long top strip: line highlight on bezel and crystal
+    box(40, 26, 0xd8cbb8, 1.3, [-66, -14, 30]); // warm fill, low left
+    box(30, 30, 0xffffff, 2.2, [10, 30, -78], true); // back rim
+    box(60, 12, 0xe9ede6, 0.9, [0, -46, 60]); // low front bounce, page colour
+  }
   const pmrem = new THREE.PMREMGenerator(renderer);
   const rt = pmrem.fromScene(env, 0.012, 0.1, 200, { size: mobile ? 128 : 256 });
   pmrem.dispose();
@@ -43,12 +66,14 @@ function buildEnvironment(renderer, mobile) {
 }
 
 // Contact shadow (depth from below, blurred twice), after the three.js example.
-function contactShadow(renderer, scene, { size = 190, far = 64, res = 512, darkness = 1.35, blur = 3.2 } = {}) {
+const _clear = new THREE.Color();
+function contactShadow(renderer, scene, { size = 190, far = 64, res = 512, darkness = 1.35, blur = 3.2, tint = 0x2b332b } = {}) {
   const group = new THREE.Group(); group.name = 'ContactShadow';
   const rt = new THREE.WebGLRenderTarget(res, res); rt.texture.generateMipmaps = false;
   const rtBlur = new THREE.WebGLRenderTarget(res, res); rtBlur.texture.generateMipmaps = false;
   const geo = new THREE.PlaneGeometry(size, size).rotateX(Math.PI / 2);
-  const mat = new THREE.MeshBasicMaterial({ map: rt.texture, transparent: true, depthWrite: false, opacity: 0 });
+  // the depth pass writes white with the shadow in alpha; the plane colours it in the page's hue
+  const mat = new THREE.MeshBasicMaterial({ map: rt.texture, color: tint, transparent: true, depthWrite: false, opacity: 0 });
   const plane = new THREE.Mesh(geo, mat);
   plane.scale.y = -1;
   plane.renderOrder = -1;
@@ -65,7 +90,7 @@ function contactShadow(renderer, scene, { size = 190, far = 64, res = 512, darkn
     sh.uniforms.darkness = depth.userData.darkness;
     sh.fragmentShader = 'uniform float darkness;\n' + sh.fragmentShader.replace(
       'gl_FragColor = vec4( vec3( 1.0 - fragCoordZ ), opacity );',
-      'gl_FragColor = vec4( vec3( 0.0 ), ( 1.0 - fragCoordZ ) * darkness );',
+      'gl_FragColor = vec4( vec3( 1.0 ), ( 1.0 - fragCoordZ ) * darkness );',
     );
   };
   depth.depthTest = false; depth.depthWrite = false;
@@ -86,7 +111,8 @@ function contactShadow(renderer, scene, { size = 190, far = 64, res = 512, darkn
     scene.overrideMaterial = depth;
     scene.environment = null;
     const alpha = renderer.getClearAlpha();
-    renderer.setClearAlpha(0);
+    renderer.getClearColor(_clear);
+    renderer.setClearColor(0xffffff, 0); // white under the alpha, so the blur keeps the tint even
     renderer.setRenderTarget(rt);
     renderer.clear();
     renderer.render(scene, cam);
@@ -95,7 +121,7 @@ function contactShadow(renderer, scene, { size = 190, far = 64, res = 512, darkn
     blurPass(blur);
     blurPass(blur * 0.4);
     renderer.setRenderTarget(null);
-    renderer.setClearAlpha(alpha);
+    renderer.setClearColor(_clear, alpha);
     plane.visible = true;
   }
   return { group, render, material: mat, target: rt };
@@ -120,8 +146,18 @@ export function createStage(canvas, { mobile }) {
   renderer.toneMappingExposure = 1.05;
 
   const scene = new THREE.Scene();
-  scene.environment = buildEnvironment(renderer, mobile);
+  scene.environment = buildEnvironment(renderer, mobile, 'bright');
   scene.environmentIntensity = 1;
+  const darkEnv = buildEnvironment(renderer, mobile, 'dark');
+  const darkMats = [];
+  // materials that keep the dark studio (an own envMap does not follow scene.environmentRotation)
+  function useDarkEnv(mats) {
+    for (const m of mats) { m.envMap = darkEnv; m.envMapRotation.copy(scene.environmentRotation); darkMats.push(m); }
+  }
+  function setEnvRotation(y) {
+    scene.environmentRotation.y = y;
+    for (const m of darkMats) m.envMapRotation.y = y;
+  }
 
   const key = new THREE.DirectionalLight(0xffffff, 1.5);
   key.position.set(-50, 80, 70);
@@ -164,5 +200,5 @@ export function createStage(canvas, { mobile }) {
     renderer.render(scene, camera);
   }
 
-  return { renderer, scene, camera, initShadow, setSize, render, adapt, get shadow() { return shadow; }, get size() { return { W, H, dpr }; } };
+  return { renderer, scene, camera, initShadow, useDarkEnv, setEnvRotation, setSize, render, adapt, get shadow() { return shadow; }, get size() { return { W, H, dpr }; } };
 }
