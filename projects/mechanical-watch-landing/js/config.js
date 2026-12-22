@@ -85,8 +85,8 @@ const STATES = [
       oy = 0.5 - (g.hT + g.hB) / 2 - 0.5 / fh;
     }
     return {
-      rx: -13 + 2.2 * sw2, ry: -27 + 11 * sw, ly: -1.5, lz: -11, fh, fw: c.tall ? 61.5 : 76, el: 12, oy, ox: c.tall ? -0.012 - 0.026 * (1 - sw) : 0,
-      shadow: c.tall ? 0 : 1, glow: 1, drift: sw, fr: c.tall ? 27 : c.short ? 30 : 0, fy: c.tall ? 30 : 38, fyb: c.tall ? 27 : 37, pivot: -24, gr: 33,
+      rx: -13 + 2.2 * sw2, ry: -27 + 11 * sw, ly: -1.5, lz: -11, fh, fw: c.tall ? 61.5 : 76, el: 12, oy, ox: c.tall ? -0.008 - 0.038 * (1 - sw) : 0,
+      shadow: c.tall ? 0 : 1, glow: 1, drift: sw, fr: c.tall ? 25.6 : c.short ? 30 : 0, fy: c.tall ? 31.5 : 38, fyb: c.tall ? 34 : 37, pivot: -24, gr: 33,
     };
   },
   // 2. Light: macro on the dial; the lamps wander round it with the scroll and a narrow strip passes across the glass
@@ -147,9 +147,9 @@ const STATES = [
   },
   // 6. Time: back in daylight, showing the visitor's time
   (p, c) => ({
-    rx: -9, ry: -17, ly: -1.5, lz: -11, fh: c.tall ? 150 : 106, fw: 76, el: 5, ox: c.tall ? 0 : 0.2,
+    rx: -9, ry: -17, ly: -1.5, lz: -11, fh: c.tall ? 124 : 106, fw: c.tall ? 63 : 76, el: 5, ox: c.tall ? 0 : 0.2,
     aimX: AIM_TIME[0], aimY: AIM_TIME[1], sea: 3,
-    shadow: c.tall ? 0 : 1, glow: 1, pivot: -24, gr: 33, fr: c.tall ? 23 : 25, fy: 31,
+    shadow: c.tall ? 0 : 1, glow: 1, pivot: -24, gr: 33, fr: c.tall ? 23 : 25, fy: c.tall ? 32.8 : 31, fyb: 31,
   }),
 ];
 

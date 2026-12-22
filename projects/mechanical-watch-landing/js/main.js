@@ -230,7 +230,8 @@ async function boot() {
     labels.measure(view.W, view.H);
     measureGuards();
     gauge.resize();
-    if (drawing) drawing.layout(view, guards[TIME], tall, document.querySelector('.foot').getBoundingClientRect().top || view.H);
+    // the drawing ends over the footer; on a phone held sideways (no footer) over the round button
+    if (drawing) drawing.layout(view, guards[TIME], tall, isShort() ? view.H - view.hud + 6 : document.querySelector('.foot').getBoundingClientRect().top || view.H);
   }
   resize();
   addEventListener('resize', resize);
@@ -369,8 +370,8 @@ async function boot() {
     if (topEl.classList.contains('on-dark') !== a) { topEl.classList.toggle('on-dark', a); if (themeMeta) themeMeta.content = a ? '#0C1D1A' : '#E9EDE6'; }
     if (hudEl.classList.contains('on-dark') !== b) hudEl.classList.toggle('on-dark', b);
     topEl.classList.toggle('clear', o.open && s.sea > 0.35);
-    // the scale waits until the watch, which comes together in front of it, has moved to its place
-    gauge.update(s.depth, ctx.motion ? (!o.open ? 0 : L.i === DIVE - 1 ? smoothstep(0.82, 0.98, L.u) : 1) : (L.u < 0.5 ? L.i : L.i + 1) === DIVE ? 1 : 0);
+    // the scale waits until the watch, which comes together in front of it, has moved to its place, and goes before the watch grows
+    gauge.update(s.depth, ctx.motion ? (!o.open ? 0 : L.i === DIVE - 1 ? smoothstep(0.82, 0.98, L.u) : 1 - smoothstep(0.03, 0.2, L.u)) : (L.u < 0.5 ? L.i : L.i + 1) === DIVE ? 1 : 0);
     return o;
   }
 
@@ -547,7 +548,7 @@ async function boot() {
     }
     cur = stateAt(L);
     if (debug && debug.override) cur = Object.assign({}, cur, debug.override);
-    copy.update(L, now, ctx.tall);
+    copy.update(L, now, ctx.tall || ctx.short);
     if (drawing) {
       const there = L.i === TIME && L.u <= 0;
       drawGate = there ? 1 : L.i === TIME - 1 ? smoothstep(0.62, 0.97, L.u) : 0;

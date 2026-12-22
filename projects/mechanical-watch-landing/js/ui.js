@@ -121,7 +121,7 @@ export function createCopy(SplitText, reduced) {
   }
 
   let introAt = 0;
-  // L: where the page is (scroll.js locate); now: ms; tall: portrait, where the copy ends just over the HUD
+  // L: where the page is (scroll.js locate); now: ms; tall: phones, where the copy ends just over the HUD
   function update(L, now, tall) {
     const ti = introAt ? (now - introAt) / 1000 : -1;
     for (let gi = 0; gi < groups.length; gi++) {
