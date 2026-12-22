@@ -83,8 +83,8 @@ const VERT = /* glsl */`
 attribute vec4 _vis0, _vis1;
 #endif
 uniform float uApart; uniform vec4 uBare;
-varying vec3 vW, vN, vP, vSee;
-varying float vOpen;
+varying vec3 vW, vP;
+centroid varying vec3 vN, vSee; centroid varying float vOpen; // baked shade changes fast across a thin wall: never read it outside the wall
 #if FIN == 1
 varying vec3 vT;
 #endif
@@ -148,8 +148,8 @@ uniform float uFade, uExposure, uTime, uWater, uGlow, uGlowSelf, uNear;
 uniform vec4 uSurf;       // the water line on screen: height from the bottom, swell, pixels per css px, strength
 uniform vec3 uDraw;       // the edge of the tracing sheet on screen: axis and offset (drawing.js)
 uniform vec4 uWash;       // what the surface looks like on the drawing, and how much of its own colour shows in it
-varying vec3 vW, vN, vP, vSee;
-varying float vOpen;
+varying vec3 vW, vP;
+centroid varying vec3 vN, vSee; centroid varying float vOpen;
 #if FIN == 1
 varying vec3 vT;
 #endif
@@ -204,19 +204,19 @@ void main() {
   #endif
   float far = 0., seam = 0.;
   #ifdef INLAY
-    // the groove between a frame and its lume is a few pixels wide at best: its walls would break into dots, so they give way
-    // to a drawn line, never thinner than a pixel
+    // the groove between a frame and its lume is a few pixels wide at best: its walls would break into dots, so they take the
+    // shade of what lies next to them, and the groove is a drawn line, never thinner than a pixel
     float mmpx = length(fwidth(vP)) * .7;
     if (uSeam > .5) {
       mmpx = length(fwidth(vP.xy)) * .7;   // across the dial: the walls of the groove count as near as its floor
-      float e = lumeEdge(vP.xy), w = max(fwidth(e), 1e-4), a = abs(e);
+      float e = lumeEdge(vP.xy), w = max(fwidth(e), .9 * mmpx), a = abs(e), fine = smoothstep(.03, .06, mmpx), at = -.014; vec3 up = normalize(toWorld(vec3(0., 0., 1.)));
       #ifdef BODY
-      float near = smoothstep(.13, .09, a) * smoothstep(.007, .018, mmpx);
+      far = smoothstep(.13, .09, a) * smoothstep(.007, .018, mmpx); n = normalize(mix(n, up, far));          // the rounded rim of the lume: as its top
       #else
-      float near = max(smoothstep(.05, .02, a) * smoothstep(.007, .018, mmpx), smoothstep(.11, .09, a) * smoothstep(.04, .09, mmpx));   // the bevel of the frame stays until it is about a pixel wide
+      far = smoothstep(.55, .25, abs(dot(n, up))) * step(a, .03) * smoothstep(.007, .018, mmpx); n = normalize(n + up * far);   // the wall of the frame: as the bevel over it
+      at = mix(at, .010, fine);   // from afar the frame has its share of the line: seen from the side it hides the rim of the lume
       #endif
-      n = normalize(mix(n, normalize(toWorld(vec3(0., 0., 1.))), near)); far = near;
-      seam = clamp(.5 + (max(.028, .5 * w) - abs(e + .014)) / w, 0., 1.) * smoothstep(.007, .018, mmpx) * smoothstep(.13, .05, mmpx);
+      seam = clamp(.5 + (max(.028, .5 * w) - abs(e - at)) / w, 0., 1.) * smoothstep(.007, .018, mmpx) * smoothstep(.13, .05, mmpx) * mix(.62, .80, fine);
     } else {
       far = smoothstep(.016, .05, mmpx);
       n = normalize(mix(n, normalize(toWorld(vec3(0., 0., 1.))), far * smoothstep(.62, .30, vOpen)));
@@ -341,7 +341,7 @@ void main() {
   #ifdef GLOW
     col += vec3(.17, .92, .60) * uGlow * uGlowSelf * (.95 + .35 * nv);
   #endif
-  col *= 1. - .62 * seam;
+  col *= 1. - seam;
   col = film(col * uExposure);
   if (uSurf.w > .001) {
     // what is under the water line goes green and dim; the line itself is a bright thread

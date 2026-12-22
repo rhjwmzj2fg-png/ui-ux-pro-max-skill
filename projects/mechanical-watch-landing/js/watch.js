@@ -57,15 +57,26 @@ const DEPTH_FRAG = 'void main() { gl_FragColor = vec4(0.); }';
 const HALO_FRAG = /* glsl */`
 uniform float uGlow, uFade; uniform vec4 uHands; varying vec2 vQ;
 ${DIAL_GLSL}
+float spill(float d, float far) { return exp(-max(d, 0.) / far); }
+float both(float a, float b) { return a + b - a * b; }
 void main() {
-  float r = length(vQ);
-  // the two nearest markers, so that no seam shows half way between them
-  float hr = hourOf(vQ), h0 = floor(hr + .5), m0 = max(markerAt(vQ, h0), 0.), m1 = max(markerAt(vQ, h0 + (hr > h0 ? 1. : -1.)), 0.);
-  float a = (exp(-m0 / .85) + exp(-m1 / .85)) * .55 + (exp(-m0 / 3.) + exp(-m1 / 3.)) * .26;
+  // the light of all twelve markers adds up, each measured from its own outline: no crease half way between two of them
+  float near = 0., wide = 0.; vec2 q = vQ;
+  for (int i = 0; i < 12; i++) {
+    float d;
+    if (i == 0) {
+      vec2 t = vec2(abs(q.x), q.y);
+      d = max(t.y - 13.12, dot(t - vec2(0., 8.72), vec2(.9255, -.3786))) < 0. ? 0. : min(seg(t, vec2(0., 13.12), vec2(1.8, 13.12), 0.), seg(t, vec2(1.8, 13.12), vec2(0., 8.72), 0.));
+    } else if (i == 3 || i == 6 || i == 9) d = length(max(abs(q - vec2(0., 11.18)) - vec2(.865, 2.2), 0.));
+    else d = length(q - vec2(0., 11.92)) - 1.34;
+    near += spill(d, .85); wide += spill(d, 2.3);
+    q = mat2(.8660254, .5, -.5, .8660254) * q;   // the next hour turns up
+  }
   vec2 dh = vec2(sin(uHands.x), cos(uHands.x)), dm = vec2(sin(uHands.y), cos(uHands.y)), ds = vec2(sin(uHands.z), cos(uHands.z));
-  float h = min(length(vQ - dh * 5.36) - 1.3, seg(vQ, dh * 1.6, dh * 8., .2)), m = seg(vQ, dm * 2.2, dm * 12.6, .4), s = length(vQ - ds * 7.9) - .5;
-  a += exp(-max(h, 0.) / .8) * .42 + exp(-max(m, 0.) / .8) * .42 + exp(-max(s, 0.) / .7) * .35 + exp(-max(min(h, m), 0.) / 3.) * .18;
-  a *= smoothstep(16.9, 14.6, r);
+  float ring = length(vQ - dh * 5.36) - 1.3, arm = seg(vQ, dh * 1.6, dh * 8., .2), m = seg(vQ, dm * 2.2, dm * 12.6, .4), s = length(vQ - ds * 7.9) - .5;
+  float a = near * .55 + wide * .26 + (both(spill(ring, .8), spill(arm, .8)) + spill(m, .8)) * .42 + spill(s, .7) * .35;
+  a += both(both(spill(ring, 2.3), spill(arm, 2.3)), spill(m, 2.3)) * .2;
+  a *= smoothstep(16.9, 14.6, length(vQ));
   vec3 c = vec3(.10, .62, .43) * a * uGlow * uFade;
   gl_FragColor = vec4(pow(c, vec3(.62)) * .62, 0.);
 }`;
