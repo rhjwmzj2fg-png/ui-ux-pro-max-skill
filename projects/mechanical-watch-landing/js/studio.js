@@ -10,9 +10,9 @@ const DEG = Math.PI / 180;
 // day / deep: the same lamp in the studio and under water.
 const LAMPS = [
   // three narrow panels that radiate from the lens: they draw the crisp grey sectors on the bezel
-  { day: { az: -21.5, el: 10.5, size: [.34, .060], k: 2.3, soft: .012, grad: .25, roll: -20 }, deep: { az: -21, el: 12, size: [.30, .04], k: .10, soft: .10, grad: 0, roll: -20 } },
-  { day: { az: 14, el: 17.5, size: [.31, .085], k: 2.5, soft: .012, grad: .75, roll: 63 }, deep: { az: 12, el: 24, size: [.30, .06], k: .35, soft: .10, grad: .5, roll: 74 } },
-  { day: { az: 14, el: -17, size: [.31, .080], k: 1.5, soft: .012, grad: .85, roll: -40 }, deep: { az: 14, el: -17, size: [.30, .06], k: 0, soft: .10, grad: 0, roll: -40 } },
+  { day: { az: -27, el: 13, size: [.24, .066], k: 2.3, soft: .012, grad: .25, roll: -20 }, deep: { az: -21, el: 12, size: [.30, .04], k: .10, soft: .10, grad: 0, roll: -20 } },
+  { day: { az: 18.5, el: 23, size: [.24, .092], k: 2.5, soft: .012, grad: .75, roll: 63 }, deep: { az: 12, el: 24, size: [.30, .06], k: .35, soft: .10, grad: .5, roll: 74 } },
+  { day: { az: 19, el: -23, size: [.24, .088], k: 1.5, soft: .012, grad: .85, roll: -40 }, deep: { az: 14, el: -17, size: [.30, .06], k: 0, soft: .10, grad: 0, roll: -40 } },
   // key, left; strip, right; bank over the lens; wash from behind the top; card on the table; two rims
   { day: { az: -64, el: 24, size: [.40, .72], k: 2.5, soft: .05, grad: .3, roll: 8 }, deep: { az: -48, el: 50, size: [.40, .34], k: .62, soft: .30, grad: .3, roll: 8 } },
   { day: { az: 60, el: 6, size: [.10, 1.15], k: 3.4, soft: .025, grad: .2, roll: -4 }, deep: { az: 66, el: 40, size: [.10, .70], k: .60, soft: .10, grad: .5, roll: -12 } },
@@ -27,7 +27,7 @@ const LAMPS = [
 export const BOXES = LAMPS.length, GLINT = BOXES - 1;
 const AIR = {
   day: { tint: [1, 1, 1], sky: [.205, .212, .202], floor: [.094, .096, .092], horizon: [.05, .052, .05] },
-  deep: { tint: [.40, .80, .72], sky: [.020, .092, .086], floor: [.002, .010, .010], horizon: [.006, .026, .026] },
+  deep: { tint: [.46, .78, .70], sky: [.020, .092, .086], floor: [.002, .010, .010], horizon: [.006, .026, .026] },
 };
 
 export function createStudio() {
@@ -35,7 +35,7 @@ export function createStudio() {
   const u = {
     uBC: arr(), uBU: arr(), uBV: arr(), uBS: arr(),
     uSky: { value: new THREE.Vector3() }, uFloor: { value: new THREE.Vector3() }, uHorizon: { value: new THREE.Vector3() },
-    uTint: { value: new THREE.Vector3(1, 1, 1) }, uExposure: { value: 1 }, uTime: { value: 0 }, uWater: { value: 0 }, uGlow: { value: 0 }, uSurf: { value: new THREE.Vector4(0, 0, 1, 0) },
+    uTint: { value: new THREE.Vector3(1, 1, 1) }, uExposure: { value: 1 }, uTime: { value: 0 }, uWater: { value: 0 }, uGlow: { value: 0 }, uSurf: { value: new THREE.Vector4(0, 0, 1, 0) }, uNear: { value: 1 / 200 },
   };
   // every lamp has a dimmer: the intro switches them on one after another
   const dim = new Float32Array(BOXES).fill(1), glint = { pos: 0, power: 0 }, key = new THREE.Vector3(-.5, .6, .6);

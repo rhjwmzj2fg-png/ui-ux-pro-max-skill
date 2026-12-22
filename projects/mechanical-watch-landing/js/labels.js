@@ -51,8 +51,8 @@ export function createLabels(container, svg) {
       it.y = pts[i].y - lead;
     }
     // de-overlap the column top-down, then pull it back up from the bottom edge; when the column is
-    // short of room the gaps close up first
-    const col = items.slice().sort((a, b) => a.y - b.y);
+    // short of room the gaps close up first. The order is that of the levels, so labels never trade places
+    const col = items;
     let sum = 0;
     for (const it of col) sum += it.h;
     const g2 = Math.max(2, Math.min(gap, (bottom - top - sum) / Math.max(1, col.length - 1)));

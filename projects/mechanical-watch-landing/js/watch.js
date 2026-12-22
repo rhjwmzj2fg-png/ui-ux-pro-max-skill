@@ -24,13 +24,13 @@ varying vec3 vW, vN; varying float vZ;
 void main() { vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = mat3(modelMatrix) * normal; vZ = abs(normal.z); gl_Position = projectionMatrix * viewMatrix * w; }`;
 const GLASS_FRAG = /* glsl */`
 uniform highp mat4 modelMatrix;
-uniform float uFade, uExposure, uCoat, uApart;
+uniform float uFade, uExposure, uCoat, uApart, uNear;
 varying vec3 vW, vN; varying float vZ;
 ${STUDIO_GLSL}
 void main() {
   vec3 n = normalize(vN), v = normalize(cameraPosition - vW); float nv = abs(dot(n, v)); if (dot(n, v) < 0.) n = -n;
   vec3 dx = dFdx(vN), dy = dFdy(vN); float s2 = 3e-5 + min(dot(dx, dx) + dot(dy, dy), .3) * .5;
-  vec3 r = reflect(-v, n), axis = normalize(mat3(modelMatrix) * vec3(0., 0., 1.)); float f = .035 + .965 * pow(1. - nv, 5.);
+  vec3 r = normalize(reflect(-v, n) + vW * uNear), axis = normalize(mat3(modelMatrix) * vec3(0., 0., 1.)); float f = .035 + .965 * pow(1. - nv, 5.);
   // anti-reflective coating: a faint violet at rest, neutral at a grazing angle
   vec3 coat = mix(vec3(.30, .34, .62), vec3(1.), smoothstep(.0, .75, 1. - nv));
   vec3 e = studio(r, vec3(0.), vec3(0.), s2);
@@ -52,20 +52,28 @@ void main() {
   gl_FragColor = vec4(col, a) * uFade;
 }`;
 const DEPTH_FRAG = 'void main() { gl_FragColor = vec4(0.); }';
-// light that spills from the lume: a disc under the crystal that adds a soft halo round every marker, the hands and the pearl
+// light that spills from the lume: a disc under the crystal that adds a soft halo round every marker and the hands, and
+// a small one over the pearl of the bezel
 const HALO_FRAG = /* glsl */`
 uniform float uGlow, uFade; uniform vec4 uHands; varying vec2 vQ;
 ${DIAL_GLSL}
 void main() {
-  float r = length(vQ); if (r > 22.) discard;
-  float a = exp(-max(marker(vQ), 0.) / .85) * .55 + exp(-max(marker(vQ), 0.) / 3.2) * .28;
+  float r = length(vQ);
+  // the two nearest markers, so that no seam shows half way between them
+  float hr = hourOf(vQ), h0 = floor(hr + .5), m0 = max(markerAt(vQ, h0), 0.), m1 = max(markerAt(vQ, h0 + (hr > h0 ? 1. : -1.)), 0.);
+  float a = (exp(-m0 / .85) + exp(-m1 / .85)) * .55 + (exp(-m0 / 3.) + exp(-m1 / 3.)) * .26;
   vec2 dh = vec2(sin(uHands.x), cos(uHands.x)), dm = vec2(sin(uHands.y), cos(uHands.y)), ds = vec2(sin(uHands.z), cos(uHands.z));
   float h = min(length(vQ - dh * 5.36) - 1.3, seg(vQ, dh * 1.6, dh * 8., .2)), m = seg(vQ, dm * 2.2, dm * 12.6, .4), s = length(vQ - ds * 7.9) - .5;
   a += exp(-max(h, 0.) / .8) * .42 + exp(-max(m, 0.) / .8) * .42 + exp(-max(s, 0.) / .7) * .35 + exp(-max(min(h, m), 0.) / 3.) * .18;
   a *= smoothstep(16.9, 14.6, r);
-  a += (exp(-max(length(vQ - uPearl) - .9, 0.) / .8) * .5 + exp(-max(length(vQ - uPearl) - .9, 0.) / 2.6) * .22) * smoothstep(22., 20.6, r) * smoothstep(15.6, 17.4, r);
   vec3 c = vec3(.10, .62, .43) * a * uGlow * uFade;
   gl_FragColor = vec4(pow(c, vec3(.62)) * .62, 0.);
+}`;
+const PEARL_FRAG = /* glsl */`
+uniform float uGlow, uFade; varying vec2 vQ;
+void main() {
+  float r = length(vQ), a = (exp(-max(r - .9, 0.) / .8) * .5 + exp(-max(r - .9, 0.) / 2.2) * .24) * smoothstep(6., 3.5, r);
+  gl_FragColor = vec4(pow(vec3(.10, .62, .43) * a * uGlow * uFade, vec3(.62)) * .62, 0.);
 }`;
 
 export function buildWatch(items, fin, studio) {
@@ -131,7 +139,7 @@ export function buildWatch(items, fin, studio) {
       if (m.name === 'veil') continue;
       if (!mirrorMats.has(m.material)) {
         const q = m.material.clone(); q.uniforms = { ...m.material.uniforms, uGain: { value: .055 } };
-        q.fragmentShader = m.material.fragmentShader.replace('void main() {', 'uniform float uGain;\nvoid main() {').replace(/gl_FragColor = vec4\((.*)\) \* uFade;/s, (_, a) => `float graze = pow(1. - clamp(dot(normalize(toWorld(vec3(0., 0., 1.))), v), 0., 1.), 3.);\n  gl_FragColor = vec4((${a.replace(/, 1\.$/, '')}) * (uGain + graze * .5), 0.);`);
+        q.fragmentShader = m.material.fragmentShader.replace('void main() {', 'uniform float uGain;\nvoid main() {').replace(/gl_FragColor = vec4\((.*)\) \* uFade;/s, (_, a) => `float graze = pow(1. - clamp(dot(normalize(toWorld(vec3(0., 0., 1.))), v), 0., 1.), 3.);\n  gl_FragColor = vec4(min(${a.replace(/, 1\.$/, '')}, vec3(.62)) * (uGain + graze * .5), 0.);`);
         q.depthFunc = THREE.GreaterDepth; q.depthWrite = false; q.blending = THREE.CustomBlending; q.blendSrc = THREE.OneFactor; q.blendDst = THREE.OneFactor; q.side = THREE.FrontSide;
         mirrorMats.set(m.material, q);
       }
@@ -156,10 +164,13 @@ export function buildWatch(items, fin, studio) {
   };
   const crystal = glass('crystal', 'crystal'); glass('backglass', 'caseback');
 
-  const pearl = { value: new THREE.Vector2(0, 18.9) };
-  const halo = new THREE.Mesh(new THREE.CircleGeometry(22, 64), new THREE.ShaderMaterial({ name: 'Halo', transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
-    uniforms: { uGlow: studio.uniforms.uGlow, uFade: groups.dial.fade, uHands: fin.shared.hands, uPearl: pearl }, vertexShader: 'varying vec2 vQ; void main() { vQ = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: HALO_FRAG.replace('varying vec2 vQ;', 'varying vec2 vQ; uniform vec2 uPearl;') }));
-  halo.position.z = 3.1; halo.renderOrder = 9; halo.visible = false; parts.dial.add(halo);
+  const haloDisc = (r, part, parent, frag, z) => {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(r, 48), new THREE.ShaderMaterial({ name: 'Halo', transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+      uniforms: { uGlow: studio.uniforms.uGlow, uFade: groups[part].fade, uHands: fin.shared.hands }, vertexShader: 'varying vec2 vQ; void main() { vQ = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: frag }));
+    m.position.z = z; m.renderOrder = 9; m.visible = false; parent.add(m); return m;
+  };
+  const halos = [haloDisc(16.9, 'dial', parts.dial, HALO_FRAG, 3.1), haloDisc(6, 'bezel', bezelSpin, PEARL_FRAG, 3.42)]; halos[1].position.y = 19.15;
+  function setGlow(on) { for (const h of halos) h.visible = on; }
 
   // ---------------------------------------------------------------- bracelet: a round loop of bent links
   for (const [part, sg] of [['braceletTop', 1], ['braceletBottom', -1]]) {
@@ -246,7 +257,6 @@ export function buildWatch(items, fin, studio) {
   const whole = ['case', 'caseback', 'bezel', 'braceletTop', 'braceletBottom'].flatMap((n) => outline[n]);
   function lowestY(m) { const e = m.elements; let y = 1e9; for (const p of whole) y = Math.min(y, e[1] * p.x + e[5] * p.y + e[9] * p.z + e[13]); return y; }
 
-  // the bezel turns by a (radians); the pearl's halo goes with it
-  function setBezel(a) { bezelSpin.rotation.z = a; pearl.value.set(-18.9 * Math.sin(a), 18.9 * Math.cos(a)); }
-  return { root, head, parts, partT, groups, calibreMount, bezelSpin, setBezel, crown, hands, crystal, halo, outline, setExplode, setHands, setTime, setFade, paint, colour: () => colour, lowestY };
+  function setBezel(a) { bezelSpin.rotation.z = a; }
+  return { root, head, parts, partT, groups, calibreMount, setBezel, setGlow, crown, hands, crystal, outline, setExplode, setHands, setTime, setFade, paint, colour: () => colour, lowestY };
 }

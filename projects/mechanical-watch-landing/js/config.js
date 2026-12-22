@@ -56,15 +56,15 @@ const LINES = {
   ],
 };
 
-// What every state has; a section lists only what differs. aimX, aimY: where the light rig points; kBank, kWash, kTable:
-// dimmers of its big lamps; deep: studio light 0 .. under water 1; sea: how far the paper waves have risen (dive.js);
+// What every state has; a section lists only what differs. aimX, aimY: where the light rig points; kKey, kBank, kWash,
+// kTable: dimmers of its big lamps; day: strength of all lamps; deep: studio light 0 .. under water 1; sea: how far the paper waves have risen (dive.js);
 // lume: glow of the markers; water: moving light patterns; life: motes and bubbles; depth: metres; lroom, rroom: room kept
 // for the calibre labels and the depth scale; turn: how far the hand may turn the watch, degrees; gr: radius of the pad
 // that takes the drag, mm; pivot: depth of the middle of the bracelet's loop, the axis of that turn (0: the look point).
 const BASE = {
   rx: 0, ry: 0, rz: 0, lx: 0, ly: 0, lz: 0, fh: 104, fw: 0, fov: 26, el: 0, az: 0, ox: 0, oy: 0,
-  e3: 0, e4: 0, away: 0, glintPos: -60, glintI: 0, aimX: AIM_HERO[0], aimY: AIM_HERO[1], kBank: 1, kWash: 1, kTable: 1,
-  deep: 0, sea: 0, lume: 0, water: 0, life: 0, depth: 0,
+  e3: 0, e4: 0, away: 0, glintPos: -60, glintI: 0, aimX: AIM_HERO[0], aimY: AIM_HERO[1], kKey: 0.6, kBank: 0.6, kWash: 0.5, kTable: 1,
+  day: 1, deep: 0, sea: 0, lume: 0, water: 0, life: 0, depth: 0,
   shadow: 0, glow: 0.6, drift: 0, lxp: 0, labels: 0, lroom: 0, rroom: 0, fr: 0, fy: 0,
   turn: 999, gr: 30, pivot: 0,
 };
@@ -76,17 +76,17 @@ const STATES = [
     const sw = c.motion ? Math.sin((c.t / 16) * TAU) : 0;
     const sw2 = c.motion ? Math.sin((c.t / 11) * TAU + 1.3) : 0;
     // wide screens: the watch fills the band under the giant name (main.js, measureGuards). The
-    // frame allows 38 mm above the look point and 37 below; over its sway the round bracelet
-    // reaches about 35 and 34
+    // watch reaches 29 mm above the look point and 26 below; the rest is air and the shadow on the floor.
+    // Portrait: as wide as the screen allows; the far side of the loop swings out to the right, so the watch gives way
     const g = c.guards && c.guards[0];
     let fh = 104, oy = c.tall ? -0.02 : -0.01;
     if (!c.tall && g && g.hB - g.hT > 0.2) {
-      fh = Math.min(170, Math.max(104, 75 / (g.hB - g.hT)));
+      fh = Math.min(170, Math.max(100, 72 / (g.hB - g.hT)));
       oy = 0.5 - (g.hT + g.hB) / 2 - 0.5 / fh;
     }
     return {
-      rx: -13 + 2.2 * sw2, ry: -27 + 11 * sw, ly: -1.5, lz: -11, fh, fw: 76, el: 12, oy,
-      shadow: c.tall ? 0 : 1, glow: 1, drift: sw, fr: c.tall ? 27 : c.short ? 30 : 0, fy: 38, fyb: 37, pivot: -24, gr: 33,
+      rx: -13 + 2.2 * sw2, ry: -27 + 11 * sw, ly: -1.5, lz: -11, fh, fw: c.tall ? 61.5 : 76, el: 12, oy, ox: c.tall ? -0.028 * (1 - sw) : 0,
+      shadow: c.tall ? 0 : 1, glow: 1, drift: sw, fr: c.tall ? 27 : c.short ? 30 : 0, fy: c.tall ? 30 : 38, fyb: c.tall ? 27 : 37, pivot: -24, gr: 33,
     };
   },
   // 2. Light: macro on the dial; the lamps wander round it with the scroll and a narrow strip passes across the glass
@@ -112,11 +112,11 @@ const STATES = [
     const br = 1 - smoothstep(0.04, 0.34, e);
     return c.tall ? {
       rx: -62, ry: -24, fh: 112 + 18 * e, fw: 70, el: 4, oy: -0.022 * e,
-      aimX: -40, aimY: 28, kBank: 0.8, kWash: 0.5, kTable: 0.6,
+      aimX: -40, aimY: 28, kKey: 0.9, kBank: 0.8, kWash: 0.5, kTable: 0.6,
       e3: e, glow: 0.7, lxp: e, gr: 34, fr: 24, fy: 13 + 28 * up, fyb: Math.max(16 + 24 * down, 59 * (1 - gone)),
     } : {
       rx: -4, ry: -76, lz: -24.8 * br, fh: 80 + 8 * e, el: 6, ox: 0.15,
-      aimX: 22, aimY: -9, kBank: 0.7, kWash: 0.2, kTable: 0.4,
+      aimX: 22, aimY: -9, kKey: 1, kBank: 0.7, kWash: 0.2, kTable: 0.4,
       e3: e, shadow: 0.8 * (1 - smoothstep(0, 0.35, e)), glow: 0.7, lxp: e, gr: 36, fr: 26 + 13 * e + 6 * br,
     };
   },
@@ -127,10 +127,10 @@ const STATES = [
     const top = ease(clamp01(e / 0.58)); // the balance bridge, first off (see calibre.js setExplode)
     const rx = 52 + 38 * v, el = 14 + 12 * v, m = mirror(56 + 24 * v, -200, 14 + 8 * v, true); // the light follows most of the way
     return {
-      rx, ry: -200, lz: -15.9 - 27.5 * top, // -200 = 160, the short way from the layers
-      fh: (c.tall ? 58 : 52) + 30 * top, fw: 52, el, ox: c.tall ? 0.1 : 0.02, oy: c.tall ? 0 : 0.05,
-      aimX: m[0], aimY: m[1],
-      e3: 1, e4: e, away: 1, glow: 0.5, lxp: e, labels: 1, lroom: 1, gr: 23 + 16 * top, fr: c.tall ? 20 : 19 + 3 * e, fy: 22 + 20 * top,
+      rx, ry: -200, lz: -15.9 - 29 * top, // -200 = 160, the short way from the layers
+      fh: (c.tall ? 46 : 45) + (c.tall ? 44 : 39) * top, fw: 52, el, ox: c.tall ? 0.1 : 0.02, oy: c.tall ? 0 : 0.05,
+      aimX: m[0], aimY: m[1], kKey: 1, kBank: 1, kWash: 1,
+      e3: 1, e4: e, away: 1, glow: 0.5, lxp: e, labels: 1, lroom: ease(clamp01(e / 0.34)), gr: 23 + 16 * top, fr: c.tall ? 20 : 19.5 + 2.5 * e, fy: 20 + 23 * top,
     };
   },
   // 5. Dive: the whole watch sinks from the surface to its rated depth, daylight goes, the lume stays
@@ -141,7 +141,7 @@ const STATES = [
       rx: -8 + 1.6 * sw2 + 3 * q, ry: -24 + 12 * q + 3 * sw, rz: 1.8 * sw, lx: 0, ly: -1, lz: -4,
       fh: (c.tall ? 92 : 88) - 22 * q, fw: 60 - 6 * q, fov: 24, el: 5 - 2 * q, ox: c.tall ? 0 : 0.13, oy: c.tall ? 0 : 0.006 * sw2,
       aimX: AIM_DIVE[0], aimY: AIM_DIVE[1],
-      deep: smoothstep(-0.25, 0.6, d), sea: 1 + d, lume: smoothstep(0.18, 0.72, d), water: 0.95 * (1 - smoothstep(0.1, 0.75, d)) + 0.1, life: 1, depth: MAX_DEPTH * d,
+      day: 1 - 0.66 * smoothstep(0.3, 1, d), deep: smoothstep(-0.25, 0.6, d), sea: 1 + d, lume: smoothstep(0.18, 0.72, d), water: 0.95 * (1 - smoothstep(0.1, 0.75, d)) + 0.1, life: 1, depth: MAX_DEPTH * d,
       glow: 0, rroom: 1, pivot: -24, gr: 34, fr: c.tall ? 25 : 27, fy: 36 - 8 * q, fyb: 36 - 8 * q,
     };
   },
@@ -200,7 +200,7 @@ const CHOREO = [
     sea: [0.02, 0.86], deep: [0.45, 1], water: [0.4, 0.9], life: [0.4, 0.8], glow: [0, 0.3],
   },
   // dive -> time: a fresh sheet of paper comes up over the water, daylight returns, the lume dies away last
-  { sea: [0.02, 0.84], deep: [0.18, 0.8], lume: [0.3, 1], water: [0, 0.6], life: [0, 0.4], rroom: [0, 0.4], shadow: [0.7, 1], glow: [0.6, 1] },
+  { sea: [0.02, 0.84], deep: [0.18, 0.8], day: [0.18, 0.8], lume: [0.3, 1], water: [0, 0.6], life: [0, 0.4], rroom: [0, 0.4], shadow: [0.7, 1], glow: [0.6, 1] },
 ];
 // the turn keys ease more gently (smoothstep), the rest settle softer still (smootherstep)
 const TURN = { rx: 1, ry: 1, rz: 1, sea: 1 };
@@ -239,9 +239,14 @@ export function transitionState(i, a, b, u, motion, out = {}, tall = false) {
     const m = key === 'bT' ? Math.max(a[key], b[key]) : Math.min(a[key], b[key]);
     out[key] = u < 0.5 ? a[key] + (m - a[key]) * sstep(clamp01(u / 0.4)) : m + (b[key] - m) * sstep(clamp01((u - 0.6) / 0.4));
   }
+  // portrait hero -> light: the copy moves from the top of the screen to the bottom, so the watch simply rises past the
+  // fading name instead of shrinking into what both leave free
+  if (tall && i === 0) { out.bT = a.bT + (b.bT - a.bT) * sstep(clamp01((u - 0.16) / 0.42)); out.bB = a.bB + (b.bB - a.bB) * sstep(clamp01((u - 0.08) / 0.42)); }
   // the lines keep clear of a copy block while it is on screen: the old one lets go as its last
   // lines leave (u 0.12..0.4), the new one takes hold just before its first line comes in (u 0.5),
   // so the lines are never squeezed between both
+  // on the way into the dive the parts close up along their axis, side-on to the camera: the frame makes room for that
+  if (i === 3) { const k = smoothstep(0.45, 0.62, u) * (1 - smoothstep(0.78, 0.98, u)); out.fr += (tall ? 11 : 16) * k; out.lz += 9 * k; }
   const pa = 1 - sstep(clamp01((u - 0.12) / 0.28)), pb = sstep(clamp01((u - 0.36) / 0.14));
   out.lo = Math.max(a.lo * pa, b.lo * pb);
   out.hi = 1 - Math.max((1 - a.hi) * pa, (1 - b.hi) * pb);

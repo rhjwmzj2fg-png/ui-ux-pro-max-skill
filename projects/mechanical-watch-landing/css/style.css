@@ -11,7 +11,7 @@
   --ink-2: #4C524B;
   --rule: #E1E4DE;
   --foam: #E9EDE6;   /* text on the dark water */
-  --foam-2: #A9C2B0;
+  --foam-2: #C3D8C8;
   --serif: "Cormorant Garamond", Cormorant, Garamond, "Times New Roman", serif;
   --sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --pad: clamp(16px, 4.4vw, 72px);
@@ -72,6 +72,8 @@ html.lenis, html.lenis body { height: auto; }
 
 /* paper waves of the dive (js/dive.js): over the lines, under the copy */
 #sea { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; display: block; visibility: hidden; }
+/* the grain of the paper (ui.js, paper): over the page, the lines and the waves, under the copy and the watch */
+#grain { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
 /* dimension lines of the drawing (js/drawing.js) */
 #dims { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; overflow: visible; visibility: hidden; }
 /* the pad that lets the hand turn the watch (js/turn.js): sideways it turns, up and down the page scrolls */
@@ -104,7 +106,7 @@ html.lenis, html.lenis body { height: auto; }
 .top {
   position: fixed; inset: 0 0 auto 0; z-index: 20;
   height: var(--hdr);
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center;
   padding: 0 calc(var(--pad) - 10px);
   border-bottom: 1px solid var(--rule);
   transition: color .4s var(--ease), border-color .4s var(--ease), background-color .3s var(--ease);
@@ -481,11 +483,12 @@ main { position: relative; }
   .depth-n { font-size: clamp(72px, 23vw, 132px); }
   .depth-p { margin: 0 0 .2em; }
   .notes { font-size: 14px; line-height: 1.55; min-height: 3.1em; max-width: none; }
-  .gauge { right: calc(var(--pad) - 6px); width: 58px; top: calc(var(--hdr) + 26px); bottom: auto; height: calc(var(--gauge-h, 34vh)); }
+  .gauge { right: calc(var(--pad) - 4px); top: calc(var(--hdr) + 26px); bottom: auto; height: var(--gauge-h, 34vh); }
+  .gauge-ptr { -webkit-clip-path: inset(0 0 0 20px); clip-path: inset(0 0 0 20px); }
   .hud { grid-template-columns: 1fr auto 1fr; }
-  .lbl { width: 128px; }
-  .lbl-n { display: inline; margin: 0 6px 0 0; font-size: 10px; letter-spacing: .22em; vertical-align: 2px; }
-  .lbl-t { display: inline; font-size: 16px; line-height: 1.12; }
+  .lbl { width: 128px; display: grid; grid-template-columns: 24px 1fr; align-items: baseline; }
+  .lbl-n { margin: 0; font-size: 10px; letter-spacing: .18em; }
+  .lbl-t { font-size: 16px; line-height: 1.12; }
   .lbl-d { display: none; }
   .menu-body { grid-template-columns: 1fr; align-items: start; gap: 32px; }
 }
@@ -497,8 +500,8 @@ main { position: relative; }
 @media (max-height: 900px) and (max-width: 760px) {
   .layer-list, .facts { display: none; }
 }
-/* narrow phones: three header tools and a centred logo have to share 360px */
-@media (max-width: 400px) {
+/* phones: three header tools and a centred logo have to share 360 to 430px */
+@media (max-width: 440px) {
   .tools { gap: 0; }
   .icon-btn { width: 40px; }
   .logo { gap: 6px; padding: 0 2px; }
@@ -544,9 +547,9 @@ main { position: relative; }
   .gauge { top: calc(var(--hdr) + 22px); bottom: calc(var(--hud) + 14px); }
   .hint { font-size: 10px; letter-spacing: .14em; }
   .foot, .where { display: none; }
-  .lbl { width: 210px; }
-  .lbl-n { display: inline; margin: 0 6px 0 0; font-size: 10px; letter-spacing: .22em; vertical-align: 2px; }
-  .lbl-t { display: inline; font-size: 16px; line-height: 1.12; }
+  .lbl { width: 210px; display: grid; grid-template-columns: 26px 1fr; align-items: baseline; }
+  .lbl-n { margin: 0; font-size: 10px; letter-spacing: .18em; }
+  .lbl-t { font-size: 16px; line-height: 1.12; }
   .lbl-d { display: none; }
 }
 

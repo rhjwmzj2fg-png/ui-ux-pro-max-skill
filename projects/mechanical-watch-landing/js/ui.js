@@ -119,8 +119,8 @@ export function createCopy(SplitText, reduced) {
   }
 
   let introAt = 0;
-  // L: where the page is (scroll.js locate); now: ms
-  function update(L, now) {
+  // L: where the page is (scroll.js locate); now: ms; tall: portrait, where the copy ends just over the HUD
+  function update(L, now, tall) {
     const ti = introAt ? (now - introAt) / 1000 : -1;
     for (let gi = 0; gi < groups.length; gi++) {
       const g = groups[gi];
@@ -138,7 +138,7 @@ export function createCopy(SplitText, reduced) {
       for (let k = 0; k < N; k++) {
         let o = 0, y = 0;
         if (mode === 1) o = 1;
-        else if (mode === 2 && g.waveIn) { o = u > 0.12 ? 1 : 0; const e = clamp01((u - 0.3) / 0.66); y = (1 - e * e * (3 - 2 * e)) * (54 + k * 7); }
+        else if (mode === 2 && g.waveIn) { o = u > 0.12 ? 1 : 0; const e = clamp01((u - 0.3) / 0.66); y = (1 - e * e * (3 - 2 * e)) * (tall && !/\brv-/.test(list[k].className) ? 8 + k * 2 : 54 + k * 7); }
         else if (mode === 3 && g.waveOut) { o = u < 0.8 ? 1 : 0; const e = clamp01(u / 0.8); y = -e * e * (3 - 2 * e) * (46 - k * 3); }
         else if (mode === 2) { const e = outCubic(clamp01(list[k].__late ? (u - 0.84) / 0.16 : (u - 0.5 - k * sIn) / 0.3)); o = e; y = (1 - e) * RISE; }
         else if (mode === 3) { const b = clamp01((u - k * sOut) / 0.26), e = b * b; o = 1 - e; y = -e * LIFT; }
@@ -350,6 +350,25 @@ export function stopwatch({ onStart, onReset }) {
   });
   start.setAttribute('aria-pressed', 'false');
   return { paint, get running() { return running; } };
+}
+
+// ---------- paper ----------
+// a very fine grain, two or three levels of tone: the page reads as paper, and soft gradients show no steps
+export function paper(el) {
+  if (!el) return;
+  const n = 192, c = document.createElement('canvas'); c.width = c.height = n;
+  const g = c.getContext('2d'), im = g.createImageData(n, n), d = im.data, a = new Float32Array(n * n);
+  let s = 0x2f6e2b1; const R = () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; };
+  for (let i = 0; i < a.length; i++) a[i] = R() + R() - 1;
+  const at = (x, y) => a[((y + n) % n) * n + ((x + n) % n)];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const near = at(x - 1, y) + at(x + 1, y) + at(x, y - 1) + at(x, y + 1), far = at(x - 1, y - 1) + at(x + 1, y + 1) + at(x + 1, y - 1) + at(x - 1, y + 1);
+    const v = at(x, y) * 0.75 + near * 0.16 + far * 0.08, i = (y * n + x) * 4;
+    d[i] = d[i + 1] = d[i + 2] = v > 0 ? 255 : 24; d[i + 3] = Math.round(Math.min(11, Math.abs(v) * (v > 0 ? 13 : 8)));
+  }
+  g.putImageData(im, 0, 0);
+  el.style.backgroundImage = `url(${c.toDataURL()})`;
+  el.style.backgroundSize = `${n / Math.min(2, Math.max(1, window.devicePixelRatio || 1))}px`;
 }
 
 // ---------- current time in the copy ----------

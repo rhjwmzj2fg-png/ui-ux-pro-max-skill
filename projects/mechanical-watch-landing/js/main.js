@@ -7,14 +7,14 @@ import { createStudio } from './studio.js';
 import { createFinishes } from './finish.js';
 import { buildWatch } from './watch.js';
 import { createCalibre } from './calibre.js';
-import { SECTIONS, TRANSITION_TIME, DIVE, TIME, MAX_DEPTH, sectionState, transitionState } from './config.js';
+import { SECTIONS, TRANSITION_TIME, DIVE, MAX_DEPTH, sectionState, transitionState } from './config.js';
 import { createSea, createGauge, swell, DARK, FRESH } from './dive.js';
 import { createTurn } from './turn.js';
 import { createLines } from './lines.js';
 import { createScroll } from './scroll.js';
 import { createLabels } from './labels.js';
 import { createSound } from './sound.js';
-import { preloader, createCopy, hud as createHud, overlays, fullscreen, stopwatch, swatches, clockText, toast } from './ui.js';
+import { preloader, paper, createCopy, hud as createHud, overlays, fullscreen, stopwatch, swatches, clockText, toast } from './ui.js';
 
 const MODELS = [{ url: 'models/submarine.glb', size: 1708312 }, { url: 'models/eta6497.glb', size: 2199748 }];
 
@@ -60,6 +60,7 @@ async function boot() {
   if (!gsap || !ScrollTrigger || !SplitText) { pre.fail('Не удалось загрузить скрипты страницы'); return; }
   gsap.registerPlugin(ScrollTrigger, SplitText);
   gsap.ticker.lagSmoothing(0);
+  paper($('grain'));
   pre.set(0.04, 'Модель часов');
   // the model and the fonts load side by side; the fonts have to be in before the text is split into lines
   const loading = loadModels(MODELS, (f) => pre.set(0.06 + 0.66 * f)).catch((err) => err);
@@ -149,7 +150,7 @@ async function boot() {
       const g = guards[i], top = r.top, bottom = r.bottom;
       // portrait band for the background lines (lines.js): under the header, over the copy
       g.lh = (view.hdr + 12) / view.H; g.lo = 0; g.hi = 1; g.sT = 0; g.nB = 0;
-      g.gX0 = r.left / view.W;
+      g.gX0 = r.left / view.W; g.y0 = top / view.H; g.y1 = bottom / view.H;
       g.gX1 = r.right / view.W;
       g.gY = (bottom + 26) / view.H;
       if (top - view.hdr < view.H - view.hud - bottom) { // the copy sits nearer the top than the bottom
@@ -201,6 +202,7 @@ async function boot() {
         g.bB = (top - 14) / view.H;
         g.cT = (top - 14) / view.H; // the calibre labels too
         g.hi = (top - 12) / view.H; // and the background lines
+        if (i === DIVE && isTall()) root.style.setProperty('--gauge-h', `${Math.max(180, Math.round(top - view.hdr - 60))}px`); // the depth scale runs down to the copy
       }
     });
   }
@@ -213,7 +215,7 @@ async function boot() {
     view.hdr = cssPx('--hdr', tall ? 56 : 64); view.hud = cssPx('--hud', tall ? 64 : 76);
     view.pad = Math.min(72, Math.max(16, view.W * 0.044));
     if (stage) stage.setSize(view.W, view.H);
-    lines.resize(view.W, view.H); sea.resize(view.W, view.H); gauge.resize();
+    lines.resize(view.W, view.H); sea.resize(view.W, view.H);
     // wide: the lines keep off the HUD counter and the section name (as wide as its longest label)
     const cnt = $('cnt-cur').parentElement.getBoundingClientRect(), wh = $('where').getBoundingClientRect();
     whereBox = stage && !tall && wh.width > 0 ? { l: wh.right - 200, r: wh.right + 16, t: wh.top - 18, b: wh.bottom + 18 } : null;
@@ -224,6 +226,7 @@ async function boot() {
     ]);
     labels.measure(view.W, view.H);
     measureGuards();
+    gauge.resize();
   }
   resize();
   addEventListener('resize', resize);
@@ -346,8 +349,10 @@ async function boot() {
     for (let i = 0; i <= n; i++) { const x = (i / n) * (view.W + 40) - 20; out.push(`${x.toFixed(1)}px ${(y + swell(k, x, t, A)).toFixed(1)}px`); }
     return out;
   }
+  const lit = { x: 0, y: 0, r: 200, k: 0 }; // where the lume lights the water (last frame's watch)
   function water(s, L, t) {
-    const o = sea.update(s.sea, t, s.depth / MAX_DEPTH, 0), { W, H } = view, m = o.A * 1.4;
+    lit.k = s.lume;
+    const o = sea.update(s.sea, t, s.depth / MAX_DEPTH, lit), { W, H } = view, m = o.A * 1.4;
     if (o.open && ctx.motion) {
       const top = o.dark > -m ? edgePoints(DARK, o.dark, t, o.A) : [`-20px ${-20}px`, `${W + 20}px ${-20}px`];
       const low = o.fresh < H + m ? edgePoints(FRESH, o.fresh, t, o.A) : null;
@@ -404,7 +409,7 @@ async function boot() {
       // free band, shrinking it to fit; the calibre labels take a column on the left; oy is a fine
       // offset. Whatever sticks out past fy/fyb (a bracelet) runs on under the header.
       const y0 = s.bT * H, y1 = Math.max(y0 + 60, s.bB * H);
-      const x0 = view.pad + (labels.colW + 22) * clamp01(s.lroom), x1 = W - view.pad * 0.5 - 58 * clamp01(s.rroom);
+      const x0 = view.pad + (labels.colW + 22) * clamp01(s.lroom), x1 = W - view.pad * 0.5 - 74 * clamp01(s.rroom);
       const lim = Math.min((y1 - y0) / (s.fy + s.fyb), s.fr > 0.5 ? (x1 - x0) / (2 * s.fr) : Infinity);
       let pxmm = H / fh;
       if (pxmm > lim) { pxmm = Math.max(1e-3, lim); fh = H / pxmm; }
@@ -453,8 +458,8 @@ async function boot() {
 
     // ---- light
     const u = studio.uniforms, dim = studio.dim, dpr = stage.size.dpr;
-    for (let i = 0; i < 11; i++) dim[i] = intro.lamp[i];
-    dim[5] *= s.kBank; dim[6] *= s.kWash; dim[7] *= s.kTable;
+    for (let i = 0; i < 11; i++) dim[i] = intro.lamp[i] * s.day;
+    dim[3] *= s.kKey; dim[4] *= s.kKey; dim[5] *= s.kBank; dim[6] *= s.kWash; dim[7] *= s.kTable;
     studio.glint.pos = s.glintPos; studio.glint.power = s.glintI * 3.2;
     u.uGlow.value = s.lume; u.uWater.value = s.water; u.uTime.value = ctx.motion ? ctx.t : 0;
     // the water line on the watch, while the first dark sheet rises past it
@@ -462,13 +467,14 @@ async function boot() {
     u.uSurf.value.set(H - wet.dark, wet.A, dpr, line);
     studio.update({ aimX: s.aimX * (intro.k < 1 ? smoother(intro.k) : 1), aimY: s.aimY * (intro.k < 1 ? smoother(intro.k) : 1), deep: s.deep, ambient: intro.air });
     fin.shared.key.value.copy(studio.key).applyQuaternion(q1.invert());
-    watch.halo.visible = s.lume > 0.01;
+    watch.setGlow(s.lume > 0.01);
 
     // ---- what floats in the water
     const life = stage.life; life.points.visible = s.life > 0.01;
     if (life.points.visible) {
       const l = life.u; l.uC.value.copy(look); l.uTime.value = ctx.motion ? ctx.t : 0; l.uRise.value = s.depth * 0.011;
       l.uPx.value = (H * dpr) / (2 * Math.tan((fov * DEG) / 2)); l.uK.value = s.life * mix(0.35, 0.8, s.deep); l.uB.value = s.life * (1 - 0.75 * smoothstep(0.1, 0.7, s.depth / MAX_DEPTH));
+      const g = guards[DIVE]; l.uCopy.value.set(g.gX0 * 2 - 1 - 0.03, 1 - g.y1 * 2 - 0.03, g.gX1 * 2 - 1 + 0.03, 1 - g.y0 * 2 + 0.03); // bubbles leave the text alone
     }
 
     // ---- floor shadow under the lowest point of the assembled watch
@@ -481,12 +487,14 @@ async function boot() {
     tmp.set(0, -2, -9).applyMatrix4(root.matrixWorld).project(cam);
     glow.style.transform = `translate3d(${((tmp.x * 0.5 + 0.5) * W).toFixed(1)}px, ${((-tmp.y * 0.5 + 0.5) * H).toFixed(1)}px, 0) scale(${((92 * pxmm) / 200).toFixed(3)})`;
     glow.style.opacity = (s.glow * 0.85 * intro.k).toFixed(3);
+    lit.x = (0.5 + ox) * W; lit.y = (0.5 - oy) * H; lit.r = 21 * pxmm;
 
     // ---- the pad that takes the drag
     turn.place((0.5 + ox) * W + ptr.x * 16, (0.5 - oy) * H + ptr.y * 12, clamp(s.gr * pxmm, 90, Math.max(W, H) * 0.6), introDone && s.gr > 0);
 
     // ---- calibre labels
     if (s.labels > 0.01) {
+      cal.setSide(ctx.tall ? 'left' : 'right');
       for (let i = 0; i < pts.length; i++) {
         cal.anchors[i].getWorldPosition(tmp).project(cam);
         pts[i].x = (tmp.x * 0.5 + 0.5) * W;
@@ -495,7 +503,7 @@ async function boot() {
       }
       // portrait: the column starts under the background lines over it (last frame's lines)
       const top = view.hdr + (ctx.short ? 12 : 20);
-      labelLow = labels.update(pts, cal.sep, s.labels, { tall: ctx.tall, compact: ctx.tall || ctx.short, top: ctx.tall ? Math.max(top, linesLow + 16) : top, bottom: ctx.tall ? Math.min(s.bB, s.cT) * H : H - view.hud - 16, pad: view.pad });
+      labelLow = labels.update(pts, cal.sep, s.labels * smoothstep(0.55, 0.96, s.lroom + (s.e4 > 0.99 ? 1 : 0)), { tall: ctx.tall, compact: ctx.tall || ctx.short, top: ctx.tall ? Math.max(top, linesLow + 16) : top, bottom: ctx.tall ? Math.min(s.bB, s.cT) * H : H - view.hud - 16, pad: view.pad });
     } else { labels.hide(); labelLow = -1; }
 
     // ---- layer list follows the parts
@@ -521,19 +529,20 @@ async function boot() {
     }
     cur = stateAt(L);
     if (debug && debug.override) cur = Object.assign({}, cur, debug.override);
-    copy.update(L, now);
+    copy.update(L, now, ctx.tall);
     if (reduced) {
       // reduced motion: transitions are a cut half way, the picture fades through it
       const o = L.u > 0 ? Math.min(1, Math.abs(L.u - 0.5) * 4) : 1;
       if (o !== dip) { dip = o; for (const el of [canvas, linesEl, $('sea')]) el.style.opacity = String(o); }
     }
     const T = (performance.timeOrigin + now) / 1000;
+    // the resolution follows the frame rate; changed before drawing, or the canvas would show one empty frame
+    if (stage && introDone && !debug) { stage.adapt(now); sea.resize(view.W, view.H, stage.size.dpr); }
     const wet = water(cur, L, ctx.motion ? ctx.t : 0);
     if (stage) {
       applyScene(cur, T, dt, wet);
       if (whereBox && ++coverTick % 4 === 0) whereEl.classList.toggle('hid', whereCovered());
       stage.render();
-      if (introDone && !debug) stage.adapt(now);
     } else {
       clock(new Date());
     }

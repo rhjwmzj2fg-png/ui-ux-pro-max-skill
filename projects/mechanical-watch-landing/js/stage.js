@@ -53,15 +53,16 @@ function waterLife(count) {
   let s = 77; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < n; i++) { pos.set([R(), R(), R()], i * 3); rnd.set([R(), R(), R(), i < n * .13 ? 1 : 0], i * 4); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('rnd', new THREE.BufferAttribute(rnd, 4));
-  const u = { uC: { value: new THREE.Vector3() }, uBox: { value: new THREE.Vector3(190, 150, 130) }, uRise: { value: 0 }, uTime: { value: 0 }, uPx: { value: 1 }, uK: { value: 0 }, uB: { value: 0 }, uTone: { value: new THREE.Vector3(.75, .92, .84) } };
+  const u = { uC: { value: new THREE.Vector3() }, uBox: { value: new THREE.Vector3(190, 150, 130) }, uRise: { value: 0 }, uTime: { value: 0 }, uPx: { value: 1 }, uK: { value: 0 }, uB: { value: 0 }, uTone: { value: new THREE.Vector3(.75, .92, .84) }, uCopy: { value: new THREE.Vector4(2, 2, 2, 2) } };
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: u,
-    vertexShader: `attribute vec4 rnd; uniform vec3 uC, uBox; uniform float uRise, uTime, uPx, uK, uB; varying float vA, vB; varying vec2 vR;
+    vertexShader: `attribute vec4 rnd; uniform vec4 uCopy; uniform vec3 uC, uBox; uniform float uRise, uTime, uPx, uK, uB; varying float vA, vB; varying vec2 vR;
       void main() { vB = rnd.w; float t = uTime;
         vec3 p = position; p.y = fract(p.y + uRise * (vB > .5 ? 1.9 + rnd.x : .7 + .6 * rnd.x) + (vB > .5 ? t * (.045 + .05 * rnd.y) : t * .002));
         p = (p - .5) * uBox; p.x += sin(t * (.25 + rnd.y) + rnd.z * 40.) * (vB > .5 ? 1.6 : 3.2); p.z += cos(t * (.2 + rnd.x) + rnd.y * 40.) * 2.4;
         vec4 q = viewMatrix * vec4(uC + p, 1.); gl_Position = projectionMatrix * q;
         float mm = vB > .5 ? .5 + 1.5 * rnd.z * rnd.z : .16 + .34 * rnd.z; gl_PointSize = clamp(mm * uPx / -q.z, 1., 90.);
-        float edge = smoothstep(.5, .36, abs(p.y / uBox.y)); vA = edge * (vB > .5 ? uB : uK * (.3 + .7 * rnd.y)); vR = rnd.xy; }`,
+        float edge = smoothstep(.5, .36, abs(p.y / uBox.y)); vA = edge * (vB > .5 ? uB : uK * (.3 + .7 * rnd.y)); vR = rnd.xy;
+        vec2 s = gl_Position.xy / gl_Position.w, d = max(uCopy.xy - s, s - uCopy.zw); if (vB > .5) vA *= smoothstep(-.02, .05, max(d.x, d.y)); }`,
     fragmentShader: `uniform vec3 uTone; varying float vA, vB; varying vec2 vR;
       void main() { vec2 q = gl_PointCoord * 2. - 1.; float r = length(q); if (r > 1.) discard;
         if (vB > .5) { float rim = smoothstep(.62, .96, r) * smoothstep(1., .94, r), hi = smoothstep(.34, .0, length(q - vec2(-.38, -.42))); float a = (rim * .75 + hi * .9 + .05) * vA; gl_FragColor = vec4(uTone * a * 1.05, a * .35); }

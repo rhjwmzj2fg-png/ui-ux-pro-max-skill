@@ -9,16 +9,16 @@ const F = { POLISH: 0, GRAIN: 1, CIRCLE: 2, STRIPES: 3, PERLAGE: 4, SNAIL: 5, WA
 // f0: reflectance; body: diffuse colour; r: blur of the mirror; b: spread across the grain; n: grain contrast; own: what occluded rays see
 const TABLE = {
   polish: { f0: [.80, .805, .81], r: .020, fin: F.POLISH },
-  hand: { f0: [.86, .865, .87], r: .018, fin: F.POLISH },
-  satin: { f0: [.67, .675, .68], r: .10, b: .30, n: 1, fin: F.GRAIN },
+  hand: { f0: [.95, .95, .95], r: .06, fin: F.POLISH, dome: .46, inlay: 1 },
+  satin: { f0: [.56, .564, .57], r: .10, b: .26, n: 1, fin: F.GRAIN },
   caseback: { f0: [.735, .74, .745], r: .10, b: .28, n: .9, fin: F.CIRCLE },
   engraved: { f0: [.24, .245, .25], r: .45, fin: F.FROST, n: .6 },
-  rehaut: { f0: [.76, .765, .77], r: .035, b: .10, n: .35, fin: F.CIRCLE },
-  ceramic: { f0: [.175, .175, .18], body: 'ceramic', r: .006, fin: F.POLISH },
-  platinum: { f0: [.88, .88, .87], r: .30, fin: F.FROST, n: .5 },
+  rehaut: { f0: [.54, .545, .55], r: .05, b: .12, n: .35, fin: F.CIRCLE },
+  ceramic: { f0: [.075, .075, .078], body: 'ceramic', r: .006, fin: F.POLISH },
+  platinum: { f0: [1.30, 1.30, 1.27], r: .42, fin: F.FROST, n: .5, recess: 1 },
   dial: { f0: [.014, .014, .015], body: 'dial', r: .006, fin: F.SUNRAY },
-  print: { f0: [.04, .04, .04], body: [.80, .80, .765], r: .4, fin: F.POLISH },
-  lume: { f0: [.04, .04, .04], body: [.80, .815, .755], r: .35, fin: F.FROST, n: .15, glow: 1 },
+  print: { f0: [.04, .04, .04], body: [1.75, 1.75, 1.68], r: .4, fin: F.POLISH },
+  lume: { f0: [.04, .04, .04], body: [1.9, 1.93, 1.78], r: .35, fin: F.FROST, n: .15, glow: 1, inlay: 1 },
   dark: { f0: [.04, .04, .04], body: [.02, .02, .02], r: .5, fin: F.POLISH },
   plate: { f0: [.74, .74, .73], r: .10, b: .26, n: .8, fin: F.PERLAGE },
   bridge: { f0: [.80, .80, .795], r: .075, b: .30, n: .8, fin: F.STRIPES },
@@ -41,14 +41,17 @@ const TABLE = {
 // shapes on the dial: a capsule, and the distance to the nearest hour marker
 export const DIAL_GLSL = /* glsl */`
 float seg(vec2 p, vec2 a, vec2 b, float r) { vec2 q = p - a, d = b - a; return length(q - d * clamp(dot(q, d) / dot(d, d), 0., 1.)) - r; }
-// distance to the nearest hour marker: a triangle at 12, bars at 3, 6 and 9, discs elsewhere
-float marker(vec2 p) {
-  float h = floor(atan(p.x, p.y) / .5235988 + .5), b = h * .5235988, c = cos(b), s = sin(b);
+// distance to the marker of hour h: a triangle at 12, bars at 3, 6 and 9, discs elsewhere
+float markerAt(vec2 p, float h) {
+  float b = h * .5235988, c = cos(b), s = sin(b);
   vec2 q = vec2(p.x * c - p.y * s, p.x * s + p.y * c);
-  if (abs(h) < .5) return max(q.y - 13.12, dot(vec2(abs(q.x), q.y - 8.72), vec2(.9255, -.3786)));
-  if (mod(abs(h), 3.) < .5) { vec2 e = abs(q - vec2(0., 11.18)) - vec2(.865, 2.2); return max(e.x, e.y); }
+  h = mod(h + 12., 12.);
+  if (h < .5 || h > 11.5) return max(q.y - 13.12, dot(vec2(abs(q.x), q.y - 8.72), vec2(.9255, -.3786)));
+  if (abs(h - 3.) < .5 || abs(h - 6.) < .5 || abs(h - 9.) < .5) { vec2 e = abs(q - vec2(0., 11.18)) - vec2(.865, 2.2); return max(e.x, e.y); }
   return length(q - vec2(0., 11.92)) - 1.34;
 }
+float hourOf(vec2 p) { return atan(p.x, p.y) / .5235988; }
+float marker(vec2 p) { return markerAt(p, floor(hourOf(p) + .5)); } // the nearest one
 `;
 
 const VERT = /* glsl */`
@@ -115,7 +118,7 @@ uniform highp mat4 modelMatrix;
 uniform sampler2D uNoise;
 uniform vec3 uF0, uBody, uEdge;
 uniform vec4 uFin;        // blur, spread, grain, own light
-uniform float uFade, uExposure, uTime, uWater, uGlow, uGlowSelf;
+uniform float uFade, uExposure, uTime, uWater, uGlow, uGlowSelf, uNear;
 uniform vec4 uSurf;       // the water line on screen: height from the bottom, swell, pixels per css px, strength
 varying vec3 vW, vN, vP, vSee;
 varying float vOpen;
@@ -160,6 +163,20 @@ vec3 film(vec3 c) { c = max(c, 0.); return clamp((c * (2.51 * c + .03)) / (c * (
 void main() {
   vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
   if (dot(n, v) < 0.) n = normalize(n - v * dot(n, v) * 1.02);
+  #if defined(DOME) || defined(RECESS)
+    vec3 axis = normalize(toWorld(vec3(0., 0., 1.)));
+    #ifdef DOME
+    n = normalize(n + toWorld(vec3(clamp(vP.x / .5, -1., 1.), 0., 0.)) * DOME * smoothstep(.8, .98, dot(n, axis)));   // a hand is a touch domed: each side catches its own light
+    #else
+    n = normalize(mix(n, axis, smoothstep(.012, .045, length(fwidth(vP)) * .7)));   // from afar the walls of an engraving are thinner than a pixel and pass for its floor
+    #endif
+  #endif
+  float far = 0.;
+  #ifdef INLAY
+    // the seam between a frame and its lume: from afar it is thinner than a pixel, so it closes instead of breaking into dots
+    far = smoothstep(.016, .05, length(fwidth(vP)) * .7);
+    n = normalize(mix(n, normalize(toWorld(vec3(0., 0., 1.))), far * smoothstep(.62, .30, vOpen)));
+  #endif
   vec3 dx = dFdx(vN), dy = dFdy(vN);
   float curve = min(dot(dx, dx) + dot(dy, dy), .35);
   vec3 B = vec3(0.), T = vec3(0.);
@@ -225,7 +242,7 @@ void main() {
     float g = grain(vP.xy * 1.3 + vP.z) * clamp(1.4 - px * 7., 0., 1.); tone += g * .22 * uFin.z;
   #endif
   float nv = clamp(dot(n, v), 0., 1.);
-  vec3 r = reflect(-v, n);
+  vec3 r = normalize(reflect(-v, n) + vW * uNear);   // the panels stand close by: a flat face shows a gradient, not one tone
   float s2 = blur * blur + curve * .55;
   vec3 dB = 2. * (dot(B, v) * n + nv * B) * spread, dT = 2. * (dot(T, v) * n + nv * T) * blur * .35;
   #if FIN == 4
@@ -250,7 +267,7 @@ void main() {
     #else
       fr = f0 + (1. - f0) * pow(1. - nv, 5.);
     #endif
-    float open = clamp(vOpen + dot(vSee, n) * .667, 0., 1.), look = vOpen + dot(vSee, r);
+    float open = clamp(vOpen + dot(vSee, n) * .667 + far * .35, 0., 1.), look = vOpen + dot(vSee, r) + far * .5;
     #ifdef BODY
       #ifdef CERAMIC
         float ang = fract(atan(vP.x, vP.y) / 6.2831853);
@@ -281,7 +298,8 @@ void main() {
   if (uSurf.w > .001) {
     // what is under the water line goes green and dim; the line itself is a bright thread
     vec2 q = gl_FragCoord.xy / uSurf.z; float d = q.y - uSurf.x + swell(q.x, uTime, uSurf.y);
-    col = mix(col, col * vec3(.30, .60, .50) + vec3(.004, .018, .014), smoothstep(.7, -.7, d) * uSurf.w);
+    vec3 wet = mix(vec3(.50, .67, .60), vec3(.17, .33, .275), smoothstep(0., 460., -d));   // the deeper, the greener and the dimmer
+    col = mix(col, col * wet + vec3(.004, .018, .014), smoothstep(.7, -.7, d) * uSurf.w);
     col += vec3(.55, .75, .66) * exp(-d * d / 1.6) * uSurf.w * .55 + vec3(.10, .16, .13) * exp(-max(-d, 0.) / 9.) * step(d, 0.) * uSurf.w;
   }
   gl_FragColor = vec4(mix(col * 12.92, 1.055 * pow(max(col, vec3(.0031308)), vec3(.41666)) - .055, step(.0031308, col)), 1.) * uFade;
@@ -309,6 +327,7 @@ export function createFinishes(renderer, studio) {
     if (name === 'dial') defines.DIAL = 1;
     if (t.body) defines.BODY = 1;
     if (t.body === 'ceramic') defines.CERAMIC = 1;
+    if (t.dome) defines.DOME = t.dome.toFixed(2); if (t.recess) defines.RECESS = 1; if (t.inlay) defines.INLAY = 1;
     if (t.clear) defines.CLEAR = 1; if (t.edge) defines.EDGE = 1; if (t.glow) defines.GLOW = 1;
     const own = Array.isArray(t.body) ? { value: new THREE.Vector3(...t.body) } : t.body === 'dial' ? shared.dialA : t.body === 'ceramic' ? shared.bezelA : { value: new THREE.Vector3() };
     const m = new THREE.ShaderMaterial({

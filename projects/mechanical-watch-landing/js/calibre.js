@@ -7,18 +7,21 @@ const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const ease = (t) => t * t * t * (t * (t * 6 - 15) + 10);
 
 export const LEVELS = [
-  { key: 'balance', title: 'Мост баланса и баланс', note: '18 000 полуколебаний в час' },
+  { key: 'balance', title: 'Мост баланса и\u00a0баланс', note: '18\u00a0000 полуколебаний в\u00a0час' },
   { key: 'pallet', title: 'Анкер', note: 'Швейцарский анкерный спуск' },
   { key: 'bridges', title: 'Мосты', note: 'Женевские полосы, синие винты' },
   { key: 'wheels', title: 'Колёса', note: 'Латунная колёсная передача' },
-  { key: 'barrel', title: 'Барабан', note: 'Заводная пружина, 46 часов' },
+  { key: 'barrel', title: 'Барабан', note: 'Заводная пружина, 46\u00a0часов' },
   { key: 'plate', title: 'Платина', note: 'Основа калибра, перляж' },
 ];
-const STEP_MM = 11;   // distance between neighbouring levels in the exploded view
+const RISE = [58, 47.5, 33, 22, 11, 0];   // how far each level lifts off the plate in the exploded view, mm
 const AXIS = { barrel: [-6.8, 5.6], centre: [0, 0], third: [5.66, -.69], fourth: [8.2, -5.9], escape: [4.6, -9.4], pallet: [1.0, -10.2], balance: [-4, -10] };
 const LEVEL_OF = { balance: 0, cock: 0, pallet: 1, palletBridge: 1, barrelBridge: 2, trainBridge: 2, centre: 3, third: 3, fourth: 3, escape: 3, barrel: 4, plate: 5 };
-// where the leader lines of the labels land
-const ANCHORS = [[-9.0, -13.2, 3.7], [1.65, -14.55, 2.2], [11.0, 6.2, 3.1], [-3.3, 3.45, 1.6], [-13.0, 9.3, 1.8], [17.0, -6.2, 0]];
+// where the leader lines of the labels land: on the side of each part that faces the column, right or (portrait) left
+const ANCHORS = {
+  right: [[1.25, -10.6, 2.35], [3.1, -9.6, 1.5], [17.2, 1.2, 3.0], [12.1, -5.9, 1.3], [-0.2, 9.4, 1.6], [17.0, -6.2, 0]],
+  left: [[-9.0, -13.2, 3.7], [1.65, -14.55, 2.2], [-14.6, 8.2, 3.0], [-3.3, 3.45, 1.6], [-13.0, 9.3, 1.8], [-16.8, -6.6, 0]],
+};
 
 // hairspring: a flat coil that breathes. t = 0 at the collet turns with the balance, t = 1 is held by the stud
 function hairspring(fin, group) {
@@ -54,13 +57,16 @@ export function createCalibre(items, fin) {
     levels[k].add(g);
   }
   const hs = hairspring(fin, groups[0]); hs.mesh.position.set(...AXIS.balance, 0); levels[0].add(hs.mesh);
-  const anchors = ANCHORS.map((p, i) => { const o = new THREE.Object3D(); o.position.set(...p); levels[i].add(o); return o; });
+  const anchors = ANCHORS.right.map((p, i) => { const o = new THREE.Object3D(); levels[i].add(o); return o; });
+  let side = '';
+  function setSide(s) { if (s !== side) { side = s; anchors.forEach((o, i) => o.position.set(...ANCHORS[s][i])); } }
+  setSide('right');
 
   const sep = new Float32Array(6);
   function setExplode(e) {
     for (let k = 0; k < 5; k++) {
       const t = ease(clamp01((e - .085 * k) / .58)); sep[k] = t;
-      levels[k].position.z = (5 - k) * STEP_MM * t;
+      levels[k].position.z = RISE[k] * t;
     }
     sep[5] = sep[4];
     // baked shade between neighbours lifts as soon as they part
@@ -81,5 +87,5 @@ export function createCalibre(items, fin) {
     movers.centre.rotation.z = ((T % 3600) / 3600) * TAU;
     movers.barrel.rotation.z = -((T % 28800) / 28800) * TAU;
   }
-  return { root, levels, groups, anchors, sep, setExplode, update, meshes };
+  return { root, levels, groups, anchors, setSide, sep, setExplode, update, meshes };
 }
