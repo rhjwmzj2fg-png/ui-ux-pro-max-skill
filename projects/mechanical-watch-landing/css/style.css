@@ -447,6 +447,7 @@ main { position: relative; }
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .noscript { position: fixed; left: var(--pad); bottom: 100px; z-index: 30; margin: 0; }
+.no-webgl .swatches, .no-webgl .btn-draw { display: none; } /* nothing to paint or to draw */
 /* a jump past the next section fades the page through this (js/scroll.js jump) */
 #veil { position: fixed; inset: 0; z-index: 15; background: var(--bg); opacity: 0; pointer-events: none; }
 

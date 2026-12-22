@@ -200,8 +200,9 @@ const CHOREO = [
   // dive -> time: a fresh sheet of paper comes up over the water, daylight returns, the lume dies away last
   { sea: [0.02, 0.84], deep: [0.18, 0.8], day: [0.18, 0.8], lume: [0.3, 1], water: [0, 0.6], life: [0, 0.4], rroom: [0, 0.4], shadow: [0.7, 1], glow: [0.6, 1] },
 ];
-// the turn keys ease more gently (smoothstep), the rest settle softer still (smootherstep)
-const TURN = { rx: 1, ry: 1, rz: 1, sea: 1 };
+// the turn keys ease more gently (smoothstep), the rest settle softer still (smootherstep). The two explodes run
+// evenly: every part has an ease of its own (setExplode), and one ease on top of another makes it dart
+const TURN = { rx: 1, ry: 1, rz: 1, sea: 1 }, EVEN = { e3: 1, e4: 1 };
 // background lines: the lower sheet (B) trails the upper one (A, C), so the layers slide past each other.
 // Portrait: the copy comes in across the bottom of the screen, so the lines are up and out of its way
 // before it does (u 0.5)
@@ -227,7 +228,7 @@ export function transitionState(i, a, b, u, motion, out = {}, tall = false) {
   for (const key in b) {
     const win = ch[key] || lw[key];
     let w = w0;
-    if (win) { const t = clamp01((u - win[0]) / (win[1] - win[0])); w = TURN[key] ? sstep(t) : smoother(t); }
+    if (win) { const t = clamp01((u - win[0]) / (win[1] - win[0])); w = EVEN[key] ? t : TURN[key] ? sstep(t) : smoother(t); }
     else if (TURN[key]) w = sstep(u);
     out[key] = a[key] + (b[key] - a[key]) * w;
   }
