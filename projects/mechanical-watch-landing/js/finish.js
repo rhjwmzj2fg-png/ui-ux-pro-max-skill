@@ -57,6 +57,27 @@ float hourOf(vec2 p) { return atan(p.x, p.y) / .5235988; }
 float marker(vec2 p) { return markerAt(p, floor(hourOf(p) + .5)); } // the nearest one
 `;
 
+// the edge of the lume in the markers and hands, each in its own place at twelve o'clock (mm, below zero inside):
+// 1 the triangle, 2 a bar, 3 a disc, 4 the hour hand, 5 the minute hand, 6 the seconds hand
+const SEAM = { mark12: 1, bar: 2, dot: 3, hour: 4, minute: 5, second: 6 };
+const SEAM_GLSL = /* glsl */`
+uniform float uSeam;
+float bar(vec2 p, vec2 b, float r) { vec2 e = abs(p) - b + r; return length(max(e, 0.)) + min(max(e.x, e.y), 0.) - r; }
+float lumeEdge(vec2 p) {
+  p.x = abs(p.x);
+  if (uSeam < 1.5) return max(p.y - 12.91, dot(p - vec2(0., 8.72), vec2(.9255, -.3786)) + .21);
+  if (uSeam < 2.5) return bar(p - vec2(0., 11.18), vec2(.655, 1.99), .10);
+  if (uSeam < 3.5) return length(p - vec2(0., 11.92)) - 1.12;
+  if (uSeam < 4.5) {
+    vec2 q = p - vec2(0., 5.36); float l = length(q);
+    float spoke = min(q.y < 0. ? q.x : l, dot(q, vec2(.866, .5)) > 0. ? abs(q.x * .5 - q.y * .866) : l);
+    return min(max(l - 1.26, .125 - spoke), min(bar(p - vec2(0., 2.71), vec2(.27, .99), .06), max(7.06 - p.y, dot(p - vec2(.36, 7.06), vec2(.9363, .3511)))));
+  }
+  if (uSeam < 5.5) return max(max(p.x - .37, 2.75 - p.y), dot(p - vec2(.37, 11.15), vec2(.9556, .2947)));
+  return length(p - vec2(0., 7.9)) - .6;
+}
+`;
+
 const VERT = /* glsl */`
 #ifndef SPRING
 attribute vec4 _vis0, _vis1;
@@ -153,6 +174,9 @@ float markShade(vec2 p) {
 #ifdef CERAMIC
 uniform vec3 uBodyB; uniform float uWipe;
 #endif
+#ifdef INLAY
+${SEAM_GLSL}
+#endif
 ${STUDIO_GLSL}
 ${SWELL_GLSL}
 vec3 toWorld(vec3 v) { return mat3(modelMatrix) * v; }
@@ -176,11 +200,25 @@ void main() {
     n = normalize(mix(n, axis, smoothstep(.012, .045, length(fwidth(vP)) * .7)));   // from afar the walls of an engraving are thinner than a pixel and pass for its floor
     #endif
   #endif
-  float far = 0.;
+  float far = 0., seam = 0.;
   #ifdef INLAY
-    // the seam between a frame and its lume: from afar it is thinner than a pixel, so it closes instead of breaking into dots
-    far = smoothstep(.016, .05, length(fwidth(vP)) * .7);
-    n = normalize(mix(n, normalize(toWorld(vec3(0., 0., 1.))), far * smoothstep(.62, .30, vOpen)));
+    // the groove between a frame and its lume is a few pixels wide at best: its walls would break into dots, so they give way
+    // to a drawn line, never thinner than a pixel
+    float mmpx = length(fwidth(vP)) * .7;
+    if (uSeam > .5) {
+      mmpx = length(fwidth(vP.xy)) * .7;   // across the dial: the walls of the groove count as near as its floor
+      float e = lumeEdge(vP.xy), w = max(fwidth(e), 1e-4), a = abs(e);
+      #ifdef BODY
+      float near = smoothstep(.13, .09, a) * smoothstep(.007, .018, mmpx);
+      #else
+      float near = max(smoothstep(.05, .02, a) * smoothstep(.007, .018, mmpx), smoothstep(.11, .09, a) * smoothstep(.04, .09, mmpx));   // the bevel of the frame stays until it is about a pixel wide
+      #endif
+      n = normalize(mix(n, normalize(toWorld(vec3(0., 0., 1.))), near)); far = near;
+      seam = clamp(.5 + (max(.028, .5 * w) - abs(e + .014)) / w, 0., 1.) * smoothstep(.007, .018, mmpx) * smoothstep(.13, .05, mmpx);
+    } else {
+      far = smoothstep(.016, .05, mmpx);
+      n = normalize(mix(n, normalize(toWorld(vec3(0., 0., 1.))), far * smoothstep(.62, .30, vOpen)));
+    }
   #endif
   vec3 dx = dFdx(vN), dy = dFdy(vN);
   float curve = min(dot(dx, dx) + dot(dy, dy), .35);
@@ -196,7 +234,7 @@ void main() {
     #ifndef BAND
     blur = mix(blur, .30, smoothstep(.75, .95, abs(dot(n, normalize(toWorld(vec3(1., 0., 0.)))))));   // the long flanks read as one soft gradient
     #endif
-    float g = grain(vec2(vP.x * 1.9, vP.y * .035)) + .6 * grain(vec2(vP.x * .43 + .2, vP.y * .018));
+    float g = grain(vec2(vP.x * 1.9, vP.y * .0075)) + .6 * grain(vec2(vP.x * .43 + .2, vP.y * .005));   // hairlines one to three millimetres long
     n = normalize(n + B * g * .075 * uFin.z); tone += g * .10 * uFin.z; spread = uFin.y;
   #elif FIN == 2 || FIN == 5 || FIN == 7
     vec2 rd = vP.xy; float rr = max(length(rd), .05); rd /= rr;
@@ -237,10 +275,10 @@ void main() {
       vec2 o = q - c - .5; float l = length(o); if (l < .84) { best = o; bd = l; }
     }
     // calmer at a glancing angle, where the fans of the rings would add up to a weave
-    float soft = clamp(1.5 - px / S * 3., 0., 1.) * mix(.38, 1., smoothstep(.25, .8, dot(n, v))); vec2 rd = best / max(bd, .02);
+    float soft = clamp(1.5 - px / S * 3., 0., 1.) * mix(.10, 1., smoothstep(.30, .85, dot(n, v))); vec2 rd = best / max(bd, .02);
     vec3 tl = vec3(-rd.y, rd.x, 0.); T = toWorld(tl); T = normalize(T - n * dot(T, n)); B = cross(n, T);
     float g = grain(vec2(bd * 1.9 + dot(floor(q - best + .5), vec2(.37, .73)), .4));
-    n = normalize(n + (B * (g * .06 * uFin.z + (bd - .42) * .16)) * soft); tone += (g * .07 - .16 * smoothstep(.74, .84, bd)) * soft; spread = mix(uFin.y * .8, uFin.y, soft);
+    n = normalize(n + (B * (g * .06 * uFin.z + (bd - .42) * .16)) * soft); tone += (g * .07 - .16 * smoothstep(.74, .84, bd)) * soft; spread = uFin.y * mix(.2, 1., soft);
     #define ISO (1. - soft)
   #elif FIN == 6
     vec3 zl = toWorld(vec3(0., 0., 1.)); T = cross(n, zl); T = dot(T, T) > .01 ? normalize(T) : vec3(1., 0., 0.); B = cross(n, T);
@@ -253,7 +291,7 @@ void main() {
   float s2 = blur * blur + curve * .55;
   vec3 dB = 2. * (dot(B, v) * n + nv * B) * spread, dT = 2. * (dot(T, v) * n + nv * T) * blur * .35;
   #if FIN == 4
-  s2 += ISO * .05;
+  s2 += ISO * .09;   // rings seen together scatter the light evenly
   #endif
   #ifdef DIAL
     // lacquer over a sunray-brushed base: the mirror on top, the fan of light below
@@ -301,6 +339,7 @@ void main() {
   #ifdef GLOW
     col += vec3(.17, .92, .60) * uGlow * uGlowSelf * (.95 + .35 * nv);
   #endif
+  col *= 1. - .62 * seam;
   col = film(col * uExposure);
   if (uSurf.w > .001) {
     // what is under the water line goes green and dim; the line itself is a bright thread
@@ -339,7 +378,7 @@ export function createFinishes(renderer, studio) {
   };
   const all = [];
   // group: { fade, apart } uniform objects of the part the surface belongs to
-  function make(name, group, { band = false } = {}) {
+  function make(name, group, { band = false, seam = '' } = {}) {
     const t = TABLE[name]; if (!t) throw new Error('no finish: ' + name);
     const defines = { FIN: t.fin };
     if (band) defines.BAND = 1;
@@ -354,7 +393,7 @@ export function createFinishes(renderer, studio) {
       name, defines, vertexShader: VERT, fragmentShader: FRAG, premultipliedAlpha: true,
       uniforms: {
         ...studio.uniforms, uDraw: shared.draw, uWash: { value: new THREE.Vector4(...pale) }, uNoise: { value: noise }, uF0: { value: new THREE.Vector3(...t.f0) }, uBody: own, uEdge: { value: new THREE.Vector3(...(t.edge || [1, 1, 1])) },
-        uFin: { value: new THREE.Vector4(t.r, t.b || 0, t.n || 0, 0) }, uFade: group.fade, uApart: group.apart, uGlowSelf: group.glow || { value: 1 }, uLoop: group.loop || { value: new THREE.Vector3(31, 23.386, 0) },
+        uSeam: { value: SEAM[seam] || 0 }, uFin: { value: new THREE.Vector4(t.r, t.b || 0, t.n || 0, 0) }, uFade: group.fade, uApart: group.apart, uGlowSelf: group.glow || { value: 1 }, uLoop: group.loop || { value: new THREE.Vector3(31, 23.386, 0) },
         ...(name === 'dial' ? { uBodyB: shared.dialB, uWipe: shared.dialWipe, uSun: shared.sunA, uSunB: shared.sunB, uHands: shared.hands, uKey: shared.key } : {}),
         ...(t.body === 'ceramic' ? { uBodyB: shared.bezelB, uWipe: shared.bezelWipe } : {}),
       },

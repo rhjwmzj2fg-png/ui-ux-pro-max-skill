@@ -36,7 +36,9 @@ def build_flute():
                 s = q; print('flute fillet', c); break
         except Exception as ex:
             print('flute fillet failed', c, ex)
-    m = tess(s, lambda f: None if abs(abs(math.atan2(f.c[1], f.c[0])) - a) < 1e-4 and f.type == 'PLANE' else 'polish', .018, .42)
+    # the floor of the groove lies under the insert for good: left out
+    hidden = lambda f: 2.2 < f.c[2] < 2.7 and 17.5 < math.hypot(f.c[0], f.c[1]) < 20.4
+    m = tess(s, lambda f: None if hidden(f) or (abs(abs(math.atan2(f.c[1], f.c[0])) - a) < 1e-4 and f.type == 'PLANE') else 'polish', .018, .42)
     return clean(m).moved(rot('z', math.pi / 2 + a))
 
 

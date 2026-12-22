@@ -85,8 +85,9 @@ export function buildWatch(items, fin, studio) {
     groups[n] = { fade: { value: 1 }, apart: { value: 0 }, glow: { value: 1 }, mats: [], veils: [] };
   }
   const mats = new Map();
+  const framed = (mat) => mat === 'hand' || mat === 'lume'; // the markers and hands know the outline of their lume
   const matFor = (mat, part, opt = {}) => {
-    const key = `${part}:${mat}:${opt.band ? 1 : 0}`;
+    const key = `${part}:${mat}:${opt.band ? 1 : 0}:${opt.seam || ''}`;
     if (!mats.has(key)) {
       const m = fin.make(mat, groups[part], opt);
       m.blending = THREE.NoBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendEquation = THREE.AddEquation;
@@ -100,7 +101,7 @@ export function buildWatch(items, fin, studio) {
     const it = items.get(name), g = new THREE.Group(); g.name = name;
     for (const p of it.prims) {
       if (p.mat === 'glass') continue;
-      const m = matFor(p.mat, part, opt);
+      const m = matFor(p.mat, part, framed(p.mat) ? { ...opt, seam: name } : opt);
       let mesh;
       if (opt.poses) { mesh = new THREE.InstancedMesh(p.geo, m, opt.poses.length); opt.poses.forEach((q, i) => mesh.setMatrixAt(i, q)); mesh.frustumCulled = false; }
       else if (opt.band) {

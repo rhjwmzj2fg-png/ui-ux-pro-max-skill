@@ -1,6 +1,8 @@
 // The background: three lines that are the cut edges of paper sheets lying on each other. Geometry
 // comes from the blended section state, so a layout change morphs together with the camera;
-// explode, drift and parallax are applied on top.
+// explode, drift and parallax are applied on top. While the watch comes apart the sheets lift off
+// each other: the shadows grow longer and softer and the two junctions glide apart along A, but
+// the lines stay closed.
 //   The sheet above A (top left) lies on top of everything. Under A lie the two lower sheets, which
 //   B divides; the one left of B lies on the one right of it. The wedge between C and A is a sheet
 //   under the top one. Every upper sheet casts a soft shadow on the one below (a tight contact
@@ -209,20 +211,16 @@ export function createLines(svg) {
     const p1x = a1x + dx * (M + sa) + px, p1y = a1y + dy * (M + sa) + py;
     put(A, 0, p0x, p0y, p1x, p1y);
 
-    // B and C end on A. With the sway their junctions glide along A (in opposite directions);
-    // the explode pushes them off A and opens the junction, the reassembly closes it again.
+    // B and C end on A. Their junctions glide along A in opposite directions: with the sway, and
+    // away from each other while the watch comes apart (part, px).
     // minY: lowest the start may sit after the explode spread (C keeps under the calibre labels)
-    const side = (sx, sy, t, phase, el, i, depth, minY = -Infinity) => {
-      const tx = a0x + (a1x - a0x) * t + dx * 10 * phase, ty = a0y + (a1y - a0y) * t + dy * 10 * phase;
+    const side = (sx, sy, t, phase, el, i, depth, part, minY = -Infinity) => {
+      const slide = 10 * phase + part * lx;
+      const tx = a0x + (a1x - a0x) * t + dx * slide, ty = a0y + (a1y - a0y) * t + dy * slide;
       const sgn = Math.sign((sx - a0x) * nx + (sy - a0y) * ny) || 1;
       const spread = 18 * lx * sgn;
       sy = Math.max(sy, minY - ny * spread);
-      let ux = tx - sx, uy = ty - sy;
-      const l = Math.hypot(ux, uy) || 1;
-      ux /= l; uy /= l;
-      const sin = Math.max(0.3, Math.abs(ux * dy - uy * dx));
-      const gap = (22 * lx) / sin; // at most ~40 px off A, perpendicular
-      const ex = tx - ux * gap + nx * spread + px, ey = ty - uy * gap + ny * spread + py;
+      const ex = tx + px, ey = ty + py;
       // the start always runs off screen, however far the spread moved it: walk back from it to
       // the first viewport edge the line meets
       const ox = sx + nx * spread + px * depth, oy = sy + ny * spread + py * depth;
@@ -239,14 +237,15 @@ export function createLines(svg) {
       if (kx * dx + ky * dy < 0) { kx = -kx; ky = -ky; }
       return { bx, by, ex, ey, kx, ky, sgn };
     };
-    const b = side(bSx, bSy, s.Bt, drift, B, 4, 0.6);
+    const glide = 0.06 * L;
+    const b = side(bSx, bSy, s.Bt, drift, B, 4, 0.6, -glide);
     let minY = -Infinity;
     if (below > 0) {
       // under the label column, but still on its side of A
       const yA = a0y + ((a1y - a0y) * (s.Cx * W - a0x)) / (a1x - a0x || 1);
       minY = Math.min(s.Cy * H + Math.max(0, below + 22 - s.Cy * H) * clamp01(s.labels || 0), yA - 24);
     }
-    const c = side(s.Cx * W, cSy, s.Ct, -drift, C, 8, 1, minY);
+    const c = side(s.Cx * W, cSy, s.Ct, -drift, C, 8, 1, glide, minY);
 
     // the highlights: a hairline along each upper sheet's edge
     const lnx = nx * b.sgn, lny = ny * b.sgn; // from A into the lower sheets
@@ -257,17 +256,17 @@ export function createLines(svg) {
 
     const D = 3 * (W + H);
     const qx = p0x, qy = p0y; // a point of A as drawn
+    const lift = 1 + 0.55 * lx, fl = len.l * lift, fr = len.r * lift, fb = len.b * lift; // the reach of the shadows
 
     // A: everything on B's side of A, the lower sheets
     poly(SL, 'l', [
       [qx - dx * D, qy - dy * D], [qx + dx * D, qy + dy * D],
       [qx + dx * D + lnx * D, qy + dy * D + lny * D], [qx - dx * D + lnx * D, qy - dy * D + lny * D],
     ]);
-    grad(GL, 'gl', qx, qy, qx + lnx * len.l, qy + lny * len.l);
+    grad(GL, 'gl', qx, qy, qx + lnx * fl, qy + lny * fl);
 
     // C and B: a strip along the line, w px wide, on the lower sheet's side. Its end runs from the
-    // tip parallel to A, so at rest it closes on A with no wedge of bare page, and an open junction
-    // shows an even band of page between the strip and A
+    // tip parallel to A, so it closes on A with no wedge of bare page
     const strip = (o, w) => {
       let ex = dx, ey = dy;
       if (ex * o.kx + ey * o.ky < 0) { ex = -ex; ey = -ey; }
@@ -275,11 +274,11 @@ export function createLines(svg) {
       return [[o.bx, o.by], [o.ex, o.ey], [o.ex + ex * t, o.ey + ey * t], [o.bx + o.kx * w, o.by + o.ky * w]];
     };
     // C: into the wedge, kept above A
-    poly(SR, 'r', clipHalf(strip(c, len.r), qx, qy, -lnx, -lny));
-    grad(GR, 'gr', c.ex, c.ey, c.ex + c.kx * len.r, c.ey + c.ky * len.r);
+    poly(SR, 'r', clipHalf(strip(c, fr), qx, qy, -lnx, -lny));
+    grad(GR, 'gr', c.ex, c.ey, c.ex + c.kx * fr, c.ey + c.ky * fr);
     // B: onto the right lower sheet, kept under A
-    poly(SB, 'b', clipHalf(strip(b, len.b), qx, qy, lnx, lny));
-    grad(GB, 'gb', b.ex, b.ey, b.ex + b.kx * len.b, b.ey + b.ky * len.b);
+    poly(SB, 'b', clipHalf(strip(b, fb), qx, qy, lnx, lny));
+    grad(GB, 'gb', b.ex, b.ey, b.ex + b.kx * fb, b.ey + b.ky * fb);
 
     // lowest point of the lines over x 0..colR
     let low = 0;

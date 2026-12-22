@@ -42,8 +42,8 @@ def case_middle():
     body = body.intersect(prof)
     # slots between the lugs, down to a seat concentric with the case
     for s in (1, -1):
-        slot = cq.Workplane('XY', origin=(0, 0, -9)).rect(2 * TIP_XI, 18).extrude(14).translate((0, s * (19.6 + 9), 0))
-        body = body.cut(slot)
+        slot = cq.Workplane('XY', origin=(0, 0, -9)).rect(2 * TIP_XI, 24).extrude(14).translate((0, s * (14 + 12), 0)).cut(disc(19.6, -10, 6))
+        body = body.cut(slot)   # its edge stays under the bezel all the way
     return body
 
 
@@ -54,6 +54,16 @@ def sel_edges(body, fn):
 
 def build_case():
     body = case_middle()
+    # the lower bevel goes first: the solver takes these edges only while the body is plain
+    def bottom_outer(e):
+        bb = e.BoundingBox(); c = e.Center()
+        return bb.zmax < Z_BOT + 1e-2 and math.hypot(c.x, c.y) > 17 and abs(c.x) > 12.5 and bb.ymax - bb.ymin > .5
+    e4 = sel_edges(body, bottom_outer)
+    print('bottom edges', len(e4.vals()))
+    try:
+        body = e4.chamfer(0.3)
+    except Exception as ex:
+        print('bottom chamfer failed', ex)
     end = TIP_Y + 1.6
     def outer_top(e):
         c = e.Center(); bb = e.BoundingBox()
@@ -72,15 +82,6 @@ def build_case():
         body = e3.chamfer(0.16)
     except Exception as ex:
         print('inner chamfer failed', ex)
-    def bottom_outer(e):
-        bb = e.BoundingBox(); c = e.Center()
-        return bb.zmax < Z_BOT + 1e-2 and math.hypot(c.x, c.y) > 17 and abs(c.x) > 12.5 and bb.ymax - bb.ymin > .5
-    e4 = sel_edges(body, bottom_outer)
-    print('bottom edges', len(e4.vals()))
-    try:
-        body = e4.chamfer(0.3)
-    except Exception as ex:
-        print('bottom chamfer failed', ex)
     # lug tips: cut to length, with a polished bevel above and a small one below
     zt = lug_top(TIP_Y - .3)
     for s_ in (1, -1):
