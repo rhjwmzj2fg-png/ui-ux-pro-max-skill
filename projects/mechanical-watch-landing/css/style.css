@@ -74,8 +74,17 @@ html.lenis, html.lenis body { height: auto; }
 #sea { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; display: block; visibility: hidden; }
 /* the grain of the paper (ui.js, paper): over the page, the lines and the waves, under the copy and the watch */
 #grain { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
-/* dimension lines of the drawing (js/drawing.js) */
+/* the drawing (js/drawing.js): a sheet of tracing paper under the watch, its edge and shadow over it, the dimensions on top */
+#sheet, #sheet-edge { position: fixed; left: 0; top: 0; pointer-events: none; visibility: hidden; will-change: transform; }
+#sheet { width: 100%; height: 100%; z-index: 2; background: linear-gradient(100deg, rgba(247, 249, 244, .86), rgba(241, 244, 238, .74) 42%, rgba(245, 247, 242, .82)); }
+#sheet-edge { width: 44px; height: 100%; margin-left: -44px; z-index: 5; border-right: 1.5px solid var(--accent); background: linear-gradient(to left, rgba(52, 66, 52, .24), rgba(52, 66, 52, .085) 32%, rgba(52, 66, 52, 0)); }
+#sheet-edge.tall { width: 100%; height: 44px; margin: 0; border: 0; border-top: 1.5px solid var(--accent); background: linear-gradient(to bottom, rgba(52, 66, 52, .20), rgba(52, 66, 52, .07) 32%, rgba(52, 66, 52, 0)); }
 #dims { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; overflow: visible; visibility: hidden; }
+#dims path { fill: none; stroke: var(--ink); stroke-width: 1; }
+#dims .dim-c { stroke: var(--accent); stroke-width: .9; stroke-dasharray: 15 4 2.5 4; }
+#dims .dim-j { stroke-width: .8; stroke-opacity: .72; }
+#dims .dim-a { fill: var(--ink); stroke: none; }
+#dims .dim-t { fill: var(--ink); font: italic 500 22px/1 var(--serif); font-variant-numeric: lining-nums tabular-nums; }
 /* the pad that lets the hand turn the watch (js/turn.js): sideways it turns, up and down the page scrolls */
 #pad {
   position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 2; border-radius: 50%;

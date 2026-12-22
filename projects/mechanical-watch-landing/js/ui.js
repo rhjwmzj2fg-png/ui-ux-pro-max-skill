@@ -52,10 +52,9 @@ export function preloader() {
           if (gone) return;
           gone = true; arrived = null;
           shown = 1; paint();
-          gsap.to(root, {
-            autoAlpha: 0, duration: reduced ? 0.2 : 0.7, delay: reduced ? 0 : 0.25, ease: 'power2.out',
-            onComplete: () => { root.remove(); res(); },
-          });
+          // the watch under it starts to move while the dial is still melting into it
+          gsap.to(root, { autoAlpha: 0, duration: reduced ? 0.2 : 0.7, delay: reduced ? 0 : 0.2, ease: 'power2.out', onComplete: () => root.remove() });
+          gsap.delayedCall(reduced ? 0.2 : 0.5, res);
         };
         if (reduced) { finish(); return; }
         // let the hands come round to twelve first

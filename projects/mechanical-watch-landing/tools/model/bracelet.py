@@ -92,12 +92,12 @@ def link(x0, x1, L, edge_out=None, ends=(.62, .62)):
 
 
 def link_pin(x):
-    """a slotted link screw in the outer flank"""
+    """a slotted link screw in the outer flank: the head, and the shadow of its seat on the steel"""
     from plate import circle, box, bevel_extrude, lathe
     m = Mesh()
-    bevel_extrude(circle(0, 0, .72, 28).difference(box(-1, -.11, 1, .11)), 0, .05, top=(.03, .03), mats=('polish',) * 4, mesh=m, caps=(True, False))
-    m.merge(lathe([(.72, -.05), (0, -.05)], 'dark', 28))
-    return m.moved(trans(x, 0, 0) @ rot('y', math.pi / 2))
+    bevel_extrude(circle(0, 0, .70, 36).difference(box(-1, -.105, 1, .105)), 0, .05, top=(.035, .035), mats=('polish',) * 4, mesh=m, caps=(True, False))
+    m.merge(lathe([(.80, .006), (0, .006)], 'dark', 36))
+    return m.moved(trans(x, 0, 0) @ rot('y', math.pi / 2) @ rot('z', .7))
 
 
 def end_link():
@@ -135,19 +135,28 @@ def end_link():
 
 
 def clasp():
-    """folding clasp cover: a bent plate over the last links with a safety catch; flat space, centred at the bottom of the loop"""
+    """folding clasp: the cover and the flip lock over its end, two bevelled plates with a hairline between them. Flat
+    space, centred at the bottom of the loop; place() bends it"""
     L = 2 * (180 - PHI_CLASP) * DEG * R_LOOP
-    W = 17.5
-    b = cq.Workplane('XY').box(W, L, 3.5).translate((0, 0, .35))
-    b = b.edges('|X').edges('>Z').fillet(.9)
-    b = b.edges('|Z').fillet(.5)
-    try: b = b.faces('>Z').edges().chamfer(.22)
-    except Exception as ex: print('clasp chamfer', ex)
-    # the split line of the flip lock and its lip
-    b = b.cut(cq.Workplane('XY').box(W + 2, .16, 2.4).translate((0, -L / 2 + 9.4, 1.6)))
-    b = b.cut(cq.Workplane('XY').box(3.4, 1.5, 1.2).translate((0, -L / 2 + 9.4, 2.4)))
-    m = clean(tess(b, lambda f: 'satin' if f.n[2] > .8 else 'polish', .02, .42))
-    return subdivide(m, 1, 1.3)
+    W, H, top, seam = 17.5, 3.5, 2.1, -L / 2 + 10.6
+    def plate(y0, y1, end):
+        """a plate from y0 to y1, its free end rounded"""
+        b = cq.Workplane('XY').box(W, y1 - y0, H).translate((0, (y0 + y1) / 2, top - H / 2))
+        b = b.newObject([e for e in b.edges('|Z').vals() if abs(e.Center().y - end) < .01]).fillet(.6)
+        def rim(e):
+            c, bb = e.Center(), e.BoundingBox(); return abs(bb.zmin - top) < 1e-4 and abs(bb.zmax - top) < 1e-4 and abs(c.y - end) > 1.2
+        far = b.newObject([e for e in b.edges().vals() if e.BoundingBox().zmin > top - 1e-4 and not rim(e)]).fillet(.42)
+        return far.newObject([e for e in far.edges().vals() if rim(e)]).chamfer(.26)
+    cover, lock = plate(seam + .07, L / 2, L / 2), plate(-L / 2, seam - .07, -L / 2)
+    # a scoop in the cover for the fingernail that opens the lock, and the lip it catches
+    cover = cover.cut(cq.Workplane('XY').sphere(4.2).translate((0, seam, top + 3.15)))
+    lip = cq.Workplane('YZ', origin=(-2.7, 0, 0)).center(seam - .95, top - .30).circle(.62).extrude(5.4).faces('<X or >X').edges().fillet(.28)
+    # the row of holes for fine adjustment, in both flanks
+    for k in range(4):
+        cover = cover.cut(cq.Workplane('YZ', origin=(-W, 0, 0)).center(L / 2 - 4.4 - k * 2.5, .55).circle(.46).extrude(2 * W))
+    m = Mesh()
+    for b in (cover, lock, lip): m.merge(tess(b, lambda f: 'satin' if f.n[2] > .97 and f.type == 'PLANE' else 'polish', .012, .3))
+    return subdivide(clean(m), 1, 1.3)
 
 
 def build_bracelet():

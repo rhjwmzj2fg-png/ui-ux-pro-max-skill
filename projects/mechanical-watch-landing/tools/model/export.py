@@ -1,13 +1,40 @@
-"""items.pkl -> raw arrays for the packer, plus the crease lines used by the technical drawing"""
+"""items.pkl -> raw arrays for the packer, plus the lines of the technical drawing: creases, and the contours of rounded
+shapes as seen from the front and from the crown's side"""
 import json, pickle, sys
 import numpy as np
 from cadkit import *
 from head import ins_z
+import bracelet
 
-CREASE = dict(case=24, crown=32, flute=40, insert=60, pearl=30, crystal=30, dial=60, rehaut=30, mark12=40, bar=40, dot=40, hour=40, minute=40, second=40, linkR=30, linkC=30, end=30)
+CREASE = dict(case=24, crown=32, flute=40, insert=60, pearl=30, crystal=30, rehaut=30, mark12=40, bar=40, dot=40, hour=40, minute=40, second=40, linkR=30, linkC=30, end=30, back=30)
 
-# engraved and printed shapes have two outlines a hair apart: draw the upper one
-UPPER = dict(insert=lambda p: p[:, 2] > ins_z(np.hypot(p[:, 0], p[:, 1])) - .03, dial=lambda p: p[:, 2] > .008)
+# engraved shapes have two outlines a hair apart: draw the upper one; the lettering of the case back never faces the drawing
+UPPER = dict(insert=lambda p: p[:, 2] > ins_z(np.hypot(p[:, 0], p[:, 1])) - .03, back=lambda p: np.hypot(p[:, 0], p[:, 1]) > 17.9)
+
+# rounded shapes have no edge where they turn away from the eye: (direction of the eye, items)
+CONTOUR = {'contour:front': ((0, 0, 1), ('crown', 'linkR', 'linkL', 'linkC', 'pearl'), 0),
+           'contour:side': ((1, 0, 0), ('case', 'crown', 'flute', 'pearl', 'crystal', 'back'), 0),
+           'contour:flute': ((0, 0, 1), ('flute',), .08)}     # one tooth, drawn sixty times: the rim where its rounded edge meets the wall
+
+
+def contour(it, eye, names, level=0, tiny=.02):
+    """segments across triangles where n.eye passes the level: a smooth line even on a coarse mesh. Walls along the eye are left out"""
+    out = []
+    for name in names:
+        d = it[name]
+        for k, p in d['prims'].items():
+            m = Mesh(); m.prims[k] = (p['v'], p['n'], p['t'])
+            for w in ([m.map(bracelet.place(ph, s, True)) for ph, s in d['bend']] if d.get('bend') else [m.moved(M) for M in (d['poses'] if not level else [np.eye(4)])]):
+                V, N, T = w.prims[k]; g = N @ np.array(eye, float) - level; G = g[T]
+                t = T[(G.max(1) > tiny) & (G.min(1) < -tiny)]
+                for tr in t:
+                    q = []
+                    for a, b in ((0, 1), (1, 2), (2, 0)):
+                        ga, gb = g[tr[a]], g[tr[b]]
+                        if ga * gb < 0: f = ga / (ga - gb); q.append(V[tr[a]] + f * (V[tr[b]] - V[tr[a]]))
+                    if len(q) == 2 and np.linalg.norm(q[0] - q[1]) > 1e-3: out += q
+    s = np.array(out).reshape(-1, 2, 3)
+    return s[s[:, :, 2].mean(1) > -26].reshape(-1, 3)      # what lies deeper is behind the watch
 
 
 def creases(prims, deg, skip=('slot',), keep=None):
@@ -47,7 +74,7 @@ def link_outline(prims):
     V = np.vstack([p['v'] for p in prims.values()]); x, y, z = np.abs(V[:, 0]).max() - .06, np.abs(V[:, 1]).max(), V[:, 2].max(); out = []
     for sx in (-1, 1):
         t = np.linspace(-y + .4, y - .4, 7); out += [p for a, b in zip(t[:-1], t[1:]) for p in ((sx * x, a, z - .05), (sx * x, b, z - .05))]
-    for sy in (-1, 1): out += [(-x, sy * (y - .42), z), (x, sy * (y - .42), z), (-x, sy * (y - .02), z - .5), (x, sy * (y - .02), z - .5)]
+    for sy in (-1, 1): out += [(-x, sy * (y - .42), z), (x, sy * (y - .42), z)]
     return np.array(out)
 
 
@@ -69,6 +96,10 @@ def main(src='out/items.pkl', dst='out/raw'):
         if n in CREASE:
             s = creases(d['prims'], CREASE[n], keep=UPPER.get(n)) if n != 'linkC' else link_outline(d['prims']); m['lines'] = put(s.astype('<f4')); total += len(s) // 2
         meta.append(m)
+    for n, (eye, names, level) in CONTOUR.items():
+        s = contour(it, eye, names, level)
+        if n == 'contour:flute': s = np.vstack([s, s[s[:, 0].argmax()], (rot('z', -TAU / 60) @ np.append(s[s[:, 0].argmin()], 1))[:3]])   # the land between two teeth
+        meta.append(dict(name=n, group='drawing', prims=[], lines=put(s.astype('<f4')))); total += len(s) // 2
     open(dst + '.bin', 'wb').write(blob); json.dump(meta, open(dst + '.json', 'w'))
     print('raw', len(blob) // 1024, 'KB, crease segments', total, {m['name']: m['lines'][1] // 6 for m in meta if 'lines' in m})
 

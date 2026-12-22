@@ -7,16 +7,17 @@ import { createStudio } from './studio.js';
 import { createFinishes } from './finish.js';
 import { buildWatch } from './watch.js';
 import { createCalibre } from './calibre.js';
-import { SECTIONS, TRANSITION_TIME, DIVE, MAX_DEPTH, sectionState, transitionState } from './config.js';
+import { SECTIONS, TRANSITION_TIME, DIVE, TIME, MAX_DEPTH, sectionState, transitionState } from './config.js';
 import { createSea, createGauge, swell, DARK, FRESH } from './dive.js';
 import { createTurn } from './turn.js';
+import { createDrawing } from './drawing.js';
 import { createLines } from './lines.js';
 import { createScroll } from './scroll.js';
 import { createLabels } from './labels.js';
 import { createSound } from './sound.js';
 import { preloader, paper, createCopy, hud as createHud, overlays, fullscreen, stopwatch, swatches, clockText, toast } from './ui.js';
 
-const MODELS = [{ url: 'models/submarine.glb', size: 1708312 }, { url: 'models/eta6497.glb', size: 2199748 }];
+const MODELS = [{ url: 'models/submarine.glb', size: 1940872 }, { url: 'models/eta6497.glb', size: 2199748 }];
 
 const $ = (id) => document.getElementById(id);
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
@@ -83,7 +84,7 @@ async function boot() {
   const layerOn = layerLis.map(() => false);
 
   // ---------------------------------------------------------------- 3D
-  let stage = null, watch = null, cal = null, studio = null, fin = null;
+  let stage = null, watch = null, cal = null, studio = null, fin = null, drawing = null;
   try {
     stage = createStage(canvas, { mobile });
   } catch (err) {
@@ -95,6 +96,8 @@ async function boot() {
     studio = createStudio(); fin = createFinishes(stage.renderer, studio);
     watch = buildWatch(items, fin, studio); cal = createCalibre(items, fin);
     watch.calibreMount.add(cal.root); stage.scene.add(watch.root);
+    drawing = createDrawing({ items, watch, fin, scene: stage.scene, gsap, reduced, svg: $('dims'), sheet: $('sheet'), edge: $('sheet-edge'), button: $('btn-draw') });
+    $('btn-draw').addEventListener('click', () => { drawn = true; drawing.toggle(); });
   } else {
     if (stage) { console.error('[3d] model not loaded', items); stage = null; }
     document.body.classList.add('no-webgl');
@@ -227,6 +230,7 @@ async function boot() {
     labels.measure(view.W, view.H);
     measureGuards();
     gauge.resize();
+    if (drawing) drawing.layout(view, guards[TIME], tall, document.querySelector('.foot').getBoundingClientRect().top || view.H);
   }
   resize();
   addEventListener('resize', resize);
@@ -236,6 +240,7 @@ async function boot() {
   if (debug) { debug.ctx = ctx; debug.stateAt = stateAt; }
   const where = { i: 0, p: 0, u: 0 }, probe = { i: 0, p: 0, u: 0 };
   let current = -1, cur = null, introDone = false, dip = 1;
+  let drawn = false, arrived = 0; // the drawing plays once by itself, a moment after the last screen has been reached
   const scratch = {};
   const hud = createHud((up) => (up ? scroll.goTo(0) : scroll.step(1)));
 
@@ -281,7 +286,7 @@ async function boot() {
   }
 
   // turning the watch by hand (turn.js); the left and right arrow keys do it too
-  const turn = createTurn($('pad'), { reduced, onGrab: () => hud.hint(false) });
+  const turn = createTurn($('pad'), { reduced, onGrab: () => { hud.hint(false); if (drawing && drawing.on) drawing.close(0.8); } });
   addEventListener('keydown', (e) => {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
     if (/^(input|textarea|select)$/i.test(e.target.tagName) || !stage) return;
@@ -381,6 +386,8 @@ async function boot() {
   let labelLow = -1; // bottom of the calibre label column, px
   let linesLow = 0; // portrait: lowest point of the background lines over the label column, px
 
+  let drawGate = 1; // 0..1, the drawing lets go as soon as the page leaves the last screen
+
   function applyScene(s, T, dt, wet) {
     const { W, H } = view;
     const cam = stage.camera, root = watch.root;
@@ -429,6 +436,15 @@ async function boot() {
       ox = mix(intro.x - 0.5, ox, a); oy = mix(0.5 - intro.y, oy, a);
     }
 
+    // ---- the drawing: seen squarely from the front through a long lens
+    const kd = drawing ? drawing.D.k * drawGate : 0, live = 1 - kd;
+    if (kd > 0) {
+      ry -= 360 * Math.round(ry / 360);
+      rx *= live; ry *= live; rz *= live; tip *= live; elv *= live; azm *= live; lx *= live; ly *= live; lz *= live;
+      fh = Math.exp(mix(Math.log(fh), Math.log(drawing.fit.fh), kd)); ox = mix(ox, drawing.fit.ox, kd); oy = mix(oy, drawing.fit.oy, kd);
+      fov = mix(fov, 8, kd);
+    }
+
     eul.set(rx * DEG, ry * DEG, rz * DEG); root.quaternion.setFromEuler(eul);
     if (tip) root.quaternion.premultiply(q0.setFromAxisAngle(X, tip * DEG));
     watch.setExplode(s.e3, s.away, ctx.tall ? 6 : 34); // portrait: the copy lies under the 6 o'clock half
@@ -448,8 +464,9 @@ async function boot() {
     cam.far = dist + 280;
     cam.position.set(look.x + dist * Math.cos(el) * Math.sin(az), look.y + dist * Math.sin(el), look.z + dist * Math.cos(el) * Math.cos(az));
     cam.lookAt(look);
-    cam.setViewOffset(W, H, -(ox * W + ptr.x * 16), oy * H - ptr.y * 12, W, H);
+    cam.setViewOffset(W, H, -(ox * W + ptr.x * 16 * live), oy * H - ptr.y * 12 * live, W, H);
     cam.updateMatrixWorld();
+    if (drawing) drawing.update(cam, view, stage.size.dpr, drawGate);
     // the movement is only there to be seen once the watch is open, or through the window in its back
     tmp.set(0, 0, -1).applyQuaternion(root.quaternion); q1.copy(root.quaternion);
     const fromBack = tmp.dot(look.copy(cam.position).sub(root.position).normalize()) > -0.12;
@@ -478,7 +495,7 @@ async function boot() {
     }
 
     // ---- floor shadow under the lowest point of the assembled watch
-    const sk = s.shadow * smoothstep(0.35, 1, intro.k);
+    const sk = s.shadow * smoothstep(0.35, 1, intro.k) * live;
     floorY = NaN;
     if (sk > 0.005) { const y = watch.lowestY(root.matrixWorld) - 0.3; if (sk > 0.04) floorY = y; stage.shadow.update(root.matrixWorld, look.x, y, look.z, sk); }
     else stage.shadow.update(root.matrixWorld, 0, 0, 0, 0);
@@ -486,11 +503,11 @@ async function boot() {
     // ---- warm glow behind the watch
     tmp.set(0, -2, -9).applyMatrix4(root.matrixWorld).project(cam);
     glow.style.transform = `translate3d(${((tmp.x * 0.5 + 0.5) * W).toFixed(1)}px, ${((-tmp.y * 0.5 + 0.5) * H).toFixed(1)}px, 0) scale(${((92 * pxmm) / 200).toFixed(3)})`;
-    glow.style.opacity = (s.glow * 0.85 * intro.k).toFixed(3);
+    glow.style.opacity = (s.glow * 0.85 * intro.k * live).toFixed(3);
     lit.x = (0.5 + ox) * W; lit.y = (0.5 - oy) * H; lit.r = 21 * pxmm;
 
     // ---- the pad that takes the drag
-    turn.place((0.5 + ox) * W + ptr.x * 16, (0.5 - oy) * H + ptr.y * 12, clamp(s.gr * pxmm, 90, Math.max(W, H) * 0.6), introDone && s.gr > 0);
+    turn.place((0.5 + ox) * W + ptr.x * 16 * live, (0.5 - oy) * H + ptr.y * 12 * live, clamp(s.gr * pxmm, 90, Math.max(W, H) * 0.6), introDone && s.gr > 0);
 
     // ---- calibre labels
     if (s.labels > 0.01) {
@@ -530,6 +547,13 @@ async function boot() {
     cur = stateAt(L);
     if (debug && debug.override) cur = Object.assign({}, cur, debug.override);
     copy.update(L, now, ctx.tall);
+    if (drawing) {
+      const there = L.i === TIME && L.u <= 0;
+      drawGate = there ? 1 : L.i === TIME - 1 ? smoothstep(0.62, 0.97, L.u) : 0;
+      if (!there && drawing.on) drawing.close(0.7);
+      arrived = there && introDone ? arrived + dt : 0;
+      if (arrived > 1.5 && !drawn && !reduced && !still && !turn.held && !document.hidden) { drawn = true; drawing.open(true); }
+    }
     if (reduced) {
       // reduced motion: transitions are a cut half way, the picture fades through it
       const o = L.u > 0 ? Math.min(1, Math.abs(L.u - 0.5) * 4) : 1;
@@ -552,6 +576,7 @@ async function boot() {
   }
 
   // ---------------------------------------------------------------- warm-up
+  const still = debug && /[?&]still\b/.test(location.search); // ?debug&still: no intro, for screenshots
   const startIdx = Math.max(0, SECTIONS.findIndex((s) => `#${s.id}` === location.hash));
   ScrollTrigger.refresh();
   if (startIdx > 0) scroll.goTo(startIdx, 0, { immediate: true });
@@ -565,9 +590,8 @@ async function boot() {
     // one frame with every part in view and half faded, so nothing has to be uploaded later on
     const all = Object.assign({}, cur, { e3: 1, e4: 1, away: 0.24, lume: 0.5, life: 1, shadow: 1, turn: 999 });
     applyScene(all, Date.now() / 1000, 0, { open: false, dark: 1e4, fresh: 1e4, A: 10 });
-    stage.render();
+    drawing.warm(true); stage.render(); drawing.warm(false);
   }
-  const still = debug && /[?&]still\b/.test(location.search); // ?debug&still: no intro, for screenshots
   if (!reduced && stage && !still) {
     const d = pre.dial();
     if (startIdx === 0 && d) { intro.k = 0; intro.run = 0; intro.x = d.x / view.W; intro.y = d.y / view.H; intro.r = d.r; }
@@ -584,8 +608,8 @@ async function boot() {
   lines.intro(gsap, reduced, big ? 0.7 : 0);
   if (stage && !reduced && !still) {
     if (big) {
-      gsap.to(intro, { k: 1, duration: 2.5, ease: 'sine.inOut', delay: 0.1 });
-      gsap.to(intro, { run: 1, duration: 2.1, ease: 'power3.inOut', delay: 0.35 });
+      gsap.to(intro, { k: 1, duration: 2.4, ease: 'sine.inOut' });
+      gsap.to(intro, { run: 1, duration: 2.1, ease: 'power3.inOut', delay: 0.25 });
     }
     // the lamps of the studio come on one after another
     gsap.to(intro, { air: 1, duration: 1.8, ease: 'power1.out', delay: 0.15 });
@@ -595,7 +619,7 @@ async function boot() {
   }
   copy.intro(performance.now() + (big ? 1050 : still ? -5000 : 0));
   if (stage && startIdx === 0) hud.hint(true);
-  if (debug) Object.assign(debug, { intro, turn, sea, view, guards, ready: true, get state() { return cur; } });
+  if (debug) Object.assign(debug, { intro, turn, sea, view, guards, drawing, ready: true, get state() { return cur; } });
 }
 
 boot().catch((err) => {

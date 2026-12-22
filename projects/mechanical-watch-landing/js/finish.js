@@ -38,6 +38,9 @@ const TABLE = {
   spring: { f0: [.10, .17, .50], r: .06, fin: F.POLISH, edge: [.36, .46, .95] },
 };
 
+// tones of the drawing, sRGB, and how much of the surface's own colour goes into them
+const WASH = { steel: [.950, .960, .938, 0], dial: [.935, .948, .922, .17], ceramic: [.935, .948, .922, .27], lume: [.992, .996, .985, 0], platinum: [.985, .99, .975, 0], print: [.30, .33, .30, 0], dark: [.62, .65, .61, 0] };
+
 // shapes on the dial: a capsule, and the distance to the nearest hour marker
 export const DIAL_GLSL = /* glsl */`
 float seg(vec2 p, vec2 a, vec2 b, float r) { vec2 q = p - a, d = b - a; return length(q - d * clamp(dot(q, d) / dot(d, d), 0., 1.)) - r; }
@@ -120,6 +123,8 @@ uniform vec3 uF0, uBody, uEdge;
 uniform vec4 uFin;        // blur, spread, grain, own light
 uniform float uFade, uExposure, uTime, uWater, uGlow, uGlowSelf, uNear;
 uniform vec4 uSurf;       // the water line on screen: height from the bottom, swell, pixels per css px, strength
+uniform vec3 uDraw;       // the edge of the tracing sheet on screen: axis and offset (drawing.js)
+uniform vec4 uWash;       // what the surface looks like on the drawing, and how much of its own colour shows in it
 varying vec3 vW, vN, vP, vSee;
 varying float vOpen;
 #if FIN == 1
@@ -186,7 +191,8 @@ void main() {
   float px = length(fwidth(vP)) * .7;      // mm per pixel
   #endif
   #if FIN == 1
-    T = normalize(vT - n * dot(vT, n)); B = cross(n, T);
+    T = vT - n * dot(vT, n); if (dot(T, T) < .02) T = cross(n, toWorld(vec3(1., 0., 0.)));   // end faces lie across the brushing
+    T = normalize(T); B = cross(n, T);
     #ifndef BAND
     blur = mix(blur, .30, smoothstep(.75, .95, abs(dot(n, normalize(toWorld(vec3(1., 0., 0.)))))));   // the long flanks read as one soft gradient
     #endif
@@ -302,7 +308,18 @@ void main() {
     col = mix(col, col * wet + vec3(.004, .018, .014), smoothstep(.7, -.7, d) * uSurf.w);
     col += vec3(.55, .75, .66) * exp(-d * d / 1.6) * uSurf.w * .55 + vec3(.10, .16, .13) * exp(-max(-d, 0.) / 9.) * step(d, 0.) * uSurf.w;
   }
-  gl_FragColor = vec4(mix(col * 12.92, 1.055 * pow(max(col, vec3(.0031308)), vec3(.41666)) - .055, step(.0031308, col)), 1.) * uFade;
+  vec3 shown = mix(col * 12.92, 1.055 * pow(max(col, vec3(.0031308)), vec3(.41666)) - .055, step(.0031308, col));
+  // under the tracing sheet: paper with a light wash, the lines are drawn over it
+  float drawn = clamp(dot(gl_FragCoord.xy, uDraw.xy) + uDraw.z + .5, 0., 1.);
+  if (drawn > 0.) {
+    vec3 w = uWash.rgb;
+    #if defined(DIAL) || defined(CERAMIC)
+      w = mix(w, pow(max(body, 0.), vec3(.4545)), uWash.w);
+    #endif
+    w *= mix(.84, 1., smoothstep(.1, .95, open)) * (.93 + .08 * clamp(dot(normalize(vN), vec3(-.43, .60, .67)), 0., 1.));
+    shown = mix(shown, w, drawn);
+  }
+  gl_FragColor = vec4(shown, 1.) * uFade;
 }`;
 
 export function createFinishes(renderer, studio) {
@@ -316,6 +333,7 @@ export function createFinishes(renderer, studio) {
   const shared = {
     dialA: { value: new THREE.Vector3() }, dialB: { value: new THREE.Vector3() }, dialWipe: { value: -2 }, sunA: { value: 0 }, sunB: { value: 0 },
     bezelA: { value: new THREE.Vector3() }, bezelB: { value: new THREE.Vector3() }, bezelWipe: { value: -.1 },
+    draw: { value: new THREE.Vector3(1, 0, -1e9) }, // the tracing sheet, far away
     hands: { value: new THREE.Vector4(0, 0, 0, 1) }, key: { value: new THREE.Vector3(-.5, .6, .6) },
   };
   const all = [];
@@ -329,11 +347,12 @@ export function createFinishes(renderer, studio) {
     if (t.body === 'ceramic') defines.CERAMIC = 1;
     if (t.dome) defines.DOME = t.dome.toFixed(2); if (t.recess) defines.RECESS = 1; if (t.inlay) defines.INLAY = 1;
     if (t.clear) defines.CLEAR = 1; if (t.edge) defines.EDGE = 1; if (t.glow) defines.GLOW = 1;
+    const pale = WASH[name] || WASH.steel;
     const own = Array.isArray(t.body) ? { value: new THREE.Vector3(...t.body) } : t.body === 'dial' ? shared.dialA : t.body === 'ceramic' ? shared.bezelA : { value: new THREE.Vector3() };
     const m = new THREE.ShaderMaterial({
       name, defines, vertexShader: VERT, fragmentShader: FRAG, premultipliedAlpha: true,
       uniforms: {
-        ...studio.uniforms, uNoise: { value: noise }, uF0: { value: new THREE.Vector3(...t.f0) }, uBody: own, uEdge: { value: new THREE.Vector3(...(t.edge || [1, 1, 1])) },
+        ...studio.uniforms, uDraw: shared.draw, uWash: { value: new THREE.Vector4(...pale) }, uNoise: { value: noise }, uF0: { value: new THREE.Vector3(...t.f0) }, uBody: own, uEdge: { value: new THREE.Vector3(...(t.edge || [1, 1, 1])) },
         uFin: { value: new THREE.Vector4(t.r, t.b || 0, t.n || 0, 0) }, uFade: group.fade, uApart: group.apart, uGlowSelf: group.glow || { value: 1 }, uLoop: group.loop || { value: new THREE.Vector3(31, 23.386, 0) },
         ...(name === 'dial' ? { uBodyB: shared.dialB, uWipe: shared.dialWipe, uSun: shared.sunA, uSunB: shared.sunB, uHands: shared.hands, uKey: shared.key } : {}),
         ...(t.body === 'ceramic' ? { uBodyB: shared.bezelB, uWipe: shared.bezelWipe } : {}),

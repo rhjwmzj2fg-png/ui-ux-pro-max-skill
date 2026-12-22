@@ -24,7 +24,7 @@ varying vec3 vW, vN; varying float vZ;
 void main() { vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = mat3(modelMatrix) * normal; vZ = abs(normal.z); gl_Position = projectionMatrix * viewMatrix * w; }`;
 const GLASS_FRAG = /* glsl */`
 uniform highp mat4 modelMatrix;
-uniform float uFade, uExposure, uCoat, uApart, uNear;
+uniform float uFade, uExposure, uCoat, uApart, uNear; uniform vec3 uDraw;
 varying vec3 vW, vN; varying float vZ;
 ${STUDIO_GLSL}
 void main() {
@@ -49,7 +49,7 @@ void main() {
     vec3 hi = 1. - exp(-e * uExposure * mix(.22 * f, .16 + .5 * f, rim));
     col = mix(col, tone * ink + hi * .9, uApart); a = mix(a, ink + hi.g * .5, uApart);
   }
-  gl_FragColor = vec4(col, a) * uFade;
+  gl_FragColor = vec4(col, a) * uFade * (1. - clamp(dot(gl_FragCoord.xy, uDraw.xy) + uDraw.z + .5, 0., 1.));
 }`;
 const DEPTH_FRAG = 'void main() { gl_FragColor = vec4(0.); }';
 // light that spills from the lume: a disc under the crystal that adds a soft halo round every marker and the hands, and
@@ -139,7 +139,7 @@ export function buildWatch(items, fin, studio) {
       if (m.name === 'veil') continue;
       if (!mirrorMats.has(m.material)) {
         const q = m.material.clone(); q.uniforms = { ...m.material.uniforms, uGain: { value: .055 } };
-        q.fragmentShader = m.material.fragmentShader.replace('void main() {', 'uniform float uGain;\nvoid main() {').replace(/gl_FragColor = vec4\((.*)\) \* uFade;/s, (_, a) => `float graze = pow(1. - clamp(dot(normalize(toWorld(vec3(0., 0., 1.))), v), 0., 1.), 3.);\n  gl_FragColor = vec4(min(${a.replace(/, 1\.$/, '')}, vec3(.62)) * (uGain + graze * .5), 0.);`);
+        q.fragmentShader = m.material.fragmentShader.replace('void main() {', 'uniform float uGain;\nvoid main() {').replace(/gl_FragColor = vec4\((.*)\) \* uFade;/s, (_, a) => `float graze = pow(1. - clamp(dot(normalize(toWorld(vec3(0., 0., 1.))), v), 0., 1.), 3.);\n  gl_FragColor = vec4(min(${a.replace(/, 1\.$/, '')}, vec3(.62)) * (uGain + graze * .5) * (1. - drawn), 0.);`);
         q.depthFunc = THREE.GreaterDepth; q.depthWrite = false; q.blending = THREE.CustomBlending; q.blendSrc = THREE.OneFactor; q.blendDst = THREE.OneFactor; q.side = THREE.FrontSide;
         mirrorMats.set(m.material, q);
       }
@@ -159,7 +159,7 @@ export function buildWatch(items, fin, studio) {
   put('back', 'caseback');
   const glass = (name, part) => {
     const m = new THREE.ShaderMaterial({ name: 'Sapphire', vertexShader: GLASS_VERT, fragmentShader: GLASS_FRAG, transparent: true, depthWrite: false, premultipliedAlpha: true,
-      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { ...studio.uniforms, uFade: groups[part].fade, uApart: groups[part].apart, uCoat: { value: 1 } } });
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { ...studio.uniforms, uDraw: fin.shared.draw, uFade: groups[part].fade, uApart: groups[part].apart, uCoat: { value: 1 } } });
     const mesh = new THREE.Mesh(items.get(name).prims[0].geo, m); mesh.name = 'Sapphire'; mesh.renderOrder = 10; parts[part].add(mesh); return m;
   };
   const crystal = glass('crystal', 'crystal'); glass('backglass', 'caseback');
@@ -178,6 +178,7 @@ export function buildWatch(items, fin, studio) {
     const row = (from) => Array.from({ length: LOOP.rows }, (_, i) => sg * (from + LOOP.pitch * (i + .5)) * DEG);
     put('linkR', part, parts[part], { band: row(LOOP.side) }); put('linkL', part, parts[part], { band: row(LOOP.side) }); put('linkC', part, parts[part], { band: row(LOOP.centre) });
     const e = put('end', part); if (sg < 0) e.rotation.z = Math.PI;
+    put('pin', part, parts[part], { band: [3, 4, 5].map((k) => sg * (LOOP.side + LOOP.pitch * (k + .5) + 2.4) * DEG) }); // screws of the links that come out
   }
   put('clasp', 'braceletBottom');
 
@@ -258,5 +259,5 @@ export function buildWatch(items, fin, studio) {
   function lowestY(m) { const e = m.elements; let y = 1e9; for (const p of whole) y = Math.min(y, e[1] * p.x + e[5] * p.y + e[9] * p.z + e[13]); return y; }
 
   function setBezel(a) { bezelSpin.rotation.z = a; }
-  return { root, head, parts, partT, groups, calibreMount, setBezel, setGlow, crown, hands, crystal, outline, setExplode, setHands, setTime, setFade, paint, colour: () => colour, lowestY };
+  return { root, head, parts, partT, groups, calibreMount, bezelSpin, setBezel, setGlow, crown, hands, crystal, outline, setExplode, setHands, setTime, setFade, paint, colour: () => colour, lowestY };
 }

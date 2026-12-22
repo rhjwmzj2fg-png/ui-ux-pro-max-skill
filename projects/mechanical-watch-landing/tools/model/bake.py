@@ -243,6 +243,8 @@ def collect():
     order = lambda l: [l[2]] + l[:2] + l[3:]        # the third link stands for all when baking
     A('linkR', side, 'band', bend=order(fs(bracelet.PHI_S, 1)), lmin=.6, thr=.24, off=.025); A('linkL', side.moved(mirror('x')), 'band', bend=order(fs(bracelet.PHI_S, 1)), lmin=.6, thr=.24, off=.025)
     A('linkC', u['centre'], 'band', bend=order(fs(bracelet.PHI_C, 1)), lmin=.6, thr=.24, off=.025)
+    # the links next to the clasp can be taken out: their screws show in the flank on the crown's side
+    A('pin', pins, 'band', bend=[(sg * (bracelet.PHI_S + bracelet.PITCH_DEG * (k + .5) + 2.4), 1) for sg in (1, -1) for k in (3, 4, 5)], lmin=.4, off=.012, occ=False)
     A('end', e, 'band', poses=[np.eye(4), rot('z', math.pi)], lmin=.4)
     A('clasp', cl.map(bracelet.place(180, 1, False)), 'band', lmin=.8, off=.025)
     c = calibre.build_calibre()

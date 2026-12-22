@@ -31,6 +31,7 @@ for (const it of meta) {
   // one dequantisation box for the item
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
   for (const p of it.prims) { const v = f32(p.v); for (let i = 0; i < v.length; i++) { const k = i % 3; if (v[i] < lo[k]) lo[k] = v[i]; if (v[i] > hi[k]) hi[k] = v[i]; } }
+  if (!it.prims.length) { const v = f32(it.lines); for (let i = 0; i < v.length; i++) { const k = i % 3; if (v[i] < lo[k]) lo[k] = v[i]; if (v[i] > hi[k]) hi[k] = v[i]; } }
   const ext = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) || 1;
   const quant = (v, map, n) => { const q = new Uint16Array(n * 4); for (let i = 0; i < v.length / 3; i++) { const j = map ? map[i] : i; if (j === 0xffffffff) continue; for (let k = 0; k < 3; k++) q[j * 4 + k] = Math.round((v[i * 3 + k] - lo[k]) / ext * 65535); } return new Uint8Array(q.buffer); };
   const prims = [];
