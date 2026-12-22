@@ -572,7 +572,7 @@ async function boot() {
     }
     linesLow = lines.update(cur, ptr.x * 16 * 0.3, ptr.y * 12 * 0.3, ctx.tall ? -1 : labelLow, view.pad + labels.colW + 40, ctx.motion ? dt : -1);
     chrono.paint();
-    sound.update(T, cur.deep);
+    sound.update((performance.timeOrigin + performance.now()) / 1000, cur.deep);
   }
 
   // ---------------------------------------------------------------- warm-up

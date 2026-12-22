@@ -2,7 +2,7 @@
 // balance, plus clicks for the bezel. Under water everything is muffled and a low murmur comes up.
 // Audio starts only from the sound button.
 export function createSound() {
-  let ctx = null, out = null, noise = null, tone = null, murmur = null, on = false, lastBeat = 0, lastDeep = -1;
+  let ctx = null, out = null, noise = null, tone = null, murmur = null, on = false, lastBeat = 0, lastDeep = -1, offset = null;
 
   function init() {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -52,7 +52,16 @@ export function createSound() {
     if (!ctx) return;
     if (v) await ctx.resume();
     out.gain.setTargetAtTime(v ? 0.6 : 0, ctx.currentTime, 0.04);
-    lastBeat = 0;
+    lastBeat = 0; offset = null;
+  }
+
+  // one beat of a lever escapement: the pallet unlocks, gives its impulse, and the tooth drops onto the other pallet
+  function beat(at, tock) {
+    const k = tock ? 0.86 : 1, g = tock ? 0.8 : 1;
+    click(at, 5200 * k, 0.9 * g, 4, 0.006);
+    click(at + 0.0034, 3600 * k, 1.5 * g, 5, 0.012);
+    click(at + 0.0098, 2700 * k, 3.4 * g, 7, 0.026);
+    click(at + 0.0098, 1150 * k, 1.5 * g, 9, 0.034); // the case rings with it
   }
 
   // epoch: seconds since 1970 (float), the clock the balance runs on; deep: 0 in the air .. 1 under water
@@ -61,16 +70,13 @@ export function createSound() {
     if (Math.abs(deep - lastDeep) > 0.01) {
       lastDeep = deep; if (deep > 0.02 && !murmur) startMurmur();
       tone.frequency.setTargetAtTime(18000 * Math.pow(620 / 18000, deep), ctx.currentTime, 0.08);
-      if (murmur) murmur.gain.setTargetAtTime(0.55 * deep, ctx.currentTime, 0.2);
+      if (murmur) murmur.gain.setTargetAtTime(0.09 * deep, ctx.currentTime, 0.2);
     }
-    const first = Math.ceil(epoch * 5), last = Math.floor((epoch + 0.2) * 5);
-    for (let k = Math.max(first, lastBeat + 1); k <= last; k++) {
-      const at = ctx.currentTime + (k / 5 - epoch) + 0.02;
-      const tock = k % 2 === 1;
-      click(at, tock ? 2900 : 3500, tock ? 0.32 : 0.4, 6);
-      click(at + 0.004, 1400, 0.12, 3, 0.012);
-      lastBeat = k;
-    }
+    // the audio clock against the watch's: smoothed, so that the beats stay even when frames do not
+    const d = ctx.currentTime - epoch;
+    offset = offset === null || Math.abs(d - offset) > 0.06 ? d : offset + (d - offset) * 0.05;
+    const first = Math.ceil(epoch * 5), last = Math.floor((epoch + 0.4) * 5);
+    for (let k = Math.max(first, lastBeat + 1); k <= last; k++) { beat(k / 5 + offset + 0.02, k % 2 === 1); lastBeat = k; }
   }
 
   function bezelClick() {
