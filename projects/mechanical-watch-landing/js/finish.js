@@ -82,7 +82,7 @@ const VERT = /* glsl */`
 #ifndef SPRING
 attribute vec4 _vis0, _vis1;
 #endif
-uniform float uApart;
+uniform float uApart; uniform vec4 uBare;
 varying vec3 vW, vN, vP, vSee;
 varying float vOpen;
 #if FIN == 1
@@ -106,7 +106,9 @@ void main() {
   vec2 cd = vec2(cos(ca), sin(ca)); p = vec3(cd * cr, uSpring.w + p.z * uSpringB.x); n = vec3(cd * n.x, n.z);
   vec4 v = vec4(.5, .5, .5, .75);
   #else
-  vec4 v = mix(_vis0, _vis1, uApart);
+  // uBare: a place that comes to light before the rest: centre, radius (below zero: all that lies outside it), how much
+  float bare = uBare.w * smoothstep(-.8, .8, sign(uBare.z) * (abs(uBare.z) - distance(p.xy, uBare.xy)));
+  vec4 v = mix(_vis0, _vis1, max(uApart, bare));
   #endif
   vec3 b = v.xyz * 3.2 - 1.6;
   vP = p;
@@ -377,7 +379,7 @@ export function createFinishes(renderer, studio) {
     hands: { value: new THREE.Vector4(0, 0, 0, 1) }, key: { value: new THREE.Vector3(-.5, .6, .6) },
   };
   const all = [];
-  // group: { fade, apart } uniform objects of the part the surface belongs to
+  // group: { fade, apart, bare, glow, loop } uniform objects of the part the surface belongs to
   function make(name, group, { band = false, seam = '' } = {}) {
     const t = TABLE[name]; if (!t) throw new Error('no finish: ' + name);
     const defines = { FIN: t.fin };
@@ -393,7 +395,7 @@ export function createFinishes(renderer, studio) {
       name, defines, vertexShader: VERT, fragmentShader: FRAG, premultipliedAlpha: true,
       uniforms: {
         ...studio.uniforms, uDraw: shared.draw, uWash: { value: new THREE.Vector4(...pale) }, uNoise: { value: noise }, uF0: { value: new THREE.Vector3(...t.f0) }, uBody: own, uEdge: { value: new THREE.Vector3(...(t.edge || [1, 1, 1])) },
-        uSeam: { value: SEAM[seam] || 0 }, uFin: { value: new THREE.Vector4(t.r, t.b || 0, t.n || 0, 0) }, uFade: group.fade, uApart: group.apart, uGlowSelf: group.glow || { value: 1 }, uLoop: group.loop || { value: new THREE.Vector3(31, 23.386, 0) },
+        uSeam: { value: SEAM[seam] || 0 }, uFin: { value: new THREE.Vector4(t.r, t.b || 0, t.n || 0, 0) }, uFade: group.fade, uApart: group.apart, uBare: group.bare || { value: new THREE.Vector4() }, uGlowSelf: group.glow || { value: 1 }, uLoop: group.loop || { value: new THREE.Vector3(31, 23.386, 0) },
         ...(name === 'dial' ? { uBodyB: shared.dialB, uWipe: shared.dialWipe, uSun: shared.sunA, uSunB: shared.sunB, uHands: shared.hands, uKey: shared.key } : {}),
         ...(t.body === 'ceramic' ? { uBodyB: shared.bezelB, uWipe: shared.bezelWipe } : {}),
       },

@@ -117,6 +117,9 @@ export function createLines(svg) {
     return out;
   }
 
+  // how far a point runs along (dx, dy) before it leaves the viewport, px (below zero: it is outside already)
+  const beyond = (x, y, dx, dy) => Math.min(dx > 0 ? (W - x) / dx : dx < 0 ? x / -dx : Infinity, dy > 0 ? (H - y) / dy : dy < 0 ? y / -dy : Infinity);
+
   // s: blended state; px, py: parallax shift in px (already scaled to 0.3 of the watch); the start
   // of B, on the lower sheets, follows at 0.6 of that, so the layers shift against each other.
   // below: bottom of the calibre label column (px, -1 if none), C starts under it.
@@ -205,10 +208,12 @@ export function createLines(svg) {
     const nx = -dy, ny = dx;
     const drift = s.drift || 0, lx = Math.max(0, s.lxp || 0);
 
-    // A slides along itself in time with the hero sway
+    // A slides along itself in time with the hero sway. Its ends lie on the viewport's edges in every
+    // section; between two sections they cut the corner, so each end runs on until it is off screen
     const sa = 16 * drift;
     const p0x = a0x - dx * (M - sa) + px, p0y = a0y - dy * (M - sa) + py;
-    const p1x = a1x + dx * (M + sa) + px, p1y = a1y + dy * (M + sa) + py;
+    const run = Math.max(M, beyond(a1x, a1y, dx, dy) + 40) + sa;
+    const p1x = a1x + dx * run + px, p1y = a1y + dy * run + py;
     put(A, 0, p0x, p0y, p1x, p1y);
 
     // B and C end on A. Their junctions glide along A in opposite directions: with the sway, and

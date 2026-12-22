@@ -84,6 +84,7 @@ export function buildWatch(items, fin, studio) {
     const g = new THREE.Group(); g.name = n; head.add(g); parts[n] = g; partT[n] = 0;
     groups[n] = { fade: { value: 1 }, apart: { value: 0 }, glow: { value: 1 }, mats: [], veils: [] };
   }
+  groups.case.bare = { value: new THREE.Vector4(0, 0, -19.3, 0) }; // the seat between the lugs, once the bracelet has left it
   const mats = new Map();
   const framed = (mat) => mat === 'hand' || mat === 'lume'; // the markers and hands know the outline of their lume
   const matFor = (mat, part, opt = {}) => {
@@ -209,6 +210,7 @@ export function buildWatch(items, fin, studio) {
     groups.case.apart.value = Math.max(groups.bezel.apart.value, groups.calibre.apart.value);
     // the bracelet comes off before the head comes apart: its halves slide along the watch and dissolve on the way
     const tb = ease(clamp01(e / .5));
+    groups.case.bare.value.w = smoothstep(.02, .3, tb);
     parts.braceletTop.position.set(0, (34 + 30 * aa) * tb, -4 * tb);
     parts.braceletBottom.position.set(0, -(down + 30 * aa) * tb, -4 * tb);
     const f = 1 - smoothstep(.03, .45, a), fl = f * (1 - smoothstep(.04, .34, e));

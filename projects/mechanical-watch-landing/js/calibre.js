@@ -20,7 +20,7 @@ const LEVEL_OF = { balance: 0, cock: 0, pallet: 1, palletBridge: 1, barrelBridge
 // where the leader lines of the labels land: on the side of each part that faces the column, right or (portrait) left
 const ANCHORS = {
   right: [[1.25, -10.6, 2.35], [3.1, -9.6, 1.5], [17.2, 1.2, 3.0], [12.1, -5.9, 1.3], [-1.04, .41, 1.2], [17.0, -6.2, 0]],
-  left: [[-9.0, -13.2, 3.7], [1.65, -14.55, 2.2], [-14.6, 8.2, 3.0], [-3.3, 3.45, 1.6], [-13.0, 9.3, 1.8], [-16.8, -6.6, 0]],
+  left: [[-9.0, -13.2, 3.7], [1.65, -14.55, 2.2], [-16.2, -4.6, 1.4], [-3.3, 3.45, 1.6], [-13.0, 9.3, 1.8], [-16.8, -6.6, 0]],
 };
 
 // hairspring: a flat coil that breathes. t = 0 at the collet turns with the balance, t = 1 is held by the stud
@@ -44,6 +44,7 @@ export function createCalibre(items, fin) {
   const root = new THREE.Group(); root.name = 'calibre';
   const levels = LEVELS.map((l, i) => { const g = new THREE.Group(); g.name = `level-${i}-${l.key}`; root.add(g); return g; });
   const groups = LEVELS.map(() => ({ fade: { value: 1 }, apart: { value: 0 }, glow: { value: 0 } }));
+  groups[5].bare = { value: new THREE.Vector4(-8.5, -11, 8.5, 0) }; // where the foot of the balance cock stood on the plate
   const mats = new Map(), movers = {}; let meshes = 0;
   for (const [name, k] of Object.entries(LEVEL_OF)) {
     const it = items.get(`c:${name}`), g = new THREE.Group(); g.name = name;
@@ -71,6 +72,8 @@ export function createCalibre(items, fin) {
     sep[5] = sep[4];
     // baked shade between neighbours lifts as soon as they part
     for (let k = 0; k < 6; k++) groups[k].apart.value = clamp01(Math.max(k < 5 ? sep[k] - (sep[k + 1] || 0) * (k < 4 ? 1 : 0) : 0, k > 0 ? sep[k - 1] : 0, sep[k]) * 5);
+    const lit = (x) => 1 - (1 - clamp01(x)) ** 2; // light runs in fast under a part that lifts
+    groups[5].bare.value.w = lit(sep[0] * 8); groups[5].apart.value = lit(Math.max(sep[2] * 2.6, sep[4] * 5));
   }
 
   // T: seconds since the epoch. 18 000 beats an hour: the balance swings at 2.5 Hz, the train steps 5 times a second.

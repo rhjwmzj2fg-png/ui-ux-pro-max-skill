@@ -86,7 +86,8 @@ vec3 studio(vec3 d, vec3 B, vec3 T, float s2) {
     float k = uBC[i].w;
     if (k == 0.) continue;
     vec3 u = uBU[i].xyz, v = uBV[i].xyz;
-    float f = 2. / (1.001 + dot(uBC[i].xyz, d)), x = dot(d, u) * f, y = dot(d, v) * f;
+    float z = 1.001 + dot(uBC[i].xyz, d), f = 2. / z, x = dot(d, u) * f, y = dot(d, v) * f;
+    k *= min(1., (z - .001) * 40.);   // straight away from the lamp the projection folds back on itself: no light there
     float e = uBS[i].x; e *= e;
     float bx = dot(B, u), tx = dot(T, u), by = dot(B, v), ty = dot(T, v);
     float ix = inversesqrt(s2 + e * .25 + bx * bx + tx * tx), iy = inversesqrt(s2 + e * .25 + by * by + ty * ty);

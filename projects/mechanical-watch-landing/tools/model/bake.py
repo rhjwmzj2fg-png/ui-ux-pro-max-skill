@@ -78,6 +78,7 @@ def orient(items):
         sc = scene_of([it.mesh])
         for k, (V, N, T) in list(it.mesh.prims.items()):
             if k == 'platinum': continue      # the insert has no underside, its open back sees more sky
+            if (it.name, k) == ('pin', 'dark'): continue      # the seat of the link screw lies right under its head
             _, pid = np.unique(np.round(V / 1e-4).astype(np.int64), axis=0, return_inverse=True); pid = pid.reshape(-1); q = pid[T]
             n = pid.max() + 1; g = coo_matrix((np.ones(len(q) * 2), (np.r_[q[:, 0], q[:, 1]], np.r_[q[:, 1], q[:, 2]])), (n, n))
             _, lab = connected_components(g, False); tl = lab[q[:, 0]]

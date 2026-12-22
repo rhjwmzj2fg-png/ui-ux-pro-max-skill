@@ -17,7 +17,7 @@ import { createLabels } from './labels.js';
 import { createSound } from './sound.js';
 import { preloader, paper, createCopy, hud as createHud, overlays, fullscreen, stopwatch, swatches, clockText, toast } from './ui.js';
 
-const MODELS = [{ url: 'models/submarine.glb', size: 1924236 }, { url: 'models/eta6497.glb', size: 2199748 }];
+const MODELS = [{ url: 'models/submarine.glb', size: 1924228 }, { url: 'models/eta6497.glb', size: 2199748 }];
 
 const $ = (id) => document.getElementById(id);
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));

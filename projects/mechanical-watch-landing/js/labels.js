@@ -73,7 +73,7 @@ export function createLabels(container, svg) {
       it.el.style.transform = `translate3d(${x.toFixed(1)}px, ${it.y.toFixed(1)}px, 0)`;
       const ly = it.y + lead;
       const edge = it.side > 0 ? x - 10 : x + it.w + 10;
-      const elbow = it.side > 0 ? edge - 26 : edge + 26;
+      const elbow = it.side > 0 ? Math.max(edge - 26, p.x + 8) : Math.max(edge, Math.min(edge + 26, p.x - 8)); // it never turns back
       it.line.setAttribute('points', `${p.x.toFixed(1)},${p.y.toFixed(1)} ${elbow.toFixed(1)},${ly.toFixed(1)} ${edge.toFixed(1)},${ly.toFixed(1)}`);
       it.ring.setAttribute('cx', p.x.toFixed(1)); it.ring.setAttribute('cy', p.y.toFixed(1));
       it.dot.setAttribute('cx', p.x.toFixed(1)); it.dot.setAttribute('cy', p.y.toFixed(1));
