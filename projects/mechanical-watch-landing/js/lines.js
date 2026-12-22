@@ -132,7 +132,7 @@ export function createLines(svg) {
     if (s.gY > 0 && gw > 0) {
       const free = Math.min(yAt(s.gX0 * W), yAt(s.gX1 * W));
       const lift = (s.gY * H - free) * gw;
-      floorA = free + Math.max(0, lift) - 12;
+      floorA = free + Math.max(0, lift) - 17; // 9 px under it (main.js gives gY 26)
       if (lift > 0) {
         const d = Math.min(lift, Math.max(0, s.By * H - 14 - yAt(s.Bx * W)));
         a0y += d; a1y += d;

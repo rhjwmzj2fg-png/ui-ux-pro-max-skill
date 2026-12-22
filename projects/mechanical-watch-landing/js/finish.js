@@ -231,12 +231,13 @@ void main() {
     n = normalize(n + (across * k * .30 + B * (g * .07 * uFin.z + k * .16)) * soft); tone += (g * .08 - .10 * smoothstep(.40, .5, abs(k))) * soft; spread = uFin.y;
   #elif FIN == 4
     // perlage: overlapping rings of a turning peg, the later one covers the earlier
-    const float S = .98; vec2 q = vP.xy / S; q.x += .5 * mod(floor(q.y), 2.) * 0.; vec2 cell = floor(q), best = vec2(0.); float bd = 9.;
+    const float S = .98; vec2 q = vP.xy / S; vec2 cell = floor(q), best = vec2(0.); float bd = 9.;
     for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
       vec2 c = cell + vec2(float(i), float(j)); c.x += .5 * mod(c.y, 2.);
       vec2 o = q - c - .5; float l = length(o); if (l < .84) { best = o; bd = l; }
     }
-    float soft = clamp(1.5 - px / S * 3., 0., 1.); vec2 rd = best / max(bd, .02);
+    // calmer at a glancing angle, where the fans of the rings would add up to a weave
+    float soft = clamp(1.5 - px / S * 3., 0., 1.) * mix(.38, 1., smoothstep(.25, .8, dot(n, v))); vec2 rd = best / max(bd, .02);
     vec3 tl = vec3(-rd.y, rd.x, 0.); T = toWorld(tl); T = normalize(T - n * dot(T, n)); B = cross(n, T);
     float g = grain(vec2(bd * 1.9 + dot(floor(q - best + .5), vec2(.37, .73)), .4));
     n = normalize(n + (B * (g * .06 * uFin.z + (bd - .42) * .16)) * soft); tone += (g * .07 - .16 * smoothstep(.74, .84, bd)) * soft; spread = mix(uFin.y * .8, uFin.y, soft);

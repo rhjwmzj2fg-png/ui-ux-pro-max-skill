@@ -19,7 +19,7 @@ const AXIS = { barrel: [-6.8, 5.6], centre: [0, 0], third: [5.66, -.69], fourth:
 const LEVEL_OF = { balance: 0, cock: 0, pallet: 1, palletBridge: 1, barrelBridge: 2, trainBridge: 2, centre: 3, third: 3, fourth: 3, escape: 3, barrel: 4, plate: 5 };
 // where the leader lines of the labels land: on the side of each part that faces the column, right or (portrait) left
 const ANCHORS = {
-  right: [[1.25, -10.6, 2.35], [3.1, -9.6, 1.5], [17.2, 1.2, 3.0], [12.1, -5.9, 1.3], [-0.2, 9.4, 1.6], [17.0, -6.2, 0]],
+  right: [[1.25, -10.6, 2.35], [3.1, -9.6, 1.5], [17.2, 1.2, 3.0], [12.1, -5.9, 1.3], [-1.04, .41, 1.2], [17.0, -6.2, 0]],
   left: [[-9.0, -13.2, 3.7], [1.65, -14.55, 2.2], [-14.6, 8.2, 3.0], [-3.3, 3.45, 1.6], [-13.0, 9.3, 1.8], [-16.8, -6.6, 0]],
 };
 

@@ -85,7 +85,7 @@ const STATES = [
       oy = 0.5 - (g.hT + g.hB) / 2 - 0.5 / fh;
     }
     return {
-      rx: -13 + 2.2 * sw2, ry: -27 + 11 * sw, ly: -1.5, lz: -11, fh, fw: c.tall ? 61.5 : 76, el: 12, oy, ox: c.tall ? -0.028 * (1 - sw) : 0,
+      rx: -13 + 2.2 * sw2, ry: -27 + 11 * sw, ly: -1.5, lz: -11, fh, fw: c.tall ? 61.5 : 76, el: 12, oy, ox: c.tall ? -0.012 - 0.026 * (1 - sw) : 0,
       shadow: c.tall ? 0 : 1, glow: 1, drift: sw, fr: c.tall ? 27 : c.short ? 30 : 0, fy: c.tall ? 30 : 38, fyb: c.tall ? 27 : 37, pivot: -24, gr: 33,
     };
   },

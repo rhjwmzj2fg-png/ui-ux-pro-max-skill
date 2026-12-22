@@ -53,8 +53,8 @@ export function preloader() {
           gone = true; arrived = null;
           shown = 1; paint();
           // the watch under it starts to move while the dial is still melting into it
-          gsap.to(root, { autoAlpha: 0, duration: reduced ? 0.2 : 0.7, delay: reduced ? 0 : 0.2, ease: 'power2.out', onComplete: () => root.remove() });
-          gsap.delayedCall(reduced ? 0.2 : 0.5, res);
+          gsap.to(root, { autoAlpha: 0, duration: reduced ? 0.2 : 0.6, delay: reduced ? 0 : 0.15, ease: 'power2.out', onComplete: () => root.remove() });
+          gsap.delayedCall(reduced ? 0.2 : 0.3, res);
         };
         if (reduced) { finish(); return; }
         // let the hands come round to twelve first
@@ -94,9 +94,12 @@ export function createCopy(SplitText, reduced) {
           mask.appendChild(inner); el.appendChild(mask);
           g.slots.push(inner);
         } else if (el.matches('.text, .lead')) {
-          // lines are split again on resize: the list is rebuilt and the new lines picked up next frame
+          // lines are split again on resize: the list is rebuilt and the new lines picked up next frame.
+          // reduceWhiteSpace would turn the no-break spaces into plain ones and tear «36,6 мм» apart
+          const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          for (let n = tw.nextNode(); n; n = tw.nextNode()) n.data = n.data.replace(/[ \t\r\n]+/g, ' ');
           const split = SplitText.create(el, {
-            type: 'lines', mask: 'lines', linesClass: 'rv-line', autoSplit: true,
+            type: 'lines', mask: 'lines', linesClass: 'rv-line', autoSplit: true, reduceWhiteSpace: false,
             onSplit(self) { g.list = null; for (const l of self.lines) l.style.opacity = '0'; },
           });
           g.slots.push(split);

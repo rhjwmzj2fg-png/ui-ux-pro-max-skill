@@ -369,7 +369,8 @@ async function boot() {
     if (topEl.classList.contains('on-dark') !== a) { topEl.classList.toggle('on-dark', a); if (themeMeta) themeMeta.content = a ? '#0C1D1A' : '#E9EDE6'; }
     if (hudEl.classList.contains('on-dark') !== b) hudEl.classList.toggle('on-dark', b);
     topEl.classList.toggle('clear', o.open && s.sea > 0.35);
-    gauge.update(s.depth, ctx.motion ? (o.open && s.sea > 0.2 ? 1 : 0) : (L.u < 0.5 ? L.i : L.i + 1) === DIVE ? 1 : 0);
+    // the scale waits until the watch, which comes together in front of it, has moved to its place
+    gauge.update(s.depth, ctx.motion ? (!o.open ? 0 : L.i === DIVE - 1 ? smoothstep(0.82, 0.98, L.u) : 1) : (L.u < 0.5 ? L.i : L.i + 1) === DIVE ? 1 : 0);
     return o;
   }
 
@@ -619,7 +620,7 @@ async function boot() {
   }
   copy.intro(performance.now() + (big ? 1050 : still ? -5000 : 0));
   if (stage && startIdx === 0) hud.hint(true);
-  if (debug) Object.assign(debug, { intro, turn, sea, view, guards, drawing, ready: true, get state() { return cur; } });
+  if (debug) { Object.assign(debug, { intro, turn, sea, view, guards, drawing, ready: true }); Object.defineProperty(debug, 'state', { get: () => cur }); }
 }
 
 boot().catch((err) => {
