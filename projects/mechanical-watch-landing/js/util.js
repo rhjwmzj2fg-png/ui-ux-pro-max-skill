@@ -9,3 +9,6 @@ export const smoothstep = (a, b, x) => sstep(clamp01((x - a) / (b - a)));
 export const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 export const outCubic = (t) => 1 - (1 - t) * (1 - t) * (1 - t);
 export const outExpo = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
+// min and max with a rounded corner about k wide; never past the hard limit
+export const softMin = (a, b, k) => (a + b - Math.sqrt((a - b) * (a - b) + k * k)) / 2;
+export const softMax = (a, b, k) => (a + b + Math.sqrt((a - b) * (a - b) + k * k)) / 2;

@@ -1,6 +1,6 @@
 // Entry point: loads the model, builds the scene, wires scroll and interface, runs a single loop on the GSAP ticker.
 import * as THREE from 'three';
-import { TAU, DEG, clamp, clamp01, mix, sstep, smoother, smoothstep } from './util.js';
+import { TAU, DEG, clamp, clamp01, mix, sstep, smoother, smoothstep, softMin, softMax } from './util.js';
 import { loadModels } from './model.js';
 import { createStage } from './stage.js';
 import { createStudio } from './studio.js';
@@ -407,26 +407,24 @@ async function boot() {
     if (!ctx.tall && s.fr > 0.5) {
       // narrow desktop screens: keep the object (radius fr, mm) between the copy and the right edge,
       // the calibre labels or the depth scale; shift it first, shrink it if it still does not fit
-      const x0 = s.gX1 * W + 36, x1 = W - view.pad - (labels.colW + 48) * clamp01(s.lroom) - 92 * clamp01(s.rroom);
+      const x0 = s.wX * W + 36, x1 = W - view.pad - (labels.colW + 48) * clamp01(s.lroom) - 92 * clamp01(s.rroom), on = smoothstep(0.5, 16, s.fr);
       let pxmm = H / fh;
-      if (2 * s.fr * pxmm > x1 - x0) { pxmm = Math.max(1e-3, (x1 - x0) / (2 * s.fr)); fh = H / pxmm; }
-      const r = s.fr * pxmm, cx = (0.5 + ox) * W;
-      if (cx - r < x0) ox = (x0 + r) / W - 0.5;
-      else if (cx + r > x1) ox = (x1 - r) / W - 0.5;
+      pxmm = Math.max(1e-3, softMin(pxmm, (x1 - x0) / (2 * s.fr), (0.05 + 0.12 * s.soft) * pxmm)); fh = H / pxmm;
+      // soft limits: the watch eases into its place instead of stopping dead when it meets one
+      const r = s.fr * pxmm, k = 34 + 70 * s.soft;
+      ox = mix(ox, softMin(softMax((0.5 + ox) * W, x0 + r, k), Math.max(x0 + r, x1 - r), k) / W - 0.5, on);
     } else if (ctx.tall && s.fy > 0.5) {
       // portrait: fit the object (fy mm above its look point, fyb below, half-width fr) into the
       // free band, shrinking it to fit; the calibre labels take a column on the left; oy is a fine
       // offset. Whatever sticks out past fy/fyb (a bracelet) runs on under the header.
       const y0 = s.bT * H, y1 = Math.max(y0 + 60, s.bB * H);
       const x0 = view.pad + (labels.colW + 22) * clamp01(s.lroom), x1 = W - view.pad * 0.5 - 74 * clamp01(s.rroom);
-      const lim = Math.min((y1 - y0) / (s.fy + s.fyb), s.fr > 0.5 ? (x1 - x0) / (2 * s.fr) : Infinity);
-      let pxmm = H / fh;
-      if (pxmm > lim) { pxmm = Math.max(1e-3, lim); fh = H / pxmm; }
+      const give = 0.04 + 0.12 * s.soft, tallest = (y1 - y0) / (s.fy + s.fyb), widest = (x1 - x0) / (2 * Math.max(s.fr, 0.5));
+      const pxmm = Math.max(1e-3, softMin(H / fh, softMin(tallest, widest, 0.12 * s.soft * tallest), give * H / fh)); fh = H / pxmm;
       oy += 0.5 - ((y0 + y1) / 2 + ((s.fy - s.fyb) * pxmm) / 2) / H;
       if (s.fr > 0.5) {
-        const r = s.fr * pxmm, cx = (0.5 + ox) * W;
-        if (cx - r < x0) ox = (x0 + r) / W - 0.5;
-        else if (cx + r > x1) ox = (x1 - r) / W - 0.5;
+        const r = s.fr * pxmm, k = 12 + 50 * s.soft;
+        ox = softMin(softMax((0.5 + ox) * W, x0 + r, k), Math.max(x0 + r, x1 - r), k) / W - 0.5;
       }
     }
 

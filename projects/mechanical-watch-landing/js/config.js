@@ -66,7 +66,7 @@ const BASE = {
   e3: 0, e4: 0, away: 0, glintPos: -60, glintI: 0, aimX: AIM_HERO[0], aimY: AIM_HERO[1], kKey: 0.6, kBank: 0.6, kWash: 0.5, kTable: 1,
   day: 1, deep: 0, sea: 0, lume: 0, water: 0, life: 0, depth: 0,
   shadow: 0, glow: 0.6, drift: 0, lxp: 0, labels: 0, lroom: 0, rroom: 0, fr: 0, fy: 0,
-  turn: 999, gr: 30, pivot: 0,
+  turn: 999, gr: 30, pivot: 0, soft: 0,
 };
 
 // ctx: { t: seconds since start, tall: portrait layout, short: landscape phone, motion: false under reduced motion }
@@ -100,12 +100,10 @@ const STATES = [
   }),
   // 3. Layers: the watch stands up, parts move apart along its axis, bracelet halves to the sides
   (p, c) => {
-    const e = ease(clamp01((p - 0.05) / 0.85));
-    // portrait fit, mm above/below the case centre: the crystal rises first, the case back sinks
-    // last, and until the bracelet has dissolved (watch.js, by e 0.34) its lower half hangs 59 mm
-    // under the case (53 for the loop, 6 for its slide): the frame keeps room for it to the end,
-    // so it never reaches the copy
-    const up = ease(clamp01(e / 0.6)), down = ease(clamp01((e - 0.4) / 0.6)), gone = smoothstep(0.28, 0.42, e);
+    const e = smoother(clamp01((p - 0.04) / 0.9));
+    // portrait fit, mm above/below the case centre: the crystal rises first, the case back sinks last. The lower half of
+    // the bracelet hangs 59 mm under the case at the start, the case back 40 mm at the end; the frame glides from one to the other
+    const up = smoother(clamp01(e / 0.6));
     // wide: while the bracelet is on (watch.js fades its links over e 0.04..0.34) the camera looks
     // at the middle of its round loop, 24.8 mm behind the head, so the whole circle (32 mm either
     // side of that point) stays in the frame; it glides back onto the head as the layers part
@@ -113,7 +111,7 @@ const STATES = [
     return c.tall ? {
       rx: -62, ry: -24, fh: 112 + 18 * e, fw: 70, el: 4, oy: -0.022 * e,
       aimX: -40, aimY: 28, kKey: 0.9, kBank: 0.8, kWash: 0.5, kTable: 0.6,
-      e3: e, glow: 0.7, lxp: e, gr: 34, fr: 24, fy: 13 + 28 * up, fyb: Math.max(16 + 24 * down, 59 * (1 - gone)),
+      e3: e, glow: 0.7, lxp: e, gr: 34, fr: 24, fy: 13 + 28 * up, fyb: 59 - 19 * e,
     } : {
       rx: -4, ry: -76, lz: -24.8 * br, fh: 80 + 8 * e, el: 6, ox: 0.15,
       aimX: 22, aimY: -9, kKey: 1, kBank: 0.7, kWash: 0.2, kTable: 0.4,
@@ -123,14 +121,14 @@ const STATES = [
   // 4. Calibre: the movement alone, bridges up, coming apart level by level
   (p, c) => {
     const e = clamp01((p - 0.04) / 0.88);
-    const v = ease(e);
-    const top = ease(clamp01(e / 0.58)); // the balance bridge, first off (see calibre.js setExplode)
+    const v = smoother(e);
+    const top = smoother(clamp01(e / 0.62)); // the balance bridge, first off (see calibre.js setExplode)
     const rx = 52 + 38 * v, el = 14 + 12 * v, m = mirror(56 + 24 * v, -200, 14 + 8 * v, true); // the light follows most of the way
     return {
       rx, ry: -200, lz: -15.9 - 29 * top, // -200 = 160, the short way from the layers
       fh: (c.tall ? 46 : 45) + (c.tall ? 44 : 39) * top, fw: 52, el, ox: c.tall ? 0.1 : 0.02, oy: c.tall ? 0 : 0.05,
       aimX: m[0], aimY: m[1], kKey: 1, kBank: 1, kWash: 1,
-      e3: 1, e4: e, away: 1, glow: 0.5, lxp: e, labels: 1, lroom: ease(clamp01(e / 0.34)), gr: 23 + 16 * top, fr: c.tall ? 20 : 19.5 + 2.5 * e, fy: 20 + 23 * top,
+      e3: 1, e4: e, away: 1, glow: 0.5, lxp: e, labels: 1, lroom: smoother(clamp01(e / 0.4)), gr: 23 + 16 * top, fr: c.tall ? 20 : 19.5 + 2.5 * e, fy: 20 + 23 * top,
     };
   },
   // 5. Dive: the whole watch sinks from the surface to its rated depth, daylight goes, the lume stays
@@ -172,7 +170,7 @@ export function sectionState(i, p, ctx) {
     s.By -= 0.008 * k; s.Bt += 0.014 * k;
   }
   const g = (ctx.guards && ctx.guards[i]) || NO_GUARD;
-  s.gX0 = ctx.tall ? 0 : g.gX0; s.gX1 = ctx.tall ? 0 : g.gX1; s.gY = ctx.tall ? 0 : g.gY;
+  s.gX0 = ctx.tall ? 0 : g.gX0; s.gX1 = ctx.tall ? 0 : g.gX1; s.gY = ctx.tall ? 0 : g.gY; s.wX = s.gX1;
   s.bT = g.bT; s.bB = g.bB; s.cT = g.cT === undefined ? 1 : g.cT;
   // portrait: the band the lines keep to (lines.js): under the header (lh), under the hero's name
   // (lo) and over the copy or the specs at the bottom (hi)
@@ -196,7 +194,7 @@ const CHOREO = [
   // back round it and the whole watch turns to its dial while the water rises behind it. The frame gives the label
   // column's room back only once the labels have all but gone
   {
-    labels: [0, 0.18], lroom: [0.12, 0.5], rroom: [0.5, 1], e4: [0, 0.4], rx: [0.1, 0.56], el: [0.1, 0.6], lz: [0.05, 0.6], away: [0.24, 0.72], ry: [0.34, 1], e3: [0.5, 0.96], fh: [0.1, 0.9],
+    labels: [0, 0.18], lroom: [0.12, 0.5], rroom: [0.5, 1], e4: [0, 0.47], rx: [0.1, 0.56], el: [0.1, 0.6], lz: [0.05, 0.6], away: [0.24, 0.72], ry: [0.34, 1], e3: [0.5, 0.96], fh: [0.1, 0.9],
     sea: [0.02, 0.86], deep: [0.45, 1], water: [0.4, 0.9], life: [0.4, 0.8], glow: [0, 0.3],
   },
   // dive -> time: a fresh sheet of paper comes up over the water, daylight returns, the lume dies away last
@@ -235,8 +233,8 @@ export function transitionState(i, a, b, u, motion, out = {}, tall = false) {
   }
   // the 3D keeps clear of both copy blocks: its band narrows to what both allow before the new copy
   // comes in, and widens again only after the old one has gone
-  for (const key of ['bT', 'bB', 'cT']) {
-    const m = key === 'bT' ? Math.max(a[key], b[key]) : Math.min(a[key], b[key]);
+  for (const key of ['bT', 'bB', 'cT', 'wX']) {
+    const m = key === 'bT' || key === 'wX' ? Math.max(a[key], b[key]) : Math.min(a[key], b[key]);
     out[key] = u < 0.5 ? a[key] + (m - a[key]) * sstep(clamp01(u / 0.4)) : m + (b[key] - m) * sstep(clamp01((u - 0.6) / 0.4));
   }
   // portrait hero -> light: the copy moves from the top of the screen to the bottom, so the watch simply rises past the
@@ -247,6 +245,7 @@ export function transitionState(i, a, b, u, motion, out = {}, tall = false) {
   // so the lines are never squeezed between both
   // on the way into the dive the parts close up along their axis, side-on to the camera: the frame makes room for that
   if (i === 3) { const k = smoothstep(0.45, 0.62, u) * (1 - smoothstep(0.78, 0.98, u)); out.fr += (tall ? 11 : 16) * k; out.lz += 9 * k; }
+  out.soft = smoothstep(0, 0.3, u) * (1 - smoothstep(0.7, 1, u)); // the limits of the frame give more while everything moves (main.js)
   const pa = 1 - sstep(clamp01((u - 0.12) / 0.28)), pb = sstep(clamp01((u - 0.36) / 0.14));
   out.lo = Math.max(a.lo * pa, b.lo * pb);
   out.hi = 1 - Math.max((1 - a.hi) * pa, (1 - b.hi) * pb);
