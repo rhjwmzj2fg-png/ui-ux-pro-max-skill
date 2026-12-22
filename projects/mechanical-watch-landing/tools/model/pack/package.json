@@ -1,0 +1,6 @@
+{
+  "name": "watch-model-pack",
+  "private": true,
+  "type": "module",
+  "dependencies": { "meshoptimizer": "^1.3.0" }
+}

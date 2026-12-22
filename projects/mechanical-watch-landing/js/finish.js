@@ -1,0 +1,327 @@
+// Surfaces of the watch: one shader, a table of finishes. Brushing, stripes, perlage and sunray are computed from
+// the position on the part, so they stay sharp at any zoom; shade between parts comes baked with the model.
+import * as THREE from 'three';
+import { STUDIO_GLSL } from './studio.js';
+import { SWELL_GLSL } from './dive.js';
+
+const F = { POLISH: 0, GRAIN: 1, CIRCLE: 2, STRIPES: 3, PERLAGE: 4, SNAIL: 5, WALL: 6, SUNRAY: 7, FROST: 8 };
+
+// f0: reflectance; body: diffuse colour; r: blur of the mirror; b: spread across the grain; n: grain contrast; own: what occluded rays see
+const TABLE = {
+  polish: { f0: [.80, .805, .81], r: .020, fin: F.POLISH },
+  hand: { f0: [.86, .865, .87], r: .018, fin: F.POLISH },
+  satin: { f0: [.67, .675, .68], r: .10, b: .30, n: 1, fin: F.GRAIN },
+  caseback: { f0: [.735, .74, .745], r: .10, b: .28, n: .9, fin: F.CIRCLE },
+  engraved: { f0: [.24, .245, .25], r: .45, fin: F.FROST, n: .6 },
+  rehaut: { f0: [.76, .765, .77], r: .035, b: .10, n: .35, fin: F.CIRCLE },
+  ceramic: { f0: [.175, .175, .18], body: 'ceramic', r: .006, fin: F.POLISH },
+  platinum: { f0: [.88, .88, .87], r: .30, fin: F.FROST, n: .5 },
+  dial: { f0: [.014, .014, .015], body: 'dial', r: .006, fin: F.SUNRAY },
+  print: { f0: [.04, .04, .04], body: [.80, .80, .765], r: .4, fin: F.POLISH },
+  lume: { f0: [.04, .04, .04], body: [.80, .815, .755], r: .35, fin: F.FROST, n: .15, glow: 1 },
+  dark: { f0: [.04, .04, .04], body: [.02, .02, .02], r: .5, fin: F.POLISH },
+  plate: { f0: [.74, .74, .73], r: .10, b: .26, n: .8, fin: F.PERLAGE },
+  bridge: { f0: [.80, .80, .795], r: .075, b: .30, n: .8, fin: F.STRIPES },
+  bunder: { f0: [.60, .605, .61], r: .30, fin: F.FROST, n: .5 },
+  bside: { f0: [.70, .705, .71], r: .09, b: .24, n: .8, fin: F.WALL },
+  bevel: { f0: [.88, .885, .89], r: .015, fin: F.POLISH },
+  sink: { f0: [.88, .885, .89], r: .02, fin: F.POLISH },
+  gilt: { f0: [.93, .69, .36], r: .25, fin: F.FROST, n: .4 },
+  brass: { f0: [.88, .64, .32], r: .07, b: .20, n: .7, fin: F.CIRCLE },
+  gold: { f0: [.95, .69, .36], r: .025, fin: F.POLISH },
+  steel: { f0: [.76, .77, .785], r: .025, fin: F.POLISH },
+  snail: { f0: [.72, .73, .745], r: .06, b: .22, n: .6, fin: F.SNAIL },
+  blue: { f0: [.045, .095, .42], r: .02, fin: F.POLISH, edge: [.30, .42, .95] },
+  slot: { f0: [.02, .02, .03], body: [.01, .01, .012], r: .4, fin: F.POLISH },
+  ruby: { f0: [.07, .055, .06], body: [.45, .010, .045], r: .015, fin: F.POLISH, clear: 1 },
+  balance: { f0: [.91, .70, .41], r: .035, b: .10, n: .4, fin: F.CIRCLE },
+  spring: { f0: [.10, .17, .50], r: .06, fin: F.POLISH, edge: [.36, .46, .95] },
+};
+
+// shapes on the dial: a capsule, and the distance to the nearest hour marker
+export const DIAL_GLSL = /* glsl */`
+float seg(vec2 p, vec2 a, vec2 b, float r) { vec2 q = p - a, d = b - a; return length(q - d * clamp(dot(q, d) / dot(d, d), 0., 1.)) - r; }
+// distance to the nearest hour marker: a triangle at 12, bars at 3, 6 and 9, discs elsewhere
+float marker(vec2 p) {
+  float h = floor(atan(p.x, p.y) / .5235988 + .5), b = h * .5235988, c = cos(b), s = sin(b);
+  vec2 q = vec2(p.x * c - p.y * s, p.x * s + p.y * c);
+  if (abs(h) < .5) return max(q.y - 13.12, dot(vec2(abs(q.x), q.y - 8.72), vec2(.9255, -.3786)));
+  if (mod(abs(h), 3.) < .5) { vec2 e = abs(q - vec2(0., 11.18)) - vec2(.865, 2.2); return max(e.x, e.y); }
+  return length(q - vec2(0., 11.92)) - 1.34;
+}
+`;
+
+const VERT = /* glsl */`
+#ifndef SPRING
+attribute vec4 _vis0, _vis1;
+#endif
+uniform float uApart;
+varying vec3 vW, vN, vP, vSee;
+varying float vOpen;
+#if FIN == 1
+varying vec3 vT;
+#endif
+#ifdef BAND
+#define PILLOW .034
+attribute float aPhi;
+uniform vec3 uLoop;       // radius, depth of the centre, unroll
+float bandTaper(float ph) { float u = clamp((abs(ph) - .9425) / 1.6755, 0., 1.); return 1. - .11825 * u * u * (3. - 2. * u) - .09675 * u; }
+#endif
+#ifdef SPRING
+uniform vec4 uSpring, uSpringB; uniform float uTheta;
+#endif
+void main() {
+  vec3 p = position, n = normal;
+  #ifdef SPRING
+  // (t, side, height) to a point of the coil: the inner end turns with the balance, the coils draw in and open out
+  float ct = p.x, ca = uSpringB.z - uSpring.z * (1. - ct) + uTheta * (1. - ct) * (1. - ct * .35);
+  float cr = mix(uSpring.x, uSpring.y, ct) - uTheta * .052 * sin(3.14159 * ct) + p.y * uSpringB.y;
+  vec2 cd = vec2(cos(ca), sin(ca)); p = vec3(cd * cr, uSpring.w + p.z * uSpringB.x); n = vec3(cd * n.x, n.z);
+  vec4 v = vec4(.5, .5, .5, .75);
+  #else
+  vec4 v = mix(_vis0, _vis1, uApart);
+  #endif
+  vec3 b = v.xyz * 3.2 - 1.6;
+  vP = p;
+  #if FIN == 1
+  vec3 t = vec3(0., 1., 0.);
+  #ifndef BAND
+  n = normalize(mix(n, vec3(n.x, p.y * .0135, n.z), smoothstep(.75, .95, abs(n.x))));   // the flanks are one long gentle curve
+  #endif
+  #endif
+  #ifdef BAND
+  float ph = aPhi + p.y / uLoop.x, c = cos(ph), s = sin(ph), r = uLoop.x + p.z;
+  float pn = ph + p.y * PILLOW, cn = cos(pn), sn = sin(pn);   // every link is a touch fuller than the loop: its own play of light
+  mat3 R = mat3(1., 0., 0., 0., cn, -sn, 0., sn, cn);
+  p = vec3(p.x * bandTaper(ph), r * s, r * c - uLoop.y);
+  n = R * n; b = R * b;
+  #if FIN == 1
+  t = R * t;
+  #endif
+  #elif defined(USE_INSTANCING)
+  p = (instanceMatrix * vec4(p, 1.)).xyz; n = mat3(instanceMatrix) * n; b = mat3(instanceMatrix) * b;
+  #endif
+  mat3 M = mat3(modelMatrix);
+  vec4 w = modelMatrix * vec4(p, 1.);
+  vW = w.xyz; vN = M * n; vSee = M * b; vOpen = v.w * 2. - .5;
+  #if FIN == 1
+  vT = M * t;
+  #endif
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+
+const FRAG = /* glsl */`
+uniform highp mat4 modelMatrix;
+uniform sampler2D uNoise;
+uniform vec3 uF0, uBody, uEdge;
+uniform vec4 uFin;        // blur, spread, grain, own light
+uniform float uFade, uExposure, uTime, uWater, uGlow, uGlowSelf;
+uniform vec4 uSurf;       // the water line on screen: height from the bottom, swell, pixels per css px, strength
+varying vec3 vW, vN, vP, vSee;
+varying float vOpen;
+#if FIN == 1
+varying vec3 vT;
+#endif
+#ifdef DIAL
+${DIAL_GLSL}
+uniform vec3 uBodyB; uniform float uWipe, uSun, uSunB;
+uniform vec4 uHands;      // hour, minute, second angle, shade strength
+uniform vec3 uKey;        // direction of the key light in dial space
+float handShade(vec2 p) {
+  float s = 1.;
+  vec2 o = uKey.xy / max(uKey.z, .35);
+  vec2 dh = vec2(sin(uHands.x), cos(uHands.x)), dm = vec2(sin(uHands.y), cos(uHands.y)), ds = vec2(sin(uHands.z), cos(uHands.z));
+  vec2 a = p + o * .6, b = p + o * .93, c = p + o * 1.23;
+  s *= 1. - .62 * smoothstep(.30, -.24, min(min(seg(a, vec2(0.), dh * 8.2, .42), length(a - dh * 5.36) - 1.5), length(a) - 1.2));
+  s *= 1. - .55 * smoothstep(.42, -.34, min(seg(b, dm * 1.5, dm * 13., .55), length(b) - 1.05));
+  s *= 1. - .38 * smoothstep(.40, -.30, min(seg(c, -ds * 4.9, ds * 13.8, .05), min(length(c - ds * 7.9) - .8, length(c) - .95)));
+  return mix(1., s, uHands.w);
+}
+float markShade(vec2 p) {
+  vec2 o = uKey.xy / max(uKey.z, .35);
+  return (1. - .60 * exp(-max(marker(p), 0.) / .20)) * (1. - .50 * smoothstep(.26, -.20, marker(p + o * .36)));
+}
+#endif
+#ifdef CERAMIC
+uniform vec3 uBodyB; uniform float uWipe;
+#endif
+${STUDIO_GLSL}
+${SWELL_GLSL}
+vec3 toWorld(vec3 v) { return mat3(modelMatrix) * v; }
+float grain(vec2 p) { return texture2D(uNoise, p).r + texture2D(uNoise, p * vec2(.37, 1.7) + .31).g - 1.; }
+float caustic(vec3 p) {
+  vec2 q = p.xz * .055 + p.y * .02; float t = uTime * .35;
+  float a = 0.; mat2 R = mat2(.8, .6, -.6, .8);
+  for (int i = 0; i < 3; i++) { q = R * q + vec2(t * .13, -t * .09); vec2 s = sin(q * 3.1 + vec2(t, t * 1.3) + sin(q.yx * 2.3 - t)); a += 1. - abs(s.x + s.y) * .5; q *= 1.45; }
+  return pow(a / 3., 5.) * 5.;
+}
+// filmic curve: deep blacks, soft shoulder
+vec3 film(vec3 c) { c = max(c, 0.); return clamp((c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14), 0., 1.); }
+void main() {
+  vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
+  if (dot(n, v) < 0.) n = normalize(n - v * dot(n, v) * 1.02);
+  vec3 dx = dFdx(vN), dy = dFdy(vN);
+  float curve = min(dot(dx, dx) + dot(dy, dy), .35);
+  vec3 B = vec3(0.), T = vec3(0.);
+  float blur = uFin.x, spread = 0., tone = 1.;
+  vec3 f0 = uF0;
+  #if FIN != 0
+  float px = length(fwidth(vP)) * .7;      // mm per pixel
+  #endif
+  #if FIN == 1
+    T = normalize(vT - n * dot(vT, n)); B = cross(n, T);
+    #ifndef BAND
+    blur = mix(blur, .30, smoothstep(.75, .95, abs(dot(n, normalize(toWorld(vec3(1., 0., 0.)))))));   // the long flanks read as one soft gradient
+    #endif
+    float g = grain(vec2(vP.x * 1.9, vP.y * .035)) + .6 * grain(vec2(vP.x * .43 + .2, vP.y * .018));
+    n = normalize(n + B * g * .075 * uFin.z); tone += g * .10 * uFin.z; spread = uFin.y;
+  #elif FIN == 2 || FIN == 5 || FIN == 7
+    vec2 rd = vP.xy; float rr = max(length(rd), .05); rd /= rr;
+    vec3 tl = vec3(-rd.y, rd.x, 0.);
+    #if FIN == 5
+      float zone = rr < 4.1 ? -1. : 1.; tl = normalize(tl + vec3(rd, 0.) * .75 * zone);
+    #elif FIN == 7
+      tl = vec3(rd, 0.);
+    #endif
+    T = toWorld(tl); T = normalize(T - n * dot(T, n)); B = cross(n, T);
+    #if FIN == 7
+      float g = 0.;
+    #else
+      float across = mix(vP.z, rr, smoothstep(.35, .65, abs(dot(n, normalize(toWorld(vec3(0., 0., 1.)))))));
+      float g = grain(vec2(across * 1.7, .11 + vP.x * .004)) + .5 * grain(vec2(across * .5 + .4, .7));
+      #if FIN == 5
+      g = grain(vec2(dot(vP.xy, vec2(-tl.y, tl.x)) * 1.5, zone * .2 + .3));
+      #endif
+    #endif
+    n = normalize(n + B * g * .06 * uFin.z); tone += g * .09 * uFin.z; spread = uFin.y;
+  #elif FIN == 3
+    // stripes: each pass of the tool leaves arcs across its band and a shallow hollow along it
+    const float PITCH = 2.05;
+    vec2 d1 = vec2(.866, .5), d2 = vec2(-.5, .866);
+    float s = dot(vP.xy, d2) / PITCH, k = fract(s) - .5, along = dot(vP.xy, d1);
+    float soft = clamp(1.4 - px / PITCH * 4., 0., 1.);
+    vec3 tl = normalize(vec3(d2 + d1 * k * 1.5, 0.));
+    T = toWorld(tl); T = normalize(T - n * dot(T, n)); B = cross(n, T);
+    float arc = along + k * k * PITCH * 1.5;
+    float g = grain(vec2(arc * 1.5, k * .06 + floor(s) * .37));
+    vec3 across = toWorld(vec3(d2, 0.));
+    n = normalize(n + (across * k * .30 + B * (g * .07 * uFin.z + k * .16)) * soft); tone += (g * .08 - .10 * smoothstep(.40, .5, abs(k))) * soft; spread = uFin.y;
+  #elif FIN == 4
+    // perlage: overlapping rings of a turning peg, the later one covers the earlier
+    const float S = .98; vec2 q = vP.xy / S; q.x += .5 * mod(floor(q.y), 2.) * 0.; vec2 cell = floor(q), best = vec2(0.); float bd = 9.;
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+      vec2 c = cell + vec2(float(i), float(j)); c.x += .5 * mod(c.y, 2.);
+      vec2 o = q - c - .5; float l = length(o); if (l < .84) { best = o; bd = l; }
+    }
+    float soft = clamp(1.5 - px / S * 3., 0., 1.); vec2 rd = best / max(bd, .02);
+    vec3 tl = vec3(-rd.y, rd.x, 0.); T = toWorld(tl); T = normalize(T - n * dot(T, n)); B = cross(n, T);
+    float g = grain(vec2(bd * 1.9 + dot(floor(q - best + .5), vec2(.37, .73)), .4));
+    n = normalize(n + (B * (g * .06 * uFin.z + (bd - .42) * .16)) * soft); tone += (g * .07 - .16 * smoothstep(.74, .84, bd)) * soft; spread = mix(uFin.y * .8, uFin.y, soft);
+    #define ISO (1. - soft)
+  #elif FIN == 6
+    vec3 zl = toWorld(vec3(0., 0., 1.)); T = cross(n, zl); T = dot(T, T) > .01 ? normalize(T) : vec3(1., 0., 0.); B = cross(n, T);
+    float g = grain(vec2(vP.z * 1.8, (vP.x + vP.y) * .02)); n = normalize(n + B * g * .06 * uFin.z); tone += g * .08; spread = uFin.y;
+  #elif FIN == 8
+    float g = grain(vP.xy * 1.3 + vP.z) * clamp(1.4 - px * 7., 0., 1.); tone += g * .22 * uFin.z;
+  #endif
+  float nv = clamp(dot(n, v), 0., 1.);
+  vec3 r = reflect(-v, n);
+  float s2 = blur * blur + curve * .55;
+  vec3 dB = 2. * (dot(B, v) * n + nv * B) * spread, dT = 2. * (dot(T, v) * n + nv * T) * blur * .35;
+  #if FIN == 4
+  s2 += ISO * .05;
+  #endif
+  #ifdef DIAL
+    // lacquer over a sunray-brushed base: the mirror on top, the fan of light below
+    float rad = length(vP.xy), front = smoothstep(uWipe - .5, uWipe + .5, rad);
+    vec3 body = mix(uBodyB, uBody, front); float sun = mix(uSunB, uSun, front);
+    float fres = pow(1. - nv, 5.); vec3 fr = f0 + (1. - f0) * fres;
+    float open = clamp(vOpen + dot(vSee, n) * .667, 0., 1.), seen = smoothstep(.02, .9, vOpen + dot(vSee, r));
+    float hs = handShade(vP.xy) * markShade(vP.xy);
+    vec3 E = studio(n, vec3(0.), vec3(0.), .9) * open;
+    vec3 col = body * E * hs * .9;
+    vec3 fan = studio(r, dB * 0. + 2. * nv * B * .42, vec3(0.), .02);
+    col += body * fan * sun * open * hs;
+    col += studio(r, vec3(0.), vec3(0.), s2) * fr * seen;
+  #else
+    vec3 fr;
+    #ifdef EDGE
+      fr = mix(f0, uEdge, pow(1. - nv, 2.2));
+    #else
+      fr = f0 + (1. - f0) * pow(1. - nv, 5.);
+    #endif
+    float open = clamp(vOpen + dot(vSee, n) * .667, 0., 1.), look = vOpen + dot(vSee, r);
+    #ifdef BODY
+      #ifdef CERAMIC
+        float ang = fract(atan(vP.x, vP.y) / 6.2831853);
+        vec3 body = mix(uBodyB, uBody, smoothstep(uWipe - .012, uWipe + .012, ang));
+      #else
+        vec3 body = uBody;
+      #endif
+      float seen = smoothstep(.02, .9, look);
+      vec3 E = studio(n, vec3(0.), vec3(0.), .9) * open;
+      vec3 col = body * E * tone;
+      #ifdef CLEAR
+        col += body * studio(refract(-v, n, .57), vec3(0.), vec3(0.), .06) * .9 + body * pow(1. - nv, 1.5) * .25;
+      #endif
+      col += studio(r, vec3(0.), vec3(0.), s2) * fr * seen;
+    #else
+      // metal: what a blocked ray meets is more metal, dimmer
+      float seen = smoothstep(.0, .82, look + uFin.y * .25);
+      vec3 mirror = studio(r, dB, dT, s2);
+      vec3 near = (uSky + uFloor) * .20 * (f0 * .6 + .2);
+      vec3 col = mix(near * (.35 + .65 * open), mirror, seen) * fr * tone;
+    #endif
+  #endif
+  if (uWater > .001) col *= 1. + uWater * caustic(vW) * (.25 + .75 * max(n.y, 0.)) * .8;
+  #ifdef GLOW
+    col += vec3(.17, .92, .60) * uGlow * uGlowSelf * (.95 + .35 * nv);
+  #endif
+  col = film(col * uExposure);
+  if (uSurf.w > .001) {
+    // what is under the water line goes green and dim; the line itself is a bright thread
+    vec2 q = gl_FragCoord.xy / uSurf.z; float d = q.y - uSurf.x + swell(q.x, uTime, uSurf.y);
+    col = mix(col, col * vec3(.30, .60, .50) + vec3(.004, .018, .014), smoothstep(.7, -.7, d) * uSurf.w);
+    col += vec3(.55, .75, .66) * exp(-d * d / 1.6) * uSurf.w * .55 + vec3(.10, .16, .13) * exp(-max(-d, 0.) / 9.) * step(d, 0.) * uSurf.w;
+  }
+  gl_FragColor = vec4(mix(col * 12.92, 1.055 * pow(max(col, vec3(.0031308)), vec3(.41666)) - .055, step(.0031308, col)), 1.) * uFade;
+}`;
+
+export function createFinishes(renderer, studio) {
+  // white noise, filtered by the hardware: the grain of every brushed surface
+  const N = 256, px = new Uint8Array(N * N * 4); let s = 1234567;
+  for (let i = 0; i < px.length; i++) { s = (s * 1664525 + 1013904223) >>> 0; px[i] = s >>> 24; }
+  const noise = new THREE.DataTexture(px, N, N); noise.wrapS = noise.wrapT = THREE.RepeatWrapping;
+  noise.minFilter = THREE.LinearMipmapLinearFilter; noise.magFilter = THREE.LinearFilter; noise.generateMipmaps = true;
+  noise.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); noise.needsUpdate = true;
+
+  const shared = {
+    dialA: { value: new THREE.Vector3() }, dialB: { value: new THREE.Vector3() }, dialWipe: { value: -2 }, sunA: { value: 0 }, sunB: { value: 0 },
+    bezelA: { value: new THREE.Vector3() }, bezelB: { value: new THREE.Vector3() }, bezelWipe: { value: -.1 },
+    hands: { value: new THREE.Vector4(0, 0, 0, 1) }, key: { value: new THREE.Vector3(-.5, .6, .6) },
+  };
+  const all = [];
+  // group: { fade, apart } uniform objects of the part the surface belongs to
+  function make(name, group, { band = false } = {}) {
+    const t = TABLE[name]; if (!t) throw new Error('no finish: ' + name);
+    const defines = { FIN: t.fin };
+    if (band) defines.BAND = 1;
+    if (name === 'dial') defines.DIAL = 1;
+    if (t.body) defines.BODY = 1;
+    if (t.body === 'ceramic') defines.CERAMIC = 1;
+    if (t.clear) defines.CLEAR = 1; if (t.edge) defines.EDGE = 1; if (t.glow) defines.GLOW = 1;
+    const own = Array.isArray(t.body) ? { value: new THREE.Vector3(...t.body) } : t.body === 'dial' ? shared.dialA : t.body === 'ceramic' ? shared.bezelA : { value: new THREE.Vector3() };
+    const m = new THREE.ShaderMaterial({
+      name, defines, vertexShader: VERT, fragmentShader: FRAG, premultipliedAlpha: true,
+      uniforms: {
+        ...studio.uniforms, uNoise: { value: noise }, uF0: { value: new THREE.Vector3(...t.f0) }, uBody: own, uEdge: { value: new THREE.Vector3(...(t.edge || [1, 1, 1])) },
+        uFin: { value: new THREE.Vector4(t.r, t.b || 0, t.n || 0, 0) }, uFade: group.fade, uApart: group.apart, uGlowSelf: group.glow || { value: 1 }, uLoop: group.loop || { value: new THREE.Vector3(31, 23.386, 0) },
+        ...(name === 'dial' ? { uBodyB: shared.dialB, uWipe: shared.dialWipe, uSun: shared.sunA, uSunB: shared.sunB, uHands: shared.hands, uKey: shared.key } : {}),
+        ...(t.body === 'ceramic' ? { uBodyB: shared.bezelB, uWipe: shared.bezelWipe } : {}),
+      },
+    });
+    m.extensions = { derivatives: true };
+    all.push(m); return m;
+  }
+  return { make, shared, all, noise };
+}

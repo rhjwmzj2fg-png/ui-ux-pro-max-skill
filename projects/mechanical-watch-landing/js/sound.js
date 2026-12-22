@@ -1,7 +1,8 @@
 // Movement sound: soft ticks at 5 beats per second, scheduled on the same epoch clock as the
-// balance, plus clicks for the bezel. Audio starts only from the sound button.
+// balance, plus clicks for the bezel. Under water everything is muffled and a low murmur comes up.
+// Audio starts only from the sound button.
 export function createSound() {
-  let ctx = null, out = null, noise = null, on = false, lastBeat = 0;
+  let ctx = null, out = null, noise = null, tone = null, murmur = null, on = false, lastBeat = 0, lastDeep = -1;
 
   function init() {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -10,6 +11,7 @@ export function createSound() {
     out = ctx.createGain();
     out.gain.value = 0;
     out.connect(ctx.destination);
+    tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 18000; tone.Q.value = 0.4; tone.connect(out);
     const len = Math.floor(ctx.sampleRate * 0.03);
     noise = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = noise.getChannelData(0);
@@ -28,9 +30,20 @@ export function createSound() {
     const g = ctx.createGain();
     g.gain.setValueAtTime(gain, at);
     g.gain.exponentialRampToValueAtTime(0.0001, at + len);
-    src.connect(bp); bp.connect(g); g.connect(out);
+    src.connect(bp); bp.connect(g); g.connect(tone);
     src.start(at);
     src.stop(at + len + 0.01);
+  }
+
+  // brown noise through a low filter that opens and closes slowly
+  function startMurmur() {
+    const n = ctx.sampleRate * 6, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); let v = 0, seed = 11;
+    for (let i = 0; i < n; i++) { seed = (seed * 16807) % 2147483647; v = v * 0.996 + ((seed / 2147483647) * 2 - 1) * 0.06; d[i] = v; }
+    for (let i = 0; i < 4000; i++) { const k = i / 4000; d[i] = d[i] * k + d[n - 4000 + i] * (1 - k); } // no click where it loops
+    const src = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), lfo = ctx.createOscillator(), depth = ctx.createGain();
+    src.buffer = b; src.loop = true; src.loopEnd = (n - 4000) / ctx.sampleRate; lp.type = 'lowpass'; lp.frequency.value = 260; lfo.frequency.value = 0.11; depth.gain.value = 90;
+    murmur = ctx.createGain(); murmur.gain.value = 0;
+    lfo.connect(depth); depth.connect(lp.frequency); src.connect(lp); lp.connect(murmur); murmur.connect(out); src.start(); lfo.start();
   }
 
   async function setEnabled(v) {
@@ -42,9 +55,14 @@ export function createSound() {
     lastBeat = 0;
   }
 
-  // epoch: seconds since 1970 (float), the clock the balance runs on
-  function update(epoch) {
+  // epoch: seconds since 1970 (float), the clock the balance runs on; deep: 0 in the air .. 1 under water
+  function update(epoch, deep = 0) {
     if (!on || !ctx || ctx.state !== 'running') return;
+    if (Math.abs(deep - lastDeep) > 0.01) {
+      lastDeep = deep; if (deep > 0.02 && !murmur) startMurmur();
+      tone.frequency.setTargetAtTime(18000 * Math.pow(620 / 18000, deep), ctx.currentTime, 0.08);
+      if (murmur) murmur.gain.setTargetAtTime(0.55 * deep, ctx.currentTime, 0.2);
+    }
     const first = Math.ceil(epoch * 5), last = Math.floor((epoch + 0.2) * 5);
     for (let k = Math.max(first, lastBeat + 1); k <= last; k++) {
       const at = ctx.currentTime + (k / 5 - epoch) + 0.02;

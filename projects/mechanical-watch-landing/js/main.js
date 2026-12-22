@@ -1,22 +1,23 @@
-// Entry point: builds the scene, wires scroll and interface, runs a single loop on the GSAP ticker.
+// Entry point: loads the model, builds the scene, wires scroll and interface, runs a single loop on the GSAP ticker.
 import * as THREE from 'three';
+import { TAU, DEG, clamp, clamp01, mix, sstep, smoother, smoothstep } from './util.js';
+import { loadModels } from './model.js';
 import { createStage } from './stage.js';
-import { createMaterials } from './materials.js';
-import { buildWatch, DIM } from './watch.js';
+import { createStudio } from './studio.js';
+import { createFinishes } from './finish.js';
+import { buildWatch } from './watch.js';
 import { createCalibre } from './calibre.js';
-import { SECTIONS, TRANSITION_TIME, sectionState, transitionState } from './config.js';
-import { clamp01 } from './geom.js';
+import { SECTIONS, TRANSITION_TIME, DIVE, TIME, MAX_DEPTH, sectionState, transitionState } from './config.js';
+import { createSea, createGauge, swell, DARK, FRESH } from './dive.js';
+import { createTurn } from './turn.js';
 import { createLines } from './lines.js';
 import { createScroll } from './scroll.js';
 import { createLabels } from './labels.js';
 import { createSound } from './sound.js';
-import { preloader, createCopy, hud as createHud, overlays, fullscreen, stopwatch, clockText, toast } from './ui.js';
+import { preloader, createCopy, hud as createHud, overlays, fullscreen, stopwatch, swatches, clockText, toast } from './ui.js';
 
-// Put the converted calibre here (Draco-compressed GLB, one named mesh per part).
-const GLB_URL = 'models/eta6497.glb';
-const DRACO_PATH = 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/libs/draco/gltf/';
+const MODELS = [{ url: 'models/submarine.glb', size: 1708312 }, { url: 'models/eta6497.glb', size: 2199748 }];
 
-const DEG = Math.PI / 180, TAU = Math.PI * 2;
 const $ = (id) => document.getElementById(id);
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
 
@@ -59,11 +60,10 @@ async function boot() {
   if (!gsap || !ScrollTrigger || !SplitText) { pre.fail('Не удалось загрузить скрипты страницы'); return; }
   gsap.registerPlugin(ScrollTrigger, SplitText);
   gsap.ticker.lagSmoothing(0);
-  pre.set(0.04, 'Шрифты');
-
-  // fonts first, so lines are split on the final metrics
+  pre.set(0.04, 'Модель часов');
+  // the model and the fonts load side by side; the fonts have to be in before the text is split into lines
+  const loading = loadModels(MODELS, (f) => pre.set(0.06 + 0.66 * f)).catch((err) => err);
   await Promise.race([document.fonts ? document.fonts.ready : null, new Promise((r) => setTimeout(r, 2500))]);
-  pre.set(0.1);
 
   const canvas = $('gl'), linesEl = $('lines');
   // the picture follows the page through a critically damped spring: it softens a jerky drag and,
@@ -74,6 +74,7 @@ async function boot() {
   const copy = createCopy(SplitText, reduced);
   const lines = createLines(linesEl);
   const labels = createLabels($('labels'), $('leaders'));
+  const sea = createSea($('sea')), gauge = createGauge(MAX_DEPTH);
   const sound = createSound();
   const clock = clockText();
   const glow = $('glow');
@@ -81,52 +82,33 @@ async function boot() {
   const layerOn = layerLis.map(() => false);
 
   // ---------------------------------------------------------------- 3D
-  let stage = null, watch = null, cal = null;
+  let stage = null, watch = null, cal = null, studio = null, fin = null;
   try {
     stage = createStage(canvas, { mobile });
   } catch (err) {
     console.warn('[3d] WebGL unavailable', err);
   }
-  if (stage) {
-    pre.set(0.16, 'Материалы'); await nextFrame();
-    const M = createMaterials(stage.renderer, { dialRadius: DIM.dialR });
-    stage.useDarkEnv([M.ext.dial, M.ext.flange, M.ext.ceramic, M.ext.glass]);
-    stage.initShadow(M.shadowBlob);
-    pre.set(0.24, 'Корпус и браслет'); await nextFrame();
-    watch = buildWatch(M);
-    watch.root.rotation.order = 'YXZ';
-    stage.scene.add(watch.root);
-    pre.set(0.3, 'Загрузка калибра'); await nextFrame();
-    cal = await createCalibre(M, { url: GLB_URL, dracoPath: DRACO_PATH, onProgress: (f) => pre.set(0.3 + 0.52 * f) });
-    watch.calibreMount.add(cal.root);
-    watch.root.traverse((o) => { if (o.isMesh && !/Sapphire|Glint/.test(o.name)) o.layers.enable(1); });
-    if (stage.shadow.fading) for (const n of ['crystal', 'bezel', 'dial', 'case', 'caseback', 'braceletTop', 'braceletBottom']) stage.shadow.fading.push(watch.parts[n]);
-    if (cal.source === 'glb') $('credit').textContent = 'Модель калибра 6497-1: Steen Winther, GrabCAD';
+  const items = await loading;
+  if (stage && items instanceof Map) {
+    pre.set(0.74, 'Свет и материалы'); await nextFrame();
+    studio = createStudio(); fin = createFinishes(stage.renderer, studio);
+    watch = buildWatch(items, fin, studio); cal = createCalibre(items, fin);
+    watch.calibreMount.add(cal.root); stage.scene.add(watch.root);
   } else {
+    if (stage) { console.error('[3d] model not loaded', items); stage = null; }
     document.body.classList.add('no-webgl');
     canvas.hidden = true;
   }
-  const debug = /[?&]debug\b/.test(location.search) ? (window.__watch = { THREE, stage, watch, cal, scroll, fol, override: null }) : null;
+  const debug = /[?&]debug\b/.test(location.search) ? (window.__watch = { THREE, stage, watch, cal, studio, scroll, fol, override: null }) : null;
 
   // ---------------------------------------------------------------- layout
   const view = { W: 1, H: 1, hdr: 64, hud: 76, pad: 16 };
-  // wide: the section name in the HUD fades out while the watch or its floor shadow passes over
-  // it (points sampled on the case and the bracelet, and their drop onto the floor where they are
-  // low enough to cast a shadow there; projected every fourth frame)
-  const whereEl = $('where'), coverPts = [], vp = new THREE.Matrix4();
-  let whereBox = null, coverTick = 0;
-  if (stage) for (const n of ['case', 'bezel', 'braceletTop', 'braceletBottom']) {
-    const part = watch.parts[n];
-    part.traverse((o) => {
-      if (!o.isMesh || o.isInstancedMesh) return;
-      const pos = o.geometry.attributes.position, step = Math.max(1, Math.floor(pos.count / 240)), a = [];
-      for (let i = 0; i < pos.count; i += step) a.push(pos.getX(i), pos.getY(i), pos.getZ(i));
-      coverPts.push({ part, o, a: new Float32Array(a) });
-    });
-  }
+  // wide: the section name in the HUD fades out while the watch or its floor shadow passes over it
+  // (points on the outline of every part and their drop onto the floor, projected every fourth frame)
+  const whereEl = $('where'), vp = new THREE.Matrix4();
+  let whereBox = null, coverTick = 0, floorY = NaN;
   function whereCovered() {
     const cam = stage.camera, { l, r, t, b } = whereBox;
-    const sh = stage.shadow, floor = sh.material.opacity > 0.04 ? sh.group.position.y : NaN;
     const v = vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements;
     const inBox = (x, y, z, pad) => {
       const w = v[3] * x + v[7] * y + v[11] * z + v[15];
@@ -135,17 +117,17 @@ async function boot() {
       const sy = (1 - (v[1] * x + v[5] * y + v[9] * z + v[13]) / w) * 0.5 * view.H;
       return sx > l - pad && sx < r + pad && sy > t - pad && sy < b + pad;
     };
-    for (const c of coverPts) {
-      if (!c.part.visible || !c.o.visible || c.o.material.opacity < 0.12) continue;
-      const m = c.o.matrixWorld.elements, a = c.a;
-      for (let i = 0; i < a.length; i += 3) {
-        const x = a[i], y = a[i + 1], z = a[i + 2];
-        const wx = m[0] * x + m[4] * y + m[8] * z + m[12];
-        const wy = m[1] * x + m[5] * y + m[9] * z + m[13];
-        const wz = m[2] * x + m[6] * y + m[10] * z + m[14];
+    for (const n in watch.outline) {
+      const part = watch.parts[n];
+      if (!part.visible || part.userData.fade < 0.12) continue;
+      const m = part.matrixWorld.elements;
+      for (const p of watch.outline[n]) {
+        const wx = m[0] * p.x + m[4] * p.y + m[8] * p.z + m[12];
+        const wy = m[1] * p.x + m[5] * p.y + m[9] * p.z + m[13];
+        const wz = m[2] * p.x + m[6] * p.y + m[10] * p.z + m[14];
         if (inBox(wx, wy, wz, 0)) return true;
-        // the contact shadow reaches up 64 mm, faint above 48; its blur spreads it a little
-        if (wy - floor < 48 && inBox(wx, floor, wz, 20)) return true;
+        // the contact shadow reaches up 70 mm, faint above 48; its blur spreads it a little
+        if (wy - floorY < 48 && inBox(wx, floorY, wz, 20)) return true;
       }
     }
     return false;
@@ -231,7 +213,7 @@ async function boot() {
     view.hdr = cssPx('--hdr', tall ? 56 : 64); view.hud = cssPx('--hud', tall ? 64 : 76);
     view.pad = Math.min(72, Math.max(16, view.W * 0.044));
     if (stage) stage.setSize(view.W, view.H);
-    lines.resize(view.W, view.H);
+    lines.resize(view.W, view.H); sea.resize(view.W, view.H); gauge.resize();
     // wide: the lines keep off the HUD counter and the section name (as wide as its longest label)
     const cnt = $('cnt-cur').parentElement.getBoundingClientRect(), wh = $('where').getBoundingClientRect();
     whereBox = stage && !tall && wh.width > 0 ? { l: wh.right - 200, r: wh.right + 16, t: wh.top - 18, b: wh.bottom + 18 } : null;
@@ -295,6 +277,14 @@ async function boot() {
     document.documentElement.addEventListener('pointerleave', () => { ptr.tx = 0; ptr.ty = 0; });
   }
 
+  // turning the watch by hand (turn.js); the left and right arrow keys do it too
+  const turn = createTurn($('pad'), { reduced, onGrab: () => hud.hint(false) });
+  addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    if (/^(input|textarea|select)$/i.test(e.target.tagName) || !stage) return;
+    turn.nudge(e.key === 'ArrowRight' ? 1 : -1);
+  });
+
   // ---------------------------------------------------------------- bezel and stopwatch
   const bezel = { a: 0 };
   const STEP = 3 * DEG; // 120 clicks per turn, counter-clockwise only
@@ -311,7 +301,7 @@ async function boot() {
         const q = Math.round(bezel.a / STEP);
         if (q !== lastQ) {
           lastQ = q;
-          watch.bezelSpin.rotation.z = q * STEP;
+          watch.setBezel(q * STEP);
           const now = performance.now();
           if (now - lastClickAt > 28) { lastClickAt = now; sound.bezelClick(); }
         }
@@ -319,6 +309,16 @@ async function boot() {
     });
   }
   const chrono = stopwatch({ onStart: () => turnBezel(minuteCW), onReset: () => turnBezel(0) });
+
+  // ---------------------------------------------------------------- colours: the new one spreads from the centre of the dial
+  let painting = null;
+  swatches((name) => {
+    if (!watch) return;
+    if (painting) painting.progress(1); // a wipe that is still under way ends at once
+    if (name === watch.colour()) return;
+    const w = { k: 0 };
+    painting = gsap.to(w, { k: 1, duration: reduced ? 0.01 : 1.3, ease: 'power2.inOut', onUpdate: () => watch.paint(name, w.k), onComplete: () => { watch.paint(name, 1); painting = null; } });
+  });
 
   // ---------------------------------------------------------------- header tools
   overlays({ scroll, goSection: (i, p) => scroll.goTo(i, p) });
@@ -335,35 +335,65 @@ async function boot() {
     }
   });
 
+  // ---------------------------------------------------------------- the water: waves, the copy they uncover, the ink of the header
+  const topEl = document.querySelector('.top'), hudEl = document.querySelector('.hud'), underDive = $('under-dive'), underTime = $('under-time');
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  const clips = new Map();
+  const setClip = (el, v) => { if (clips.get(el) !== v) { clips.set(el, v); el.style.clipPath = v; el.style.webkitClipPath = v; } };
+  // the edge of sheet k as polygon points, left to right
+  function edgePoints(k, y, t, A) {
+    const n = Math.max(14, Math.round(view.W / 28)), out = [];
+    for (let i = 0; i <= n; i++) { const x = (i / n) * (view.W + 40) - 20; out.push(`${x.toFixed(1)}px ${(y + swell(k, x, t, A)).toFixed(1)}px`); }
+    return out;
+  }
+  function water(s, L, t) {
+    const o = sea.update(s.sea, t, s.depth / MAX_DEPTH, 0), { W, H } = view, m = o.A * 1.4;
+    if (o.open && ctx.motion) {
+      const top = o.dark > -m ? edgePoints(DARK, o.dark, t, o.A) : [`-20px ${-20}px`, `${W + 20}px ${-20}px`];
+      const low = o.fresh < H + m ? edgePoints(FRESH, o.fresh, t, o.A) : null;
+      setClip(underDive, o.dark <= -m && !low ? 'none' : `polygon(${[...top, ...(low ? low.slice().reverse() : [`${W + 20}px ${H + 20}px`, `-20px ${H + 20}px`])].join()})`);
+      setClip(underTime, o.fresh <= -m ? 'none' : low ? `polygon(${[...low, `${W + 20}px ${H + 20}px`, `-20px ${H + 20}px`].join()})` : 'polygon(0 0, 0 0, 0 0)');
+    } else { setClip(underDive, 'none'); setClip(underTime, 'none'); }
+    const under = (y) => o.open && o.dark < y && !(o.fresh < y);
+    const a = under(view.hdr * 0.5), b = under(H - view.hud * 0.5);
+    if (topEl.classList.contains('on-dark') !== a) { topEl.classList.toggle('on-dark', a); if (themeMeta) themeMeta.content = a ? '#0C1D1A' : '#E9EDE6'; }
+    if (hudEl.classList.contains('on-dark') !== b) hudEl.classList.toggle('on-dark', b);
+    topEl.classList.toggle('clear', o.open && s.sea > 0.35);
+    gauge.update(s.depth, ctx.motion ? (o.open && s.sea > 0.2 ? 1 : 0) : (L.u < 0.5 ? L.i : L.i + 1) === DIVE ? 1 : 0);
+    return o;
+  }
+
+  // ---------------------------------------------------------------- intro: the dial of the preloader becomes the watch
+  // k: 0 seen from the front, small, where the preloader stood .. 1 the pose of the page; lamp: dimmers of the studio;
+  // air: light of the room; run: the hands leave twelve for the real time
+  const intro = { k: 1, air: 1, run: 1, lamp: new Float32Array(11).fill(1), x: 0.5, y: 0.5, r: 55 };
+
   // ---------------------------------------------------------------- frame
-  const look = new THREE.Vector3(), tmp = new THREE.Vector3();
+  const look = new THREE.Vector3(), tmp = new THREE.Vector3(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), eul = new THREE.Euler(0, 0, 0, 'YXZ'), X = new THREE.Vector3(1, 0, 0);
   const pts = Array.from({ length: 6 }, () => ({ x: 0, y: 0, ok: false }));
   const layerParts = ['crystal', 'bezel', 'dial', 'calibre', 'caseback'];
-  let lastT = performance.now();
+  let lastT = performance.now(), pxNow = 6;
   let labelLow = -1; // bottom of the calibre label column, px
   let linesLow = 0; // portrait: lowest point of the background lines over the label column, px
 
-  function applyScene(s, T, dt) {
+  function applyScene(s, T, dt, wet) {
     const { W, H } = view;
     const cam = stage.camera, root = watch.root;
-    root.rotation.set((s.rx + ptr.y * 3) * DEG, (s.ry + ptr.x * 4.5) * DEG, s.rz * DEG);
-    watch.setExplode(s.e3, s.away, ctx.tall ? 6 : 34); // portrait: the copy lies under the 6 o'clock half
-    cal.setExplode(s.e4);
-    watch.setGlint(s.glintPos, s.glintI);
-    const hands = watch.setTime(T);
-    minuteCW = (hands.min / 60) * TAU;
-    clock(hands.date);
-    cal.update(T);
-    root.updateMatrixWorld(true);
-    stage.setEnvRotation(s.envRot);
 
-    // camera orbits a look point fixed to the watch; frame height sets the distance
-    look.set(s.lx, s.ly, s.lz).applyMatrix4(root.matrixWorld);
-    let fh = Math.max(s.fh, s.fw / (W / H)), ox = s.ox, oy = s.oy;
+    // ---- pose: the section's, plus the pointer, plus the hand
+    turn.update(dt, pxNow);
+    const yaw = s.turn < 180 ? s.turn * Math.tanh(turn.yaw / s.turn) : turn.yaw, pitch = turn.pitch * Math.min(1, s.turn / 60);
+    const away = smoothstep(0, 105, Math.abs(((((yaw + 180) % 360) + 360) % 360) - 180)); // 1: seen from the side or from behind
+    let rx = s.rx + ptr.y * 3, ry = s.ry + ptr.x * 4.5 + yaw, rz = s.rz, tip = pitch;
+    let lx = s.lx, ly = s.ly, lz = s.lz, fov = s.fov, elv = s.el, azm = s.az;
+    if (away > 0 && s.pivot < 0) { lz = mix(lz, s.pivot, away * 0.9); ly = mix(ly, 0, away); } // the loop turns round its own middle
+
+    // ---- frame: height in mm (fh), offset from the middle of the screen (ox right, oy up)
+    let fh = Math.max(s.fh, s.fw / (W / H)) * (1 + 0.1 * away * (s.pivot < 0 ? 1 : 0)), ox = s.ox, oy = s.oy;
     if (!ctx.tall && s.fr > 0.5) {
       // narrow desktop screens: keep the object (radius fr, mm) between the copy and the right edge,
-      // or the calibre labels; shift it first, shrink it if it still does not fit
-      const x0 = s.gX1 * W + 36, x1 = W - view.pad - (labels.colW + 48) * clamp01(s.lroom);
+      // the calibre labels or the depth scale; shift it first, shrink it if it still does not fit
+      const x0 = s.gX1 * W + 36, x1 = W - view.pad - (labels.colW + 48) * clamp01(s.lroom) - 92 * clamp01(s.rroom);
       let pxmm = H / fh;
       if (2 * s.fr * pxmm > x1 - x0) { pxmm = Math.max(1e-3, (x1 - x0) / (2 * s.fr)); fh = H / pxmm; }
       const r = s.fr * pxmm, cx = (0.5 + ox) * W;
@@ -374,7 +404,7 @@ async function boot() {
       // free band, shrinking it to fit; the calibre labels take a column on the left; oy is a fine
       // offset. Whatever sticks out past fy/fyb (a bracelet) runs on under the header.
       const y0 = s.bT * H, y1 = Math.max(y0 + 60, s.bB * H);
-      const x0 = view.pad + (labels.colW + 22) * clamp01(s.lroom), x1 = W - view.pad * 0.5;
+      const x0 = view.pad + (labels.colW + 22) * clamp01(s.lroom), x1 = W - view.pad * 0.5 - 58 * clamp01(s.rroom);
       const lim = Math.min((y1 - y0) / (s.fy + s.fyb), s.fr > 0.5 ? (x1 - x0) / (2 * s.fr) : Infinity);
       let pxmm = H / fh;
       if (pxmm > lim) { pxmm = Math.max(1e-3, lim); fh = H / pxmm; }
@@ -385,28 +415,77 @@ async function boot() {
         else if (cx + r > x1) ox = (x1 - r) / W - 0.5;
       }
     }
-    const dist = fh / 2 / Math.tan((s.fov * DEG) / 2);
-    const el = s.el * DEG, az = s.az * DEG;
-    cam.fov = s.fov;
+
+    // ---- the intro leads into it
+    if (intro.k < 1) {
+      const k = intro.k, a = smoother(clamp01((k - 0.06) / 0.94));
+      rx *= a; ry *= a; rz *= a; elv *= a; azm *= a; lx *= a; ly *= a; lz *= a;
+      fh = Math.exp(mix(Math.log((H * 22) / intro.r), Math.log(fh), sstep(k)));
+      ox = mix(intro.x - 0.5, ox, a); oy = mix(0.5 - intro.y, oy, a);
+    }
+
+    eul.set(rx * DEG, ry * DEG, rz * DEG); root.quaternion.setFromEuler(eul);
+    if (tip) root.quaternion.premultiply(q0.setFromAxisAngle(X, tip * DEG));
+    watch.setExplode(s.e3, s.away, ctx.tall ? 6 : 34); // portrait: the copy lies under the 6 o'clock half
+    cal.setExplode(s.e4);
+    const hands = watch.setTime(T, intro.run);
+    minuteCW = (hands.min / 60) * TAU;
+    clock(hands.date);
+    cal.update(T);
+    root.updateMatrixWorld(true);
+
+    // ---- camera: orbits a look point fixed to the watch; the frame height sets the distance
+    look.set(lx, ly, lz).applyMatrix4(root.matrixWorld);
+    const dist = fh / 2 / Math.tan((fov * DEG) / 2), el = elv * DEG, az = azm * DEG, pxmm = H / fh;
+    pxNow = pxmm;
+    cam.fov = fov;
     cam.near = Math.max(1, dist - 170);
     cam.far = dist + 280;
     cam.position.set(look.x + dist * Math.cos(el) * Math.sin(az), look.y + dist * Math.sin(el), look.z + dist * Math.cos(el) * Math.cos(az));
     cam.lookAt(look);
     cam.setViewOffset(W, H, -(ox * W + ptr.x * 16), oy * H - ptr.y * 12, W, H);
     cam.updateMatrixWorld();
+    // the movement is only there to be seen once the watch is open, or through the window in its back
+    tmp.set(0, 0, -1).applyQuaternion(root.quaternion); q1.copy(root.quaternion);
+    const fromBack = tmp.dot(look.copy(cam.position).sub(root.position).normalize()) > -0.12;
+    look.set(lx, ly, lz).applyMatrix4(root.matrixWorld);
+    watch.parts.calibre.visible = s.e3 > 0.004 || s.away > 0.004 || fromBack;
 
-    // floor shadow under the lowest point of the assembled watch
-    const sh = stage.shadow;
-    sh.material.opacity = s.shadow;
-    if (s.shadow > 0.005) sh.group.position.set(look.x, watch.lowestY(root.matrixWorld) - 0.3, look.z);
+    // ---- light
+    const u = studio.uniforms, dim = studio.dim, dpr = stage.size.dpr;
+    for (let i = 0; i < 11; i++) dim[i] = intro.lamp[i];
+    dim[5] *= s.kBank; dim[6] *= s.kWash; dim[7] *= s.kTable;
+    studio.glint.pos = s.glintPos; studio.glint.power = s.glintI * 3.2;
+    u.uGlow.value = s.lume; u.uWater.value = s.water; u.uTime.value = ctx.motion ? ctx.t : 0;
+    // the water line on the watch, while the first dark sheet rises past it
+    const line = wet.open && s.sea < 2 && ctx.motion ? smoothstep(0.2, 0.32, s.sea) * (1 - smoothstep(1.06, 1.42, s.sea)) : 0;
+    u.uSurf.value.set(H - wet.dark, wet.A, dpr, line);
+    studio.update({ aimX: s.aimX * (intro.k < 1 ? smoother(intro.k) : 1), aimY: s.aimY * (intro.k < 1 ? smoother(intro.k) : 1), deep: s.deep, ambient: intro.air });
+    fin.shared.key.value.copy(studio.key).applyQuaternion(q1.invert());
+    watch.halo.visible = s.lume > 0.01;
 
-    // warm glow behind the watch
+    // ---- what floats in the water
+    const life = stage.life; life.points.visible = s.life > 0.01;
+    if (life.points.visible) {
+      const l = life.u; l.uC.value.copy(look); l.uTime.value = ctx.motion ? ctx.t : 0; l.uRise.value = s.depth * 0.011;
+      l.uPx.value = (H * dpr) / (2 * Math.tan((fov * DEG) / 2)); l.uK.value = s.life * mix(0.35, 0.8, s.deep); l.uB.value = s.life * (1 - 0.75 * smoothstep(0.1, 0.7, s.depth / MAX_DEPTH));
+    }
+
+    // ---- floor shadow under the lowest point of the assembled watch
+    const sk = s.shadow * smoothstep(0.35, 1, intro.k);
+    floorY = NaN;
+    if (sk > 0.005) { const y = watch.lowestY(root.matrixWorld) - 0.3; if (sk > 0.04) floorY = y; stage.shadow.update(root.matrixWorld, look.x, y, look.z, sk); }
+    else stage.shadow.update(root.matrixWorld, 0, 0, 0, 0);
+
+    // ---- warm glow behind the watch
     tmp.set(0, -2, -9).applyMatrix4(root.matrixWorld).project(cam);
-    const pxmm = H / fh;
     glow.style.transform = `translate3d(${((tmp.x * 0.5 + 0.5) * W).toFixed(1)}px, ${((-tmp.y * 0.5 + 0.5) * H).toFixed(1)}px, 0) scale(${((92 * pxmm) / 200).toFixed(3)})`;
-    glow.style.opacity = (s.glow * 0.85).toFixed(3);
+    glow.style.opacity = (s.glow * 0.85 * intro.k).toFixed(3);
 
-    // calibre labels
+    // ---- the pad that takes the drag
+    turn.place((0.5 + ox) * W + ptr.x * 16, (0.5 - oy) * H + ptr.y * 12, clamp(s.gr * pxmm, 90, Math.max(W, H) * 0.6), introDone && s.gr > 0);
+
+    // ---- calibre labels
     if (s.labels > 0.01) {
       for (let i = 0; i < pts.length; i++) {
         cal.anchors[i].getWorldPosition(tmp).project(cam);
@@ -419,7 +498,7 @@ async function boot() {
       labelLow = labels.update(pts, cal.sep, s.labels, { tall: ctx.tall, compact: ctx.tall || ctx.short, top: ctx.tall ? Math.max(top, linesLow + 16) : top, bottom: ctx.tall ? Math.min(s.bB, s.cT) * H : H - view.hud - 16, pad: view.pad });
     } else { labels.hide(); labelLow = -1; }
 
-    // layer list follows the parts
+    // ---- layer list follows the parts
     for (let i = 0; i < layerParts.length; i++) {
       const on = current === 2 && watch.partT[layerParts[i]] > 0.5;
       if (on !== layerOn[i]) { layerOn[i] = on; layerLis[i].classList.toggle('on', on); }
@@ -427,6 +506,7 @@ async function boot() {
   }
 
   function frame(time) {
+    if (debug && debug.pause) { if (!debug.steps) return; debug.steps--; } // ?debug: frame by frame
     const now = performance.now();
     const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
     if (scroll.lenis) scroll.lenis.raf(now);
@@ -434,7 +514,7 @@ async function boot() {
     follow(scroll.y(), dt);
     const L = scroll.locate(fol.y, where);
     setCurrent(L.u < 0.5 ? L.i : L.i + 1);
-    ctx.t = time; ctx.tall = isTall(); ctx.short = isShort();
+    ctx.t = debug && debug.t !== undefined ? debug.t : time; ctx.tall = isTall(); ctx.short = isShort();
     if (parallax) {
       const k = 1 - Math.exp(-dt * 3.2);
       ptr.x += (ptr.tx - ptr.x) * k; ptr.y += (ptr.ty - ptr.y) * k;
@@ -445,20 +525,21 @@ async function boot() {
     if (reduced) {
       // reduced motion: transitions are a cut half way, the picture fades through it
       const o = L.u > 0 ? Math.min(1, Math.abs(L.u - 0.5) * 4) : 1;
-      if (o !== dip) { dip = o; canvas.style.opacity = String(o); linesEl.style.opacity = String(o); }
+      if (o !== dip) { dip = o; for (const el of [canvas, linesEl, $('sea')]) el.style.opacity = String(o); }
     }
     const T = (performance.timeOrigin + now) / 1000;
+    const wet = water(cur, L, ctx.motion ? ctx.t : 0);
     if (stage) {
-      applyScene(cur, T, dt);
+      applyScene(cur, T, dt, wet);
       if (whereBox && ++coverTick % 4 === 0) whereEl.classList.toggle('hid', whereCovered());
       stage.render();
-      stage.adapt(now);
+      if (introDone && !debug) stage.adapt(now);
     } else {
       clock(new Date());
     }
     linesLow = lines.update(cur, ptr.x * 16 * 0.3, ptr.y * 12 * 0.3, ctx.tall ? -1 : labelLow, view.pad + labels.colW + 40, ctx.motion ? dt : -1);
     chrono.paint();
-    sound.update(T);
+    sound.update(T, cur.deep);
   }
 
   // ---------------------------------------------------------------- warm-up
@@ -469,26 +550,19 @@ async function boot() {
   { const L = scroll.locate(fol.y, where); setCurrent(L.u < 0.5 ? L.i : L.i + 1); cur = stateAt(L); }
 
   if (stage) {
-    pre.set(0.86, 'Подготовка сцены'); await nextFrame();
-    for (const g of watch.glints) g.visible = true;
-    const ext = watch.exteriorMaterials, keep = ext.map((m) => m.transparent);
-    try {
-      ext.forEach((m) => { m.transparent = true; m.needsUpdate = true; });
-      await stage.renderer.compileAsync(stage.scene, stage.camera);
-      pre.set(0.93);
-      ext.forEach((m, i) => { m.transparent = keep[i]; m.needsUpdate = true; });
-      await stage.renderer.compileAsync(stage.scene, stage.camera);
-    } catch (err) {
-      ext.forEach((m, i) => { m.transparent = keep[i]; m.needsUpdate = true; });
-    }
-    const sh = stage.shadow;
-    if (sh.fading && sh.fading.length) { // one pass of the shadow's fade, so its program is ready
-      const o = sh.fading[0], k = o.userData.fade, op = sh.material.opacity;
-      o.userData.fade = 0.5; sh.material.opacity = 1;
-      sh.render();
-      o.userData.fade = k; sh.material.opacity = op;
-    }
-    for (const g of watch.glints) g.visible = false;
+    pre.set(0.82, 'Подготовка сцены'); await nextFrame();
+    try { await stage.renderer.compileAsync(stage.scene, stage.camera); } catch (err) { console.warn('[3d] compile', err); }
+    pre.set(0.94); await nextFrame();
+    // one frame with every part in view and half faded, so nothing has to be uploaded later on
+    const all = Object.assign({}, cur, { e3: 1, e4: 1, away: 0.24, lume: 0.5, life: 1, shadow: 1, turn: 999 });
+    applyScene(all, Date.now() / 1000, 0, { open: false, dark: 1e4, fresh: 1e4, A: 10 });
+    stage.render();
+  }
+  const still = debug && /[?&]still\b/.test(location.search); // ?debug&still: no intro, for screenshots
+  if (!reduced && stage && !still) {
+    const d = pre.dial();
+    if (startIdx === 0 && d) { intro.k = 0; intro.run = 0; intro.x = d.x / view.W; intro.y = d.y / view.H; intro.r = d.r; }
+    intro.air = 0.3; intro.lamp.fill(0);
   }
   frame(0);
   gsap.ticker.add(frame);
@@ -497,9 +571,22 @@ async function boot() {
 
   // ---------------------------------------------------------------- intro
   introDone = true;
-  lines.intro(gsap, reduced);
-  if (stage && !reduced) gsap.from(canvas, { opacity: 0, duration: 1.1, ease: 'power2.out' });
-  copy.intro(performance.now());
+  const big = intro.k < 1;
+  lines.intro(gsap, reduced, big ? 0.7 : 0);
+  if (stage && !reduced && !still) {
+    if (big) {
+      gsap.to(intro, { k: 1, duration: 2.5, ease: 'sine.inOut', delay: 0.1 });
+      gsap.to(intro, { run: 1, duration: 2.1, ease: 'power3.inOut', delay: 0.35 });
+    }
+    // the lamps of the studio come on one after another
+    gsap.to(intro, { air: 1, duration: 1.8, ease: 'power1.out', delay: 0.15 });
+    [[3, 0.1], [9, 0.3], [5, 0.5], [0, 0.72], [1, 0.84], [2, 0.96], [4, 1.1], [8, 1.2], [6, 0.9], [7, 1.3], [10, 0]].forEach(([i, at]) => {
+      const o = { v: 0 }; gsap.to(o, { v: 1, duration: 0.95, delay: at, ease: 'power2.out', onUpdate: () => { intro.lamp[i] = o.v; } });
+    });
+  }
+  copy.intro(performance.now() + (big ? 1050 : still ? -5000 : 0));
+  if (stage && startIdx === 0) hud.hint(true);
+  if (debug) Object.assign(debug, { intro, turn, sea, view, guards, ready: true, get state() { return cur; } });
 }
 
 boot().catch((err) => {

@@ -65,6 +65,8 @@ export function preloader() {
       });
     },
     fail(msg) { cap.textContent = msg; },
+    // where its dial stands: centre and radius, px
+    dial() { const b = root.querySelector('.pre-dial').getBoundingClientRect(); return b.width ? { x: b.left + b.width / 2, y: b.top + b.height / 2, r: (b.width * 57) / 120 } : null; },
   };
 }
 
@@ -73,6 +75,8 @@ export function preloader() {
 // text ever scrolls under the header. Across a transition the old copy leaves line by line (each
 // line rising into its mask) in the first 40 % and the new one rises into place in the second half,
 // so the two never overlap. The copy on screen after the preloader comes in on a timer (intro).
+// Round the dive the waves do this instead: the copy lies on its sheet of paper and the edge of the sheet uncovers it
+// (config.js waveIn, waveOut; the cut itself is made in main.js).
 const RISE = 24, LIFT = 14;
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const outCubic = (t) => 1 - (1 - t) * (1 - t) * (1 - t);
@@ -80,8 +84,8 @@ const outCubic = (t) => 1 - (1 - t) * (1 - t) * (1 - t);
 export function createCopy(SplitText, reduced) {
   const groups = SECTIONS.map((s) => {
     const sec = $(s.id);
-    const g = { sec, slots: [], list: null, giant: null, hidden: false, on: null };
-    const sel = '.eyebrow, .title .tl, .text, .lead, .facts li, .layer-list li, .chrono, .specs > div';
+    const g = { sec, slots: [], list: null, giant: null, hidden: false, on: null, waveIn: !reduced && s.waveIn, waveOut: !reduced && s.waveOut };
+    const sel = '.eyebrow, .title .tl, .text, .lead, .facts li, .layer-list li, .chrono, .row, .swatches:not(.row *), .depth, .notes, .specs > div';
     for (const box of sec.querySelectorAll('[data-reveal]')) {
       for (const el of box.querySelectorAll(sel)) {
         if (el.matches('.tl')) {
@@ -134,6 +138,8 @@ export function createCopy(SplitText, reduced) {
       for (let k = 0; k < N; k++) {
         let o = 0, y = 0;
         if (mode === 1) o = 1;
+        else if (mode === 2 && g.waveIn) { o = u > 0.12 ? 1 : 0; const e = clamp01((u - 0.3) / 0.66); y = (1 - e * e * (3 - 2 * e)) * (54 + k * 7); }
+        else if (mode === 3 && g.waveOut) { o = u < 0.8 ? 1 : 0; const e = clamp01(u / 0.8); y = -e * e * (3 - 2 * e) * (46 - k * 3); }
         else if (mode === 2) { const e = outCubic(clamp01(list[k].__late ? (u - 0.84) / 0.16 : (u - 0.5 - k * sIn) / 0.3)); o = e; y = (1 - e) * RISE; }
         else if (mode === 3) { const b = clamp01((u - k * sOut) / 0.26), e = b * b; o = 1 - e; y = -e * LIFT; }
         if (o > 0) { // the intro gate: the first copy rises in line by line after the preloader
@@ -161,19 +167,29 @@ export function createCopy(SplitText, reduced) {
 
 // ---------- HUD ----------
 export function hud(onNext) {
-  const cur = $('cnt-cur'), total = $('cnt-total'), where = $('where'), next = $('btn-next');
+  const cur = $('cnt-cur'), total = $('cnt-total'), where = $('where'), next = $('btn-next'), tip = $('hint');
+  let hinted = false, at = 0;
+  const showHint = () => { const on = hinted && at === 0; tip.classList.toggle('on', on); where.classList.toggle('off', on || at === SECTIONS.length - 1); };
   total.textContent = pad2(SECTIONS.length);
   next.addEventListener('click', () => onNext(next.classList.contains('up')));
   return {
     set(i, atEnd) {
       cur.textContent = pad2(i + 1);
       where.textContent = SECTIONS[i].label;
-      where.classList.toggle('off', atEnd); // the colophon takes its place
+      at = i; showHint(); // at the end the colophon takes the place of the name, on the first screen the hint does
       const up = atEnd;
       next.classList.toggle('up', up);
       next.setAttribute('aria-label', up ? 'Наверх' : 'Следующий раздел');
     },
+    // «Вращайте часы»: on until the watch has been turned once
+    hint(on) { hinted = on; showHint(); },
   };
+}
+
+// ---------- colour swatches: two radio groups that stay in step ----------
+export function swatches(onPick) {
+  const all = [...document.querySelectorAll('.swatches input[type="radio"]')];
+  for (const r of all) r.addEventListener('change', () => { if (!r.checked) return; for (const o of all) o.checked = o.value === r.value; onPick(r.value); });
 }
 
 // ---------- toast ----------

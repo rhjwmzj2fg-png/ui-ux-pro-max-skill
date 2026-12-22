@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Submarine — механические часы · DeNora studio</title>
-<meta name="claude:search" content="Одностраничный лендинг механических часов Submarine от DeNora studio в журнальном стиле: стальной дайвер с чёрным циферблатом и керамическим безелем в 3D. Прокрутка плавно ведёт камеру: наезд на циферблат, разборка часов по слоям, калибр 6497 по уровням с подписями и секундомер в конце. Фон из бумажных слоёв с тенями, прелоадер в виде циферблата со стрелками. Похоже на премиальную продуктовую страницу часов с exploded view.">
-<meta name="description" content="Submarine — стальной дайвер 44 мм вокруг калибра 6497 с ручным заводом. Концепт DeNora studio: разборка по слоям, живой баланс и секундомер.">
+<meta name="claude:search" content="Одностраничный лендинг механических часов Submarine от DeNora studio в журнальном стиле: стальной дайвер с керамическим безелем в 3D, который можно крутить рукой. Прокрутка ведёт камеру: наезд на циферблат, разборка по слоям, калибр 6497 по уровням, погружение на 300 метров со счётчиком глубины и светящимся люминофором, секундомер и чертёж с размерами. Три цвета циферблата: чёрный, шалфейный, синий. Фон из бумажных слоёв и волн.">
+<meta name="description" content="Submarine — стальной дайвер 44 мм вокруг калибра 6497 с ручным заводом. Концепт DeNora studio: разборка по слоям, живой механизм, погружение на 300 метров и чертёж.">
 <meta name="theme-color" content="#E9EDE6">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -58,7 +58,10 @@
   <line id="ln-c" pathLength="1"/>
 </svg>
 <div id="glow" aria-hidden="true"></div>
+<canvas id="sea" aria-hidden="true"></canvas>
+<div id="pad" aria-hidden="true"></div>
 <canvas id="gl" aria-hidden="true"></canvas>
+<svg id="dims" aria-hidden="true" focusable="false"></svg>
 <div id="veil" aria-hidden="true"></div>
 
 <header class="top">
@@ -109,6 +112,12 @@
           <li><b>Керамика</b><span>безель 0–60, серебряная шкала</span></li>
           <li><b>Сталь 316L</b><span>полировка и сатин</span></li>
         </ul>
+        <fieldset class="swatches">
+          <legend>Цвет циферблата и безеля</legend>
+          <label class="sw sw-black"><input type="radio" name="colour-a" value="black" checked><i aria-hidden="true"></i><span>Чёрный</span></label>
+          <label class="sw sw-sage"><input type="radio" name="colour-a" value="sage"><i aria-hidden="true"></i><span>Шалфейный</span></label>
+          <label class="sw sw-blue"><input type="radio" name="colour-a" value="blue"><i aria-hidden="true"></i><span>Синий</span></label>
+        </fieldset>
       </div>
     </div>
     <i class="snap-pt" aria-hidden="true"></i>
@@ -146,7 +155,30 @@
     <i class="snap-pt" aria-hidden="true"></i>
   </section>
 
-  <section id="time" class="sec sec-time" data-sec="4" aria-labelledby="t-time">
+  <section id="dive" class="sec sec-pin sec-dive" data-sec="4" style="--h:300" aria-labelledby="t-dive">
+    <div class="pin under" id="under-dive">
+      <div class="copy copy-dive" data-reveal>
+        <p class="eyebrow">Водозащита</p>
+        <h2 class="title" id="t-dive"><span class="tl">Погружение</span><span class="tl"><em>до 300 метров</em></span></h2>
+        <p class="depth"><span class="depth-n"><output id="depth" aria-live="off">0</output> м</span><span class="depth-p">Давление <output id="bar" aria-live="off">1,0</output> бар</span></p>
+        <p class="notes" id="dive-notes">
+          <span data-at="0" class="on">На поверхности люминофор заряжается светом.</span>
+          <span data-at="40">40 м — предел любительского дайвинга.</span>
+          <span data-at="100">Дневной свет уходит, метки и стрелки начинают светиться.</span>
+          <span data-at="200">Глубже 200 м солнечного света почти нет.</span>
+          <span data-at="300">300 м — на эту глубину рассчитан корпус с завинченной головкой.</span>
+        </p>
+      </div>
+      <div class="gauge" id="gauge" aria-hidden="true">
+        <svg id="gauge-scale"></svg>
+        <svg class="gauge-ptr" id="gauge-ptr" viewBox="0 0 40 12" width="40" height="12"><path d="M0 6h30"/><path class="tip" d="M40 6 29 1.5v9z"/></svg>
+      </div>
+    </div>
+    <i class="snap-pt" aria-hidden="true"></i>
+  </section>
+
+  <section id="time" class="sec sec-time" data-sec="5" aria-labelledby="t-time">
+    <div class="under" id="under-time">
     <div class="copy copy-time" data-reveal>
       <p class="eyebrow">Точность</p>
       <h2 class="title" id="t-time"><span class="tl">Время</span><span class="tl"><em>до секунды</em></span></h2>
@@ -157,22 +189,35 @@
           <button class="btn btn-line" id="chrono-reset" type="button">Сброс</button>
         </div>
       </div>
-      <p class="text">Стрелки показывают ваше время — сейчас <span class="now" id="now">00:00:00</span>. Секундная делает пять шагов в секунду, как у калибра на 18 000 полуколебаний. «Старт» поворачивает безель к минутной стрелке, как перед погружением.</p>
+      <div class="row">
+        <fieldset class="swatches swatches-s">
+          <legend class="vh">Цвет циферблата и безеля</legend>
+          <label class="sw sw-black" title="Чёрный"><input type="radio" name="colour-b" value="black" checked aria-label="Чёрный"><i aria-hidden="true"></i></label>
+          <label class="sw sw-sage" title="Шалфейный"><input type="radio" name="colour-b" value="sage" aria-label="Шалфейный"><i aria-hidden="true"></i></label>
+          <label class="sw sw-blue" title="Синий"><input type="radio" name="colour-b" value="blue" aria-label="Синий"><i aria-hidden="true"></i></label>
+        </fieldset>
+        <button class="btn btn-line btn-draw" id="btn-draw" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6v12M20 6v12M4 12h16M7.5 9 4 12l3.5 3M16.5 9l3.5 3-3.5 3"/></svg>Чертёж
+        </button>
+      </div>
+      <p class="text">Стрелки показывают ваше время — сейчас <span class="now" id="now">00:00:00</span>. <span class="more">Секундная делает пять шагов в секунду, как у калибра на 18 000 полуколебаний.</span> «Старт» поворачивает безель к минутной стрелке, как перед погружением.</p>
     </div>
     <footer class="foot">
       <span>© 2026 DeNora studio</span>
       <span>Концепт: модель и характеристики вымышлены</span>
-      <span id="credit">Калибр построен процедурно по габаритам 6497</span>
+      <span>3D-модель часов и калибра построена кодом по габаритам 6497</span>
     </footer>
+    </div>
   </section>
 </main>
 
 <div class="hud">
-  <p class="counter"><span class="cnt-cur" id="cnt-cur">01</span><span class="cnt-sep"> — </span><span id="cnt-total">05</span></p>
+  <p class="counter"><span class="cnt-cur" id="cnt-cur">01</span><span class="cnt-sep"> — </span><span id="cnt-total">06</span></p>
   <button class="next" id="btn-next" type="button" aria-label="Следующий раздел">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-5.5-5.5L12 19l5.5-5.5"/></svg>
   </button>
   <p class="where" id="where" aria-live="polite">Submarine</p>
+  <p class="hint" id="hint" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 12c0-2.6 3.8-4.7 8.5-4.7s8.5 2.1 8.5 4.7-3.8 4.7-8.5 4.7"/><path d="m14.6 13.9-2.9 2.8 2.9 2.8"/></svg><span>Вращайте часы</span></p>
 </div>
 
 <div class="overlay" id="menu" role="dialog" aria-modal="true" aria-labelledby="menu-title" data-lenis-prevent hidden>
@@ -186,14 +231,16 @@
       <li><a href="#light" data-go="1"><span class="n">02</span><span class="t">Игра <em>света</em></span></a></li>
       <li><a href="#layers" data-go="2"><span class="n">03</span><span class="t">Слой <em>за слоем</em></span></a></li>
       <li><a href="#calibre" data-go="3"><span class="n">04</span><span class="t">Калибр <em>6497</em></span></a></li>
-      <li><a href="#time" data-go="4"><span class="n">05</span><span class="t">Время <em>до секунды</em></span></a></li>
+      <li><a href="#dive" data-go="4"><span class="n">05</span><span class="t">Погружение <em>до 300 метров</em></span></a></li>
+      <li><a href="#time" data-go="5"><span class="n">06</span><span class="t">Время <em>до секунды</em></span></a></li>
     </ol>
     <dl class="menu-specs">
       <div><dt>Корпус</dt><dd>Сталь 316L, 44 мм, полировка и сатин</dd></div>
       <div><dt>Безель</dt><dd>Односторонний, керамика, шкала 0–60</dd></div>
       <div><dt>Стекло</dt><dd>Сапфир спереди и в задней крышке</dd></div>
       <div><dt>Калибр</dt><dd>6497, ручной завод, 17 камней, 2,5 Гц</dd></div>
-      <div><dt>Браслет</dt><dd>Трёхзвенный, сталь</dd></div>
+      <div><dt>Браслет</dt><dd>Трёхзвенный, сталь, 22 мм</dd></div>
+      <div><dt>Водозащита</dt><dd>300 м, завинчивающаяся головка</dd></div>
     </dl>
   </div>
 </div>

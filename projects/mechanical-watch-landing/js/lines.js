@@ -295,16 +295,16 @@ export function createLines(svg) {
     return low;
   }
 
-  function intro(gsap, reduced) {
+  function intro(gsap, reduced, wait = 0) {
     const pairs = [[A, HA], [B, HB], [C, HC]].map((p) => p.filter(Boolean));
     if (reduced) {
       gsap.set(pairs.flat(), { strokeDashoffset: 0 });
       gsap.set(shades, { opacity: 1 });
       return;
     }
-    pairs.forEach((p, k) => gsap.fromTo(p, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.2, ease: 'power2.inOut', delay: k * 0.6 }));
+    pairs.forEach((p, k) => gsap.fromTo(p, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.2, ease: 'power2.inOut', delay: wait + k * 0.6 }));
     // the sheets settle once A and B are down
-    gsap.fromTo(shades, { opacity: 0 }, { opacity: 1, duration: 1.6, delay: 1.1, ease: 'power1.out' });
+    gsap.fromTo(shades, { opacity: 0 }, { opacity: 1, duration: 1.6, delay: wait + 1.1, ease: 'power1.out' });
   }
 
   return { resize, update, intro, setHud(box) { hud = box; } };

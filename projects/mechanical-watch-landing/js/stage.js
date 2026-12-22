@@ -1,233 +1,99 @@
-// Renderer, camera, studio environment and the soft shadow under the watch.
+// Renderer, camera, the soft shadow on the floor and what floats in the water.
+// The surfaces bring their own light and colour curve (finish.js), so the renderer only draws.
 import * as THREE from 'three';
-import { HorizontalBlurShader } from 'three/addons/shaders/HorizontalBlurShader.js';
-import { VerticalBlurShader } from 'three/addons/shaders/VerticalBlurShader.js';
 
-// Studios built from a gradient dome and emissive softboxes, prefiltered with PMREM.
-//   bright: a high-key product studio (a light sweep all round, large diffusers above and at the
-//           sides, a darker floor and a small dark card around the camera): satin steel reads
-//           light, as on a catalogue shot, and the polished bevels get crisp edges;
-//   dark:   the same softboxes in a dark room, for the lacquer dial, the ceramic insert and the
-//           sapphire, which stay deep black with long, clean highlights.
-function buildEnvironment(renderer, mobile, kind) {
-  const bright = kind === 'bright';
-  const env = new THREE.Scene();
-  const dome = new THREE.Mesh(
-    new THREE.SphereGeometry(90, 48, 24),
-    new THREE.ShaderMaterial({
-      side: THREE.BackSide, depthWrite: false,
-      uniforms: bright ? {
-        top: { value: new THREE.Color(0.78, 0.8, 0.77) },
-        mid: { value: new THREE.Color(0.4, 0.415, 0.395) },
-        bottom: { value: new THREE.Color(0.13, 0.135, 0.13) },
-      } : {
-        top: { value: new THREE.Color(0.36, 0.364, 0.36) },
-        mid: { value: new THREE.Color(0.14, 0.142, 0.14) },
-        bottom: { value: new THREE.Color(0.03, 0.03, 0.03) },
-      },
-      vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform vec3 top, mid, bottom; varying vec3 vD;
-        void main(){ float y = vD.y; vec3 c = y > 0.0 ? mix(mid, top, pow(y, 0.7)) : mix(mid, bottom, pow(-y, 0.5)); gl_FragColor = vec4(c, 1.0); }`,
-    }),
-  );
-  env.add(dome);
-  const box = (w, h, hex, k, pos, round = false) => {
-    const geo = round ? new THREE.CircleGeometry(w / 2, 48) : new THREE.PlaneGeometry(w, h);
-    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), side: THREE.DoubleSide }));
-    m.position.set(...pos);
-    m.lookAt(0, 0, 0);
-    if (round && h !== w) m.scale.y = h / w;
-    env.add(m);
-    return m;
-  };
-  if (bright) {
-    box(110, 56, 0xffffff, 2.3, [0, 84, 6]); // overhead diffuser
-    box(52, 40, 0xffffff, 2.9, [-60, 36, 44]); // key, above front left
-    box(16, 74, 0xffffff, 2.7, [72, 6, 26]); // tall strip, right
-    box(64, 30, 0xffffff, 1.6, [-8, 26, -82]); // back
-    box(44, 30, 0xd8cbb8, 1.1, [-68, -12, 30]); // warm fill, low left
-    box(50, 34, 0x000000, 0, [0, 13, 88], true); // dark card around the camera
-    box(26, 60, 0x000000, 0, [-82, -14, -24]); // flags low at the sides: the edges of the case
-    box(26, 60, 0x000000, 0, [84, -16, -18]);
-    box(130, 22, 0x000000, 0, [0, -6, -88]); // dark band behind, low: depth on the flanks
-  } else {
-    box(46, 30, 0xffffff, 4.2, [-44, 52, 46]); // key, above front left
-    box(10, 64, 0xffffff, 3.6, [70, 8, 28]); // strip, right
-    box(96, 7, 0xffffff, 2.6, [0, 74, -8]); // long top strip: line highlight on bezel and crystal
-    box(40, 26, 0xd8cbb8, 1.3, [-66, -14, 30]); // warm fill, low left
-    box(30, 30, 0xffffff, 2.2, [10, 30, -78], true); // back rim
-    box(60, 12, 0xe9ede6, 0.9, [0, -46, 60]); // low front bounce, page colour
-  }
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const rt = pmrem.fromScene(env, 0.012, 0.1, 200, { size: mobile ? 128 : 256 });
-  pmrem.dispose();
-  env.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
-  return rt.texture;
-}
+const QUAD = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 
-// Contact shadow (depth from below, blurred twice), after the three.js example.
-const _clear = new THREE.Color();
-function contactShadow(renderer, scene, { size = 190, far = 64, res = 512, darkness = 1.35, blur = 3.2, tint = 0x2b332b } = {}) {
-  const group = new THREE.Group(); group.name = 'ContactShadow';
-  const rt = new THREE.WebGLRenderTarget(res, res); rt.texture.generateMipmaps = false;
-  const rtBlur = new THREE.WebGLRenderTarget(res, res); rtBlur.texture.generateMipmaps = false;
-  const geo = new THREE.PlaneGeometry(size, size).rotateX(Math.PI / 2);
-  // the depth pass writes white with the shadow in alpha; the plane colours it in the page's hue
-  const mat = new THREE.MeshBasicMaterial({ map: rt.texture, color: tint, transparent: true, depthWrite: false, opacity: 0 });
-  const plane = new THREE.Mesh(geo, mat);
-  plane.scale.y = -1;
-  plane.renderOrder = -1;
-  group.add(plane);
-  // the blur passes draw this plane through the shadow camera, which only sees layer 1
-  const blurPlane = new THREE.Mesh(geo); blurPlane.visible = false; blurPlane.layers.set(1); group.add(blurPlane);
+// Contact shadow: the height of a light stand-in of the watch, seen from below and blurred twice.
+function contactShadow(renderer, { size = 200, far = 70, res = 384 } = {}) {
+  const group = new THREE.Group(), solid = new THREE.Scene(), body = new THREE.Group();
+  solid.add(body); body.matrixAutoUpdate = false;
+  const opt = { depthBuffer: false, generateMipmaps: false };
+  const a = new THREE.WebGLRenderTarget(res, res, opt), b = new THREE.WebGLRenderTarget(res, res, opt);
   const cam = new THREE.OrthographicCamera(-size / 2, size / 2, size / 2, -size / 2, 0, far);
   cam.rotation.x = Math.PI / 2;
-  cam.layers.set(1);
-  group.add(cam);
-  const depth = new THREE.MeshDepthMaterial();
-  depth.userData.darkness = { value: darkness };
-  depth.onBeforeCompile = (sh) => {
-    sh.uniforms.darkness = depth.userData.darkness;
-    sh.fragmentShader = 'uniform float darkness;\n' + sh.fragmentShader.replace(
-      'gl_FragColor = vec4( vec3( 1.0 - fragCoordZ ), opacity );',
-      'gl_FragColor = vec4( vec3( 1.0 ), ( 1.0 - fragCoordZ ) * darkness );',
-    );
+  const depth = new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+    vertexShader: 'varying float vD; void main() { vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.); vD = p.z * .5 + .5; gl_Position = p; }',
+    fragmentShader: 'varying float vD; void main() { float k = clamp(1. - vD, 0., 1.); gl_FragColor = vec4(k * k * 1.25, k * .9, 0., 1.); }' });
+  // the stand-in: the round band and the head
+  const band = new THREE.TorusGeometry(31, 1.6, 4, 64); band.scale(1, 1, 6.2); band.rotateY(Math.PI / 2); band.translate(0, 0, -23.39);
+  const head = new THREE.CylinderGeometry(22, 20, 9.5, 48); head.rotateX(Math.PI / 2); head.translate(0, 0, -2.2);
+  const lugs = new THREE.BoxGeometry(27, 49, 5.5); lugs.translate(0, 0, -2.4);
+  for (const g of [band, head, lugs]) body.add(new THREE.Mesh(g, depth));
+  const blur = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, d: { value: new THREE.Vector2() } }, vertexShader: QUAD,
+    fragmentShader: 'uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void main() { vec4 s = texture2D(t, vUv) * .1964826; vec2 o1 = d * 1.4117647, o2 = d * 3.2941176, o3 = d * 5.1764706; s += (texture2D(t, vUv + o1) + texture2D(t, vUv - o1)) * .2969069; s += (texture2D(t, vUv + o2) + texture2D(t, vUv - o2)) * .0944704; s += (texture2D(t, vUv + o3) + texture2D(t, vUv - o3)) * .0103814; gl_FragColor = s; }' });
+  const qs = new THREE.Scene(), qm = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blur), qc = new THREE.Camera(); qm.frustumCulled = false; qs.add(qm);
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    uniforms: { t: { value: a.texture }, k: { value: 0 }, c: { value: new THREE.Vector3(.135, .165, .135) } }, vertexShader: 'varying vec2 vUv; void main() { vUv = vec2(uv.x, 1. - uv.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: 'uniform sampler2D t; uniform float k; uniform vec3 c; varying vec2 vUv; void main() { vec4 s = texture2D(t, vUv); float a = clamp(s.r * .72 + s.g * .20, 0., .86) * k; gl_FragColor = vec4(c * a, a); }' }));
+  plane.renderOrder = -50; plane.frustumCulled = false; group.add(plane);
+  const pass = (r) => {
+    blur.uniforms.t.value = a.texture; blur.uniforms.d.value.set(r / res, 0); renderer.setRenderTarget(b); renderer.render(qs, qc);
+    blur.uniforms.t.value = b.texture; blur.uniforms.d.value.set(0, r / res); renderer.setRenderTarget(a); renderer.render(qs, qc);
   };
-  depth.depthTest = false; depth.depthWrite = false;
-  // parts that fade out (userData.fade, set in watch.js) leave the depth pass and are drawn after
-  // it on their own, their darkness scaled by the fade, so their shadow fades with them. The max
-  // blend keeps the darker of the two where they overlap.
-  const fadeDepth = new THREE.MeshDepthMaterial({ transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation });
-  fadeDepth.userData.darkness = { value: darkness };
-  fadeDepth.onBeforeCompile = (sh) => {
-    sh.uniforms.darkness = fadeDepth.userData.darkness;
-    sh.fragmentShader = 'uniform float darkness;\n' + sh.fragmentShader.replace(
-      'gl_FragColor = vec4( vec3( 1.0 - fragCoordZ ), opacity );',
-      'gl_FragColor = vec4( vec3( 1.0 ), ( 1.0 - fragCoordZ ) * darkness );',
-    );
+  return {
+    // m: matrix of the watch, floor: height of the floor, k: strength
+    update(m, x, floor, z, k) {
+      plane.material.uniforms.k.value = k; group.visible = k > .004;
+      if (!group.visible) return;
+      group.position.set(x, floor, z);
+      body.matrix.copy(m); body.matrixWorldNeedsUpdate = true;
+      cam.position.set(x, floor, z); cam.updateMatrixWorld();
+      renderer.setRenderTarget(a); renderer.clear(); renderer.render(solid, cam);
+      pass(4.2); pass(2.4); pass(1.1);
+      renderer.setRenderTarget(null);
+    },
+    group,
   };
-  fadeDepth.depthTest = false; fadeDepth.depthWrite = false;
-  const fading = [], held = [], swap = [];
-  const hBlur = new THREE.ShaderMaterial(HorizontalBlurShader); hBlur.depthTest = false;
-  const vBlur = new THREE.ShaderMaterial(VerticalBlurShader); vBlur.depthTest = false;
-  const blurPass = (amount) => {
-    blurPlane.visible = true;
-    blurPlane.material = hBlur; hBlur.uniforms.tDiffuse.value = rt.texture; hBlur.uniforms.h.value = amount / 256;
-    renderer.setRenderTarget(rtBlur); renderer.render(blurPlane, cam);
-    blurPlane.material = vBlur; vBlur.uniforms.tDiffuse.value = rtBlur.texture; vBlur.uniforms.v.value = amount / 256;
-    renderer.setRenderTarget(rt); renderer.render(blurPlane, cam);
-    blurPlane.visible = false;
-  };
-  function render() {
-    if (mat.opacity < 0.01) return;
-    const env = scene.environment;
-    plane.visible = false;
-    held.length = 0;
-    for (const o of fading) if (o.visible && o.userData.fade < 0.999) { o.visible = false; held.push(o); }
-    scene.overrideMaterial = depth;
-    scene.environment = null;
-    const alpha = renderer.getClearAlpha();
-    renderer.getClearColor(_clear);
-    renderer.setClearColor(0xffffff, 0); // white under the alpha, so the blur keeps the tint even
-    renderer.setRenderTarget(rt);
-    renderer.clear();
-    renderer.render(scene, cam);
-    scene.overrideMaterial = null;
-    scene.environment = env;
-    if (held.length) {
-      const auto = renderer.autoClear;
-      renderer.autoClear = false;
-      for (const o of held) {
-        o.visible = true;
-        fadeDepth.userData.darkness.value = darkness * o.userData.fade;
-        o.traverse((m) => { if (m.isMesh) { swap.push(m, m.material); m.material = fadeDepth; } });
-        renderer.render(o, cam);
-        for (let i = 0; i < swap.length; i += 2) swap[i].material = swap[i + 1];
-        swap.length = 0;
-      }
-      renderer.autoClear = auto;
-    }
-    blurPass(blur);
-    blurPass(blur * 0.4);
-    renderer.setRenderTarget(null);
-    renderer.setClearColor(_clear, alpha);
-    plane.visible = true;
-  }
-  return { group, render, material: mat, target: rt, fading };
 }
 
-function blobShadow(material) {
-  const group = new THREE.Group(); group.name = 'BlobShadow';
-  const plane = new THREE.Mesh(new THREE.PlaneGeometry(150, 110).rotateX(-Math.PI / 2), material);
-  plane.renderOrder = -1;
-  material.opacity = 0;
-  group.add(plane);
-  return { group, render() {}, material };
+// Suspended motes and a few bubbles. They live in a box round the point the camera looks at and wrap round inside it.
+function waterLife(count) {
+  const n = count, pos = new Float32Array(n * 3), rnd = new Float32Array(n * 4);
+  let s = 77; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < n; i++) { pos.set([R(), R(), R()], i * 3); rnd.set([R(), R(), R(), i < n * .13 ? 1 : 0], i * 4); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('rnd', new THREE.BufferAttribute(rnd, 4));
+  const u = { uC: { value: new THREE.Vector3() }, uBox: { value: new THREE.Vector3(190, 150, 130) }, uRise: { value: 0 }, uTime: { value: 0 }, uPx: { value: 1 }, uK: { value: 0 }, uB: { value: 0 }, uTone: { value: new THREE.Vector3(.75, .92, .84) } };
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: u,
+    vertexShader: `attribute vec4 rnd; uniform vec3 uC, uBox; uniform float uRise, uTime, uPx, uK, uB; varying float vA, vB; varying vec2 vR;
+      void main() { vB = rnd.w; float t = uTime;
+        vec3 p = position; p.y = fract(p.y + uRise * (vB > .5 ? 1.9 + rnd.x : .7 + .6 * rnd.x) + (vB > .5 ? t * (.045 + .05 * rnd.y) : t * .002));
+        p = (p - .5) * uBox; p.x += sin(t * (.25 + rnd.y) + rnd.z * 40.) * (vB > .5 ? 1.6 : 3.2); p.z += cos(t * (.2 + rnd.x) + rnd.y * 40.) * 2.4;
+        vec4 q = viewMatrix * vec4(uC + p, 1.); gl_Position = projectionMatrix * q;
+        float mm = vB > .5 ? .5 + 1.5 * rnd.z * rnd.z : .16 + .34 * rnd.z; gl_PointSize = clamp(mm * uPx / -q.z, 1., 90.);
+        float edge = smoothstep(.5, .36, abs(p.y / uBox.y)); vA = edge * (vB > .5 ? uB : uK * (.3 + .7 * rnd.y)); vR = rnd.xy; }`,
+    fragmentShader: `uniform vec3 uTone; varying float vA, vB; varying vec2 vR;
+      void main() { vec2 q = gl_PointCoord * 2. - 1.; float r = length(q); if (r > 1.) discard;
+        if (vB > .5) { float rim = smoothstep(.62, .96, r) * smoothstep(1., .94, r), hi = smoothstep(.34, .0, length(q - vec2(-.38, -.42))); float a = (rim * .75 + hi * .9 + .05) * vA; gl_FragColor = vec4(uTone * a * 1.05, a * .35); }
+        else { float a = pow(1. - r, 1.6) * vA * .7; gl_FragColor = vec4(uTone * a, 0.); } }` });
+  const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = 30; p.visible = false;
+  return { points: p, u };
 }
 
 export function createStage(canvas, { mobile }) {
-  const renderer = new THREE.WebGLRenderer({
-    canvas, antialias: true, alpha: true, stencil: false, powerPreference: 'high-performance',
-  });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: true, stencil: false, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(26, 1, 4, 1400);
+  const shadow = contactShadow(renderer, { res: mobile ? 256 : 384 }); scene.add(shadow.group);
+  const life = waterLife(mobile ? 150 : 230); scene.add(life.points);
 
-  const scene = new THREE.Scene();
-  scene.environment = buildEnvironment(renderer, mobile, 'bright');
-  scene.environmentIntensity = 1;
-  const darkEnv = buildEnvironment(renderer, mobile, 'dark');
-  const darkMats = [];
-  // materials that keep the dark studio (an own envMap does not follow scene.environmentRotation)
-  function useDarkEnv(mats) {
-    for (const m of mats) { m.envMap = darkEnv; m.envMapRotation.copy(scene.environmentRotation); darkMats.push(m); }
-  }
-  function setEnvRotation(y) {
-    scene.environmentRotation.y = y;
-    for (const m of darkMats) m.envMapRotation.y = y;
-  }
-
-  const key = new THREE.DirectionalLight(0xffffff, 1.5);
-  key.position.set(-50, 80, 70);
-  const rim = new THREE.DirectionalLight(0xd8cbb8, 0.7);
-  rim.position.set(70, 20, -60);
-  scene.add(key, rim);
-
-  const camera = new THREE.PerspectiveCamera(26, 1, 4, 1400);
-  let shadow = { group: new THREE.Group(), render() {}, material: { opacity: 0 } };
-  // simple blob on phones, blurred contact shadow elsewhere
-  function initShadow(blobMaterial) {
-    shadow = mobile ? blobShadow(blobMaterial) : contactShadow(renderer, scene);
-    scene.add(shadow.group);
-    return shadow;
-  }
-
-  const dprCap = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2);
+  const dprCap = Math.min(window.devicePixelRatio || 1, 2);
   let dpr = dprCap, W = 1, H = 1;
   function setSize(w, h) {
     W = w; H = h;
-    renderer.setPixelRatio(dpr);
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
   }
-
   // adaptive resolution: drop the pixel ratio when frames run long, recover when they are quick
-  let ema = 16.7, slowFor = 0, fastFor = 0, last = 0;
+  let ema = 16.7, slowFor = 0, fastFor = 0, last = 0, ups = 0;
   function adapt(now) {
-    if (!last) { last = now; return; }
+    if (!last || document.hidden) { last = now; return; }
     const dt = Math.min(100, now - last); last = now;
-    ema += (dt - ema) * 0.05;
-    if (ema > 21) { slowFor += dt; fastFor = 0; } else if (ema < 14.5) { fastFor += dt; slowFor = 0; } else { slowFor = fastFor = 0; }
-    if (slowFor > 1200 && dpr > 1) { dpr = Math.max(1, dpr - 0.25); slowFor = 0; setSize(W, H); }
-    if (fastFor > 4000 && dpr < dprCap) { dpr = Math.min(dprCap, dpr + 0.25); fastFor = 0; setSize(W, H); }
+    ema += (dt - ema) * .05;
+    if (ema > 20.5) { slowFor += dt; fastFor = 0; } else if (ema < 17.4) { fastFor += dt; slowFor = 0; } else slowFor = fastFor = 0;
+    if (slowFor > 900 && dpr > 1) { dpr = Math.max(1, dpr - .25); slowFor = 0; ema = 17; setSize(W, H); }
+    if (fastFor > 6000 && dpr < dprCap && ups < 3) { dpr = Math.min(dprCap, dpr + .25); fastFor = 0; ups++; setSize(W, H); }
   }
-
-  function render() {
-    shadow.render();
-    renderer.render(scene, camera);
-  }
-
-  return { renderer, scene, camera, initShadow, useDarkEnv, setEnvRotation, setSize, render, adapt, get shadow() { return shadow; }, get size() { return { W, H, dpr }; } };
+  return { renderer, scene, camera, shadow, life, setSize, adapt, render() { renderer.render(scene, camera); }, get size() { return { W, H, dpr }; } };
 }
