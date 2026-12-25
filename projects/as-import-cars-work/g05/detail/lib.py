@@ -261,7 +261,7 @@ def drape(D, g, e=1e-4, fast=False):
         def Q(P): x, y, h = P.T; n = unit(np.stack([-q.ev(x, y, 1, 0), -q.ev(x, y, 0, 1), np.ones(len(x))], -1)); return np.c_[x, y, q.ev(x, y)]+n*h[:, None]
         return warp(D, Q)
     def F_(P): x, y, h = P.T; z = g(x, y); n = unit(np.stack([-(g(x+e, y)-g(x-e, y))/(2*e), -(g(x, y+e)-g(x, y-e))/(2*e), np.ones(len(x))], -1)); return np.c_[x, y, z]+n*h[:, None]
-    return warp(D, F_)
+    return warp(D, F_, max(1e-5, e*.1))
 def stick(D, f, sk, lift=.00008, far=.05):
     """наклейка D (в плоскости рамки f) спроецирована вдоль -w на поверхность sk"""
     P = D['P']@f[1]+f[0]; w = f[1][2]; Q, inv = np.unique(P.reshape(-1, 3).round(7), axis=0, return_inverse=True); X, N = np.empty_like(Q), np.empty_like(Q); hit = np.ones(len(Q), bool)

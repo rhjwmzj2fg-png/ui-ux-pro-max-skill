@@ -333,8 +333,8 @@ class Lift:
         return np.array(P), np.array(N), np.array(ok)
 def punch(D, poly, ax=(0, 1), sel=None, step=.0016):
     """вырезать из D область внутри контура poly (плоскость ax): треугольники у края дробятся и режутся по расстоянию до контура"""
-    from matplotlib.path import Path
-    p = L.resample(np.vstack([poly, poly[:1]]), .0004); T = cKDTree(p); Q = Path(p); sd = lambda X: T.query(X)[0]*np.where(Q.contains_points(X), -1., 1.); ax = list(ax); P = D['P']; c = P.mean(1); r = np.linalg.norm(P-c[:, None], axis=2).max(1); near = np.abs(sd(c[:, ax])) < r+1e-4; near &= np.ones(len(P), bool) if sel is None else sel(P)
+    import shapely; from shapely.geometry import Polygon
+    p = L.resample(np.vstack([poly, poly[:1]]), .0004); T = cKDTree(p); Q = Polygon(p); Q = Q if Q.is_valid else Q.buffer(0); shapely.prepare(Q); sd = lambda X: T.query(X)[0]*np.where(shapely.contains_xy(Q, X[:, 0], X[:, 1]), -1., 1.); ax = list(ax); P = D['P']; c = P.mean(1); r = np.linalg.norm(P-c[:, None], axis=2).max(1); near = np.abs(sd(c[:, ax])) < r+1e-4; near &= np.ones(len(P), bool) if sel is None else sel(P)
     ins = ~near & (sd(c[:, ax]) < 0) & (np.ones(len(P), bool) if sel is None else sel(P)); keep = {k: v[~near & ~ins] for k, v in D.items() if v is not None}; E = {k: v[near] for k, v in D.items() if v is not None}; F = {k: v.astype(float) if v.ndim == 3 else v[..., None].astype(float) for k, v in E.items()}
     k = max(1, int(np.ceil(np.max([np.linalg.norm(F['P'][:, i]-F['P'][:, (i+1) % 3], axis=1).max() for i in range(3)])/step))) if near.any() else 1; k = min(k, 8)
     if k > 1:
