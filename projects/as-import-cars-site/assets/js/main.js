@@ -94,52 +94,99 @@
   };
   var room = $('.room'), stage = $('.room__stage'), tabs = $$('.tab'), cars = $$('.car'), mood = 'europe', idx = 0, busy = null;
   var air = w.ASAir ? w.ASAir($('.room__air'), { scale: w.innerWidth < 900 ? .75 : .55 }) : null;
-  cars.forEach(function (c) { var i = $('.car__img', c), ok = function () { c.classList.add('is-in'); }; if (i.complete && i.naturalWidth) ok(); else i.addEventListener('load', ok, { once: true }); });
+  cars.forEach(function (c) {
+    var i = $('.car__img', c), ok = function () { c.classList.add('is-in'); c.classList.remove('is-wait'); };
+    /* хостинг не отдал AVIF: убираем его из списка, браузер сам возьмёт WebP */
+    var bad = function () { var s = $$('source[type="image/avif"]', c); s.length ? s.forEach(function (x) { x.remove(); }) : ok(); };
+    if (i.complete && i.naturalWidth) return ok();
+    if (inHall(c)) c.classList.add('is-wait');
+    i.addEventListener('load', ok); i.addEventListener('error', bad);
+    if (i.complete && i.currentSrc) bad();
+  });
   var KEY = { europe: 0, korea: 1, china: 2 };
   function listOf(m) { return cars.filter(function (c) { return c.dataset.market === m; }); }
   function horizon() { if (air) air.state.horizon = w.innerWidth < 900 ? .50 : .40; }
   horizon(); w.addEventListener('resize', horizon);
 
-  function current() { return shown; }
   function count() { $('[data-car-now]').textContent = idx + 1; $('[data-car-all]').textContent = listOf(mood).length; }
-  function glint(c, delay) { gsap.fromTo($('.car__glint', c), { backgroundPosition: '130% 0' }, { backgroundPosition: '-40% 0', duration: 1.5, delay: delay || 0, ease: 'power1.inOut', overwrite: true }); }
+  function glint(c, delay) { var g = $('.car__glint', c); g.classList.remove('is-run'); void g.offsetWidth; g.style.setProperty('--wait', (delay || 0) + 's'); g.classList.add('is-run'); }
+  $$('.car__glint').forEach(function (g) { g.addEventListener('animationend', function () { g.classList.remove('is-run'); }); });
   /* на сцене всегда одна машина: shown — та, что выбрана сейчас */
   var shown = cars.filter(function (c) { return !c.hidden; })[0];
-  function parts(c) { return [$('.car__view', c), $('.car__img', c), $('.car__info', c)]; }
+  function view(c) { return $('.car__view', c); }
+  function info(c) { return $('.car__info', c); }
+  function inHall(c) { return c.classList.contains('car--hall'); }
+  function parts(c) { return [view(c), $('.car__img', c), info(c)]; }
   function reset(c) { gsap.killTweensOf(parts(c)); gsap.set(parts(c), { clearProps: 'transform,opacity,visibility' }); }
-  function putAway(c) { c.hidden = true; c.style.pointerEvents = ''; reset(c); }
+  function putAway(c) { c.hidden = true; c.style.pointerEvents = c.style.zIndex = ''; reset(c); }
+
+  /* Европа снята цельными кадрами: новый кадр проявляется поверх старого, старый остаётся под ним, пока новый не закроет его целиком.
+     pile — видимые кадры снизу вверх. При частых кликах каждый продолжает с той прозрачности, на которой его застали */
+  var pile = inHall(shown) ? [shown] : [], covered = pile.length > 0, near = false;
+  function airRun() { if (air && !calm) near && !covered ? air.start() : air.stop(); }
+  function gone(c) { pile.splice(pile.indexOf(c), 1); putAway(c); }
+  function fade(c, sec) { gsap.killTweensOf(view(c)); gsap.to(view(c), { opacity: 0, duration: sec, ease: 'sine.inOut', onComplete: function () { gone(c); } }); }
+  function mute(c) { c.style.pointerEvents = 'none'; gsap.to(info(c), { opacity: 0, duration: .2, overwrite: true }); }
+  function leaveHall() { covered = false; airRun(); pile.forEach(function (c) { mute(c); fade(c, .8); }); }
+  function whenLoaded(c, go) {
+    var i = $('.car__img', c), done = false, once = function () { if (!done) { done = true; if (shown === c) go(); } };
+    if (i.complete) return once();
+    i.loading = 'eager'; i.addEventListener('load', once, { once: true }); i.addEventListener('error', once, { once: true }); setTimeout(once, 2600);
+  }
+  function enterHall(next, dir) {
+    var v = view(next), fresh = pile.indexOf(next) < 0, far = Math.min(44, w.innerWidth * .05);
+    if (fresh) { reset(next); next.hidden = false; pile.push(next); gsap.set(v, { opacity: 0, scale: 1.035, x: dir * far }); gsap.set(info(next), { opacity: 0, y: 18 }); }
+    pile.forEach(function (c, i) { c.style.zIndex = i + 1; if (c !== next) mute(c); });
+    next.style.pointerEvents = '';
+    gsap.to(info(next), { opacity: 1, y: 0, duration: .6, delay: .16, ease: 'power3.out', overwrite: true });
+    whenLoaded(next, function () {
+      pile.slice(pile.indexOf(next) + 1).forEach(function (c) { fade(c, .6); });
+      gsap.killTweensOf(v);
+      gsap.to(v, { opacity: 1, duration: .85, ease: 'sine.inOut', onComplete: function () { pile.slice(0, pile.indexOf(next)).forEach(gone); covered = true; airRun(); } });
+      gsap.to(v, { x: 0, scale: 1, duration: 1.6, ease: 'power3.out' });
+      if (fresh) glint(next, .5);
+    });
+  }
   function swap(next, dir) {
     var prev = shown, cut = !!busy;
     count();
     if (next === prev) return;
     shown = next;
     if (busy) { busy.kill(); busy = null; }
-    cars.forEach(function (c) { if (c !== prev && c !== next && !c.hidden) putAway(c); });
     if (calm) { prev.hidden = true; next.hidden = false; return; }
-    gsap.killTweensOf(parts(prev)); reset(next); next.hidden = false; next.style.pointerEvents = ''; prev.style.pointerEvents = 'none';
-    var face = next.dataset.face === 'r' ? 1 : -1, W = w.innerWidth, nv = $('.car__view', next), ni = $('.car__img', next), at = cut ? .12 : .30;
-    var tl = busy = gsap.timeline({ onComplete: function () { if (busy === tl) busy = null; putAway(prev); } });
+    cars.forEach(function (c) { if (c !== prev && c !== next && !c.hidden && !inHall(c)) putAway(c); });
+    if (inHall(prev) && !inHall(next)) leaveHall();
+    if (inHall(next)) enterHall(next, dir);
+    if (inHall(prev) && inHall(next)) return;
+    var face = next.dataset.face === 'r' ? 1 : -1, W = w.innerWidth, nv = view(next), ni = $('.car__img', next), at = cut ? .12 : .30;
+    var tl = busy = gsap.timeline({ onComplete: function () { if (busy === tl) busy = null; if (!inHall(prev)) putAway(prev); } });
     /* листают быстро: недоехавшая машина просто гаснет, иначе уезжает целиком */
-    if (cut) tl.to($('.car__view', prev), { opacity: 0, duration: .16 }, 0);
-    else tl.to($('.car__view', prev), { x: -dir * W * 1.05, duration: .62, ease: 'power2.in' }, 0);
-    tl.to($('.car__info', prev), { opacity: 0, duration: cut ? .12 : .22 }, 0);
+    if (!inHall(prev)) {
+      gsap.killTweensOf(parts(prev)); prev.style.pointerEvents = 'none';
+      if (cut) tl.to(view(prev), { opacity: 0, duration: .16 }, 0);
+      else tl.to(view(prev), { x: -dir * W * 1.05, duration: .62, ease: 'power2.in' }, 0);
+      tl.to(info(prev), { opacity: 0, duration: cut ? .12 : .22 }, 0);
+    }
+    if (inHall(next)) return;
     /* новая машина въезжает передом и чуть клюёт носом на торможении */
+    reset(next); next.hidden = false; next.style.pointerEvents = '';
     tl.fromTo(nv, { x: -face * W * 1.05 }, { x: 0, duration: 1.15, ease: 'power3.out' }, at)
       .to(ni, { rotation: face * .55, transformOrigin: face > 0 ? '80% 92%' : '20% 92%', duration: .32, ease: 'power2.out' }, at + .55)
       .to(ni, { rotation: 0, duration: .7, ease: 'elastic.out(1, .55)' }, at + .87)
-      .fromTo($('.car__info', next), { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: .6, ease: 'power3.out' }, at + .16);
+      .fromTo(info(next), { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: .6, ease: 'power3.out' }, at + .16);
     glint(next, at + .75);
   }
   function step(n) { var L = listOf(mood); idx = (idx + n + L.length) % L.length; swap(L[idx], n); }
   function setMood(m, o) {
     o = o || {};
     if (m === mood) return;
-    var dir = KEY[m] > KEY[mood] ? 1 : -1; mood = m; idx = 0; room.dataset.mood = m;
+    var dir = KEY[m] > KEY[mood] ? 1 : -1, was = mood; mood = m; idx = 0; room.dataset.mood = m;
     tabs.forEach(function (t) { var on = t.dataset.tab === m; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; if (on) { stage.setAttribute('aria-labelledby', t.id); if (o.focus) t.focus(); } });
     $('[data-market]').textContent = MARKET[m];
-    if (air) {
-      var goal = [0, 0, 0]; goal[KEY[m]] = 1;
-      if (calm) { air.state.w = goal; air.once(); } else gsap.to(air.state.w, { 0: goal[0], 1: goal[1], 2: goal[2], duration: 1.3, ease: 'power2.inOut', overwrite: true });
+    if (air && m !== 'europe') {
+      var goal = m === 'korea' ? [1, 0] : [0, 1];
+      if (calm || was === 'europe') { gsap.killTweensOf(air.state.w); air.state.w[0] = goal[0]; air.state.w[1] = goal[1]; if (calm) air.once(); }
+      else gsap.to(air.state.w, { 0: goal[0], 1: goal[1], duration: 1.3, ease: 'power2.inOut', overwrite: true });
     }
     swap(listOf(m)[0], dir);
     if (road && !o.fromRoad) pickFrom(m);
@@ -155,29 +202,36 @@
   $('[data-car-prev]').addEventListener('click', function () { step(-1); });
   stage.addEventListener('keydown', function (e) { if (e.target !== stage) return; if (e.key === 'ArrowRight') { e.preventDefault(); step(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); } });
 
-  /* свайп: машина едет за пальцем */
+  /* свайп: машина едет за пальцем, цельный кадр поддаётся чуть-чуть и упруго */
+  function soft(dx) { var m = Math.min(44, w.innerWidth * .05); return m * Math.tanh(dx / (m * 3)); }
   var drag = null;
   stage.addEventListener('pointerdown', function (e) { if (e.button || e.target.closest('button, a')) return; drag = { x: e.clientX, y: e.clientY, id: e.pointerId, dx: 0, on: false, mute: !!busy && busy.time() < 1.15 }; });
   w.addEventListener('pointermove', function (e) {
     if (!drag || e.pointerId !== drag.id) return;
     drag.dx = e.clientX - drag.x;
     if (!drag.on && Math.abs(drag.dx) > 8 && Math.abs(drag.dx) > Math.abs(e.clientY - drag.y)) drag.on = true;
-    if (drag.on && !drag.mute && !calm) { if (busy) busy.progress(1); gsap.set($('.car__view', current()), { x: drag.dx }); }
+    if (drag.on && !drag.mute && !calm) { if (busy) busy.progress(1); var v = view(shown); gsap.killTweensOf(v, 'x'); gsap.set(v, { x: inHall(shown) ? soft(drag.dx) : drag.dx }); }
   });
   function drop(e) {
     if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.id)) return;
     var g = drag; drag = null; if (!g.on) return;
     if (e.type === 'pointerup' && Math.abs(g.dx) > Math.min(90, w.innerWidth * .16)) step(g.dx < 0 ? 1 : -1);
-    else if (!calm && !g.mute) gsap.to($('.car__view', current()), { x: 0, duration: .6, ease: 'power3.out' });
+    else if (!calm && !g.mute) gsap.to(view(shown), { x: 0, duration: .6, ease: 'power3.out' });
   }
   w.addEventListener('pointerup', drop); w.addEventListener('pointercancel', drop);
   if (fine && air && !calm) room.addEventListener('pointermove', function (e) { gsap.to(air.state, { px: (e.clientX / w.innerWidth - .5) * 2, duration: 1.4, ease: 'power2.out', overwrite: 'auto' }); });
   if (air) {
-    if (calm) { air.once(); w.addEventListener('resize', air.once); }
-    else new IntersectionObserver(function (es) { es.forEach(function (e) { e.isIntersecting ? air.start() : air.stop(); }); }, { rootMargin: '60px' }).observe(room);
+    room.classList.add('has-air');
+    if (calm) w.addEventListener('resize', air.once);
+    else new IntersectionObserver(function (es) { near = es[es.length - 1].isIntersecting; airRun(); }, { rootMargin: '60px' }).observe(room);
   }
   /* загрузить остальные машины заранее, когда шоурум рядом */
-  new IntersectionObserver(function (es, o) { if (es[0].isIntersecting) { o.disconnect(); $$('.car img').forEach(function (i) { i.loading = 'eager'; }); if (!calm) glint(current(), .5); } }, { rootMargin: '10px', threshold: .3 }).observe(stage);
+  new IntersectionObserver(function (es, o) { if (es[0].isIntersecting) { o.disconnect(); $$('.car img').forEach(function (i) { i.loading = 'eager'; }); } }, { rootMargin: '70% 0px' }).observe(stage);
+  /* первый раз в зале зажигается свет */
+  if (!calm) {
+    room.classList.add('is-dark');
+    new IntersectionObserver(function (es, o) { if (es[0].isIntersecting) { o.disconnect(); room.classList.remove('is-dark'); if (inHall(shown)) gsap.fromTo(view(shown), { scale: 1.04 }, { scale: 1, duration: 2.4, ease: 'power3.out' }); glint(shown, .7); } }, { threshold: .25 }).observe(stage);
+  }
 
   /* ---------- Путь автомобиля: прокрутка задаёт цель, карта догоняет её сама (см. road.js) ---------- */
   var from = $('#road-from'), to = $('#road-to'), odo = $('[data-odo]'), stages = $$('.stage'), steps = $$('.road__steps b'), skip = $('[data-road-skip]'), route = $('.road'), road = null, onRoad = false;

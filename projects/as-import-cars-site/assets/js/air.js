@@ -1,5 +1,5 @@
-/* «Воздух» шоурума: три атмосферы на одном холсте (WebGL).
-   Европа — светлая фотостудия, Корея — ночной неон, Китай — графит и электрический свет.
+/* «Воздух» шоурума: две атмосферы на одном холсте (WebGL).
+   Корея — ночной неон, Китай — графит и электрический свет. Европа снята цельными кадрами, холст ей не нужен.
    Без WebGL остаётся статичный градиент из CSS. */
 (function () {
   'use strict';
@@ -7,17 +7,9 @@
   var VERT = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
   var FRAG = [
     'precision highp float;',
-    'uniform vec2 R;uniform float T,H,X;uniform vec3 W;',
+    'uniform vec2 R;uniform float T,H,X;uniform vec2 W;',
     'float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}',
     'float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}',
-
-    /* Европа — фотостудия без горизонта: стена плавно переходит в пол, свет стоит за машиной */
-    'vec3 studio(vec2 p){float a=R.x/R.y;float w=max(.30,a*.40);float x=(p.x-X*.05*a)/w;',
-    '  float g=exp(-x*x*.85);vec3 wall=mix(vec3(.50,.59,.555),vec3(.030,.062,.056),smoothstep(-.04,.50,p.y));',
-    '  vec3 fl=mix(vec3(.43,.51,.48),vec3(.018,.036,.032),smoothstep(0.,-.46,p.y));',
-    '  vec3 c=mix(fl,wall,smoothstep(-.10,.10,p.y))*(.16+.84*g);c*=1.-.13*exp(-pow((p.y+.015)/.05,2.));',
-    '  float s=sin(T*.13);c+=vec3(.12,.14,.13)*exp(-pow((x-s*1.5)/.42,2.))*smoothstep(.46,.02,p.y)*smoothstep(-.30,-.02,p.y)*.55;',
-    '  c+=vec3(.05,.055,.05)*exp(-pow((p.y+.17)/.05,2.))*g*.6;return c*.70;}',
 
     'vec3 hue(float r){return r<.34?vec3(1.,.13,.42):r<.60?vec3(.06,.72,.92):r<.82?vec3(1.,.55,.16):vec3(.95,.90,.80);}',
     'vec3 neon(vec2 p){',
@@ -45,16 +37,15 @@
     '  c+=vec3(.30,.52,.55)*exp(-length(v*vec2(1.,1.5))*7.)*.5;',
     '  return c;}',
 
-    'vec3 env(vec2 p){vec3 c=vec3(0.);if(W.y>.004)c+=W.y*neon(p);if(W.z>.004)c+=W.z*elec(p);return c;}',
+    'vec3 env(vec2 p){vec3 c=vec3(0.);if(W.x>.004)c+=W.x*neon(p);if(W.y>.004)c+=W.y*elec(p);return c;}',
 
     'void main(){',
     '  vec2 u=gl_FragCoord.xy/R;float a=R.x/R.y;vec2 p=vec2((u.x-.5)*a,u.y-H);vec3 c;',
     '  if(p.y>=0.){c=env(p);}',
     '  else{float d=-p.y/H;float wv=(n2(vec2(p.x*9./(d+.25),d*46.))-.5);float x=p.x/(1.+d*.25)+wv*.022*(.3+d);',
     '    float y=-p.y*.95;c=(env(vec2(x,y+.004+wv*.012))+env(vec2(x+.006,y*1.25+.02))+env(vec2(x-.006,y*.78+.01)))/3.;',
-    '    vec3 base=W.y*vec3(.014,.012,.024)+W.z*vec3(.022,.028,.03);',
+    '    vec3 base=W.x*vec3(.014,.012,.024)+W.y*vec3(.022,.028,.03);',
     '    float fz=mix(.62,.16,smoothstep(0.,1.,d));c=base*(1.-.35*d)+c*fz;}',
-    '  if(W.x>.004)c+=W.x*studio(p);',
     '  c*=1.-.40*smoothstep(.25,1.15,length((u-.5)*vec2(1.05,1.)));',
     '  c+=(h1(gl_FragCoord.xy+fract(T))-.5)*.016;gl_FragColor=vec4(pow(max(c,0.),vec3(.94)),1.);}'
   ].join('\n');
@@ -75,7 +66,7 @@
     var loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     var U = {}; ['R', 'T', 'H', 'X', 'W'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
 
-    var state = { w: [1, 0, 0], horizon: .42, px: 0 };
+    var state = { w: [1, 0], horizon: .42, px: 0 };
     var scale = opts.scale || .6, last = 0, raf = 0, on = false, t0 = performance.now(), slow = 0;
 
     function size() {
@@ -88,7 +79,7 @@
       gl.uniform1f(U.T, (now - t0) / 1000 + 20);
       gl.uniform1f(U.H, state.horizon);
       gl.uniform1f(U.X, state.px);
-      gl.uniform3f(U.W, state.w[0], state.w[1], state.w[2]);
+      gl.uniform2f(U.W, state.w[0], state.w[1]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     function loop(now) {

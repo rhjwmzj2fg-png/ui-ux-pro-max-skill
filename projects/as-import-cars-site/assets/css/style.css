@@ -167,14 +167,16 @@ button { background: none; border: 0; padding: 0; cursor: pointer; text-align: i
 @keyframes as-band-in { from { transform: translate3d(50%, 0, 0); } to { transform: translate3d(-105%, 0, 0); } }
 
 /* ---------- Шоурум ---------- */
-.room { position: relative; isolation: isolate; overflow: hidden; background: #10262a; }
-.room__air { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
-.room::before { content: ""; position: absolute; inset: 0; z-index: -3; background: radial-gradient(75% 34% at 50% 58%, #5b6c65, #2a3b36 55%, #0b1613); }
+.room { position: relative; isolation: isolate; overflow: hidden; background: var(--green-deep); }
+.room__air { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; transition: opacity .8s; }
+/* без WebGL вместо «воздуха» остаётся градиент */
+.room:not(.has-air)::before { content: ""; position: absolute; inset: 0; z-index: -3; }
 .room[data-mood="korea"]::before { background: linear-gradient(180deg, #05060f, #2a0d2c 50%, #6d1540 57%, #0a0713 60%, #050409); }
 .room[data-mood="china"]::before { background: linear-gradient(180deg, #0a0f10, #20302f 57%, #10181a 60%, #070b0c); }
-.room::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, rgba(1, 15, 13, .66), rgba(1, 15, 13, 0) 36%, rgba(1, 15, 13, 0) 60%, rgba(1, 15, 13, .78)); }
-.room__in { min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto auto; padding: calc(var(--head) + 10px) 0 clamp(20px, 3svh, 34px); }
-.room__top { padding-inline: var(--pad); }
+.room::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, rgba(1, 15, 13, .66), rgba(1, 15, 13, 0) 36%, rgba(1, 15, 13, 0) 60%, rgba(1, 15, 13, .78)); transition: opacity .8s; }
+.room[data-mood="europe"]::after, .room[data-mood="europe"] .room__air { opacity: 0; }
+.room__in { --stage: max(300px, calc(226px + 51vw)); min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(var(--stage), 1fr) auto auto; padding: calc(var(--head) + 10px) 0 clamp(20px, 3svh, 34px); }
+.room__top { position: relative; z-index: 2; padding-inline: var(--pad); }
 .room__title { font: 600 1rem/1.4 var(--sans); }
 .tabs { display: flex; gap: clamp(12px, 4vw, 56px); margin-top: 2px; }
 .tab { position: relative; padding: 4px 0 10px; font: 400 clamp(1.5rem, 8.9vw, 6rem)/1.05 var(--serif); letter-spacing: -.03em; opacity: .46; transition: opacity .5s; -webkit-tap-highlight-color: transparent; }
@@ -183,7 +185,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; text-align: i
 .tab[aria-selected="true"] { opacity: 1; }
 .tab[aria-selected="true"]::after { transform: none; }
 .room__market { margin-top: 12px; max-width: 46ch; min-height: 4.6em; font-size: .97rem; line-height: 1.5; }
-.room__stage { position: relative; min-height: 300px; container-type: size; touch-action: pan-y; cursor: grab; }
+.room__stage { position: relative; z-index: 0; container-type: size; touch-action: pan-y; cursor: grab; }
 .room__stage:active { cursor: grabbing; }
 .room__stage:focus-visible { outline-offset: -8px; }
 .cars { position: absolute; inset: 0; }
@@ -198,11 +200,34 @@ button { background: none; border: 0; padding: 0; cursor: pointer; text-align: i
 .car__tint, .car[data-market] .car__tint { opacity: 0; mix-blend-mode: overlay; transition: opacity .4s; }
 .car.is-in .car__tint { opacity: .5; }
 .car.is-in[data-market="korea"] .car__tint { opacity: .72; }
-.car[data-market="europe"] .car__tint { display: none; }
 .car[data-market="korea"] .car__tint { background: radial-gradient(60% 90% at 0 40%, rgba(255, 40, 120, .95), transparent), radial-gradient(60% 90% at 100% 40%, rgba(20, 190, 240, .85), transparent), linear-gradient(180deg, rgba(40, 20, 70, .5), rgba(8, 4, 20, .9)); }
 .car[data-market="china"] .car__tint { background: linear-gradient(90deg, rgba(150, 255, 90, .55), transparent 30%, transparent 70%, rgba(130, 225, 255, .6)), linear-gradient(180deg, rgba(120, 160, 170, .2), rgba(4, 14, 14, .85)); }
-.car__glint { background: linear-gradient(104deg, transparent 42%, rgba(255, 250, 238, .0) 44%, rgba(255, 250, 238, .62) 50%, rgba(255, 250, 238, 0) 56%, transparent 58%) no-repeat; background-size: 260% 100%; background-position: 130% 0; mix-blend-mode: soft-light; }
-.room[data-mood="europe"] { --grade: none; }
+.car__glint { overflow: hidden; visibility: hidden; mix-blend-mode: soft-light; }
+.car__glint::before { content: ""; position: absolute; left: 0; top: 0; width: 260%; height: 100%; background: linear-gradient(104deg, rgba(255, 250, 238, 0) 44%, rgba(255, 250, 238, .62) 50%, rgba(255, 250, 238, 0) 56%); transform: translate3d(-80%, 0, 0); }
+.car__glint.is-run { visibility: visible; }
+.car__glint.is-run::before { animation: as-glint 1.5s cubic-bezier(.45, .05, .55, .95) var(--wait, 0s) both; }
+@keyframes as-glint { from { transform: translate3d(-80%, 0, 0); } to { transform: translate3d(24.6%, 0, 0); } }
+/* Европа: машина снята вместе с залом. .car__view — точная рамка машины внутри кадра,
+   кадр выходит далеко за неё и растворяется краями в цвете страницы */
+.car--hall { --w: .96; }
+.car--hall .car__view { will-change: transform, opacity; transform-origin: 50% 96%; bottom: calc(222px + max(0px, (100cqh - 226px - 50.4vw) * .25)); }
+.car__scene { left: -8.14%; width: 116.25%; bottom: 0; margin-bottom: -93.55%; aspect-ratio: 1350 / 2717; transition: opacity .7s; }
+.car__scene .car__img { position: absolute; filter: none; }
+.car__scene::before, .car__scene::after { content: ""; position: absolute; inset: -1px; z-index: 1; pointer-events: none; }
+.car__scene::before { background: #010f0d; opacity: 0; transition: opacity 1.6s cubic-bezier(.3, .1, .2, 1); }
+.room.is-dark .car__scene::before { opacity: .88; transition: none; }
+.car__scene::after { --grain: 160px; background: url(../img/scenes/grain.png) 0 0 / var(--grain) var(--grain), linear-gradient(180deg, var(--green-deep), rgba(1, 27, 23, 0) 13%), linear-gradient(0deg, var(--green-deep) 6%, rgba(1, 27, 23, .8) 24%, rgba(1, 27, 23, .5) 32%, rgba(1, 27, 23, 0) 40%); }
+@media (min-resolution: 1.75dppx) { .car__scene::after { --grain: 80px; } }
+@media (min-resolution: 2.6dppx) { .car__scene::after { --grain: 53.333px; } }
+.car--hall.is-wait .car__scene { opacity: 0; }
+/* верх и низ раздела переходят в соседние разделы без линии */
+.room__in::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .8s; background: linear-gradient(180deg, var(--green-deep), rgba(1, 27, 23, 0) 120px), linear-gradient(0deg, var(--green-deep), rgba(1, 27, 23, 0) 60px); }
+.room[data-mood="europe"] .room__in::after { opacity: 1; }
+@media (min-width: 600px) {
+  .room__in { --stage: calc(226px + 26vw); }
+  .car__scene { left: -61.09%; width: 222.16%; margin-bottom: -28.54%; aspect-ratio: 3600 / 1929; }
+  .car__scene::after { background: url(../img/scenes/grain.png) 0 0 / var(--grain) var(--grain), linear-gradient(90deg, var(--green-deep), rgba(1, 27, 23, 0) 10%, rgba(1, 27, 23, 0) 90%, var(--green-deep)), linear-gradient(180deg, var(--green-deep), rgba(1, 27, 23, 0) 20%), linear-gradient(0deg, var(--green-deep), rgba(1, 27, 23, .74) 13%, rgba(1, 27, 23, 0) 27%); }
+}
 .room[data-mood="korea"] { --grade: brightness(.74) contrast(1.1) saturate(1.05) hue-rotate(6deg); }
 .room[data-mood="china"] { --grade: brightness(.82) contrast(1.08) saturate(.85); }
 .car__info { position: relative; padding-inline: var(--pad); display: grid; gap: 8px; justify-items: start; }
@@ -217,22 +242,25 @@ button { background: none; border: 0; padding: 0; cursor: pointer; text-align: i
 .arrow--prev svg { transform: scaleX(-1); }
 @media (hover: hover) { .arrow:hover { background: var(--cream); color: var(--green); } }
 .arrow:active { background: var(--cream); color: var(--green); }
-.room__note { padding: 14px var(--pad) 0; font-size: .84rem; color: var(--cream-dim); }
+.room__note { position: relative; z-index: 2; padding: 14px var(--pad) 0; font-size: .84rem; color: var(--cream-dim); }
 @media (min-width: 900px) {
-  .room__in { padding-top: calc(var(--head) + 2.2svh); }
+  .room__in { --stage: 380px; padding-top: calc(var(--head) + 2.2svh); }
   .room__market { min-height: 0; max-width: 90ch; }
   .car__view { width: min(calc(60vw * var(--w)), calc(50svh * var(--art))); bottom: clamp(96px, 15svh, 150px); left: -46%; right: -54%; }
   @supports (width: 1cqh) { .car__view { width: min(calc(60vw * var(--w)), calc((100cqh - 96px) * var(--art))); bottom: 104px; } }
   .car__info { display: grid; grid-template-columns: minmax(0, 30rem) auto; column-gap: 36px; align-items: end; justify-content: start; }
   .car__info h3 { grid-column: 1 / -1; }
   .car__info p { min-height: 0; }
-  .room__stage { min-height: 380px; }
+  .car--hall { --w: 1; }
+  .car--hall .car__view { width: min(60vw, calc((100cqh - 118px) * var(--art))); bottom: 126px; left: -44%; right: -56%; }
 }
 @media (min-width: 1280px) {
   .room__top { display: grid; grid-template-columns: 1fr minmax(0, 23rem); align-items: end; column-gap: 40px; }
   .room__title { grid-column: 1 / -1; }
   .room__market { margin: 0 0 14px; }
 }
+/* на ноутбуке крупные вкладки сжимали подпись в столбик, и машине не оставалось места */
+@media (min-width: 1280px) and (max-width: 1439px) { .tab { font-size: 5.6vw; } }
 
 /* ---------- Путь ---------- */
 .road { position: relative; height: 600svh; background: var(--green-deep); }
@@ -423,6 +451,7 @@ legend, .f label { display: block; padding: 0; font-weight: 700; font-size: .96r
 .credits { display: grid; gap: 28px; margin-top: 44px; }
 .credit { display: grid; gap: 14px; }
 .credit img { width: 100%; height: 190px; object-fit: contain; background: radial-gradient(circle at 50% 40%, #0a5145, var(--green-deep)); padding: 14px; }
+.credit--hall img { object-fit: cover; padding: 0; }
 .credit div { display: grid; gap: 3px; font-size: .92rem; }
 .credits-list { display: grid; gap: 10px; }
 @media (min-width: 700px) { .credits { grid-template-columns: repeat(2, 1fr); } }
