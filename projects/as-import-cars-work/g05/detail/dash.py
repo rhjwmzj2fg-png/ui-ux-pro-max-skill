@@ -24,7 +24,9 @@ def speaker(car, O, ic):
 def light(car, O, ic):
     """синяя линия под верхней кромкой декора"""
     P, N, cl = L.borders(car.raw(595))[0]; 
-    a, b = (int(np.argmin(np.linalg.norm(P-q_, axis=1))) for q_ in ([.963, .591, 1.005], [.912, -.184, 1.056])); run = lambda a, b: np.arange(a, b+1) if a < b else np.r_[np.arange(a, len(P)), np.arange(0, b+1)]; i = max((run(a, b), run(b, a)[::-1]), key=lambda j: P[j, 2].mean()); p = L.spline(P[i], 260); sk = L.Skin(car.smooth(581, 583, k=3)); q, n = L.onskin(p, sk, .004); t = L.tangents(q); s = geo.unit(np.cross(n, t)); s = s*np.sign((s*(q.mean(0)*[0, 1, 0]+[1.05, 0, .97]-q)).sum(1))[:, None]; q, n = L.onskin(q-s*.0014, sk, .004); O.add('Ambient_Dash', 'ambient', L.sweep(q+n*.0004, L.rect(.0026, .0012, .0005), n))
+    a, b = (int(np.argmin(np.linalg.norm(P-q_, axis=1))) for q_ in ([.963, .591, 1.005], [.912, -.184, 1.056])); run = lambda a, b: np.arange(a, b+1) if a < b else np.r_[np.arange(a, len(P)), np.arange(0, b+1)]; i = max((run(a, b), run(b, a)[::-1]), key=lambda j: P[j, 2].mean()); p = L.spline(P[i], 260); sk = L.Skin(car.smooth(581, 583, 595, k=3)); n = L.unit(L.Skin(car.smooth(595, k=3)).near(p)[1]+np.array([.75, 0, .5])); t = L.tangents(p); s = L.unit(np.cross(n, t)); s = s*np.sign(s[:, 2])[:, None]; q = []
+    for x, y, z in zip(p, n, s): h, _ = sk.ray(x+z*.0012+y*.012, -y); q.append(x+z*.0012 if h is None or np.linalg.norm(h-x) > .006 else h)
+    from scipy.ndimage import gaussian_filter1d; q = gaussian_filter1d(np.array(q), 1.6, axis=0, mode='nearest'); O.add('Ambient_Dash', 'ambient', L.sweep(q+n*.0003, L.rect(.0024, .0018, .0007), n))
 def main(car, O, ic):
     sk = L.Skin(car.smooth(579, 580, k=4)); sew(O, 'Dash_Top', sk, HOOD); sew(O, 'Dash_Top', sk, ARC); screens(car, O, ic); speaker(car, O, ic); light(car, O, ic)
     for P in ([(.5311, 0, 1.1965), (.5795, 0, 1.1958)], [(.7770, 0, 1.1788), (.7950, 0, 1.1735), (.8080, 0, 1.1680)]): c, N = L.onskin(P, sk, .004); O.add('Dash_Top', 'black', L.sweep(c+N*.0001, L.rect(.0009, .0004), N))

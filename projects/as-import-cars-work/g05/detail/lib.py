@@ -82,7 +82,7 @@ def tangents(P, closed=False):
     return T
 def sweep(path, prof, up=(0, 0, 1), closed=False, pclosed=True, caps=True, sharp=35., scale=None, vscale=1., miter=True):
     """сечение prof (вбок, вверх) вдоль path; up = вектор(ы) «вверх»"""
-    P = np.asarray(path, float); T = tangents(P, closed); U = np.broadcast_to(np.asarray(up, float), P.shape); S = unit(np.cross(T, U)); U = np.cross(S, T); a, b, na, nb = psegs(prof, pclosed, sharp); sc = np.ones((len(P), 2)) if scale is None else np.broadcast_to(np.asarray(scale, float).reshape(len(P), -1), (len(P), 2)); K = np.ones(len(P))
+    prof = ccw(prof) if pclosed else np.asarray(prof, float); P = np.asarray(path, float); T = tangents(P, closed); U = np.broadcast_to(np.asarray(up, float), P.shape); S = unit(np.cross(T, U)); U = np.cross(S, T); a, b, na, nb = psegs(prof, pclosed, sharp); sc = np.ones((len(P), 2)) if scale is None else np.broadcast_to(np.asarray(scale, float).reshape(len(P), -1), (len(P), 2)); K = np.ones(len(P))
     if miter: d = unit(np.diff(np.vstack([P, P[:1]]) if closed else P, axis=0)); q = np.vstack([d[-1:], d]) if closed else np.vstack([d[:1], d, d[-1:]]); K = 1/np.clip((T*q[:len(P)]).sum(1), .5, 1)
     L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.vstack([P, P[:1]]) if closed else P, axis=0), axis=1))]; w = np.r_[0, np.cumsum(np.linalg.norm(b-a, axis=1))]; n = len(P); i = np.arange(n if closed else n-1); j = (i+1) % n; at = lambda q, r: P[r][:, None]+(q[None, :, 0]*sc[r, :1]*K[r][:, None])[..., None]*S[r][:, None]+(q[None, :, 1]*sc[r, 1:])[..., None]*U[r][:, None]; nt = lambda q, r: unit(q[None, :, 0, None]*S[r][:, None]*sc[r, 1:][:, :, None]+q[None, :, 1, None]*U[r][:, None]*sc[r, :1][:, :, None])
     A0, B0, A1, B1 = at(a, i), at(b, i), at(a, j), at(b, j); n0, m0, n1, m1 = nt(na, i), nt(nb, i), nt(na, j), nt(nb, j); s = np.broadcast_to; m = len(a); l0, l1 = L[i][:, None]*vscale*np.ones(m), L[i+1][:, None]*vscale*np.ones(m); wa, wb = np.ones(len(i))[:, None]*w[:-1], np.ones(len(i))[:, None]*w[1:]; uv = lambda x, y: np.stack([x, y], -1)
@@ -98,11 +98,16 @@ def fixwind(D):
     for k in D: D[k][bad] = D[k][bad][:, ::-1]
     return D
 def tube(path, r, n=12, closed=False, up=(0, 0, 1), caps=True): return sweep(path, circle(r, n), up, closed, True, caps, sharp=80)
-def revolve(prof, n=64, sharp=30., a0=0., a1=360.):
-    """сечение (радиус, высота) вокруг оси w"""
+def facing(D, d):
+    """развернуть деталь лицом к направлению d (или функции d(P))"""
+    P = D['P'].mean(1); w = np.linalg.norm(np.cross(D['P'][:, 1]-D['P'][:, 0], D['P'][:, 2]-D['P'][:, 0]), axis=1); q = d(P) if callable(d) else np.asarray(d, float); D = dict(D); D['N'] = D['N']*(1 if (w*(D['N'].mean(1)*q).sum(1)).sum() >= 0 else -1); return fixwind(D)
+def revolve(prof, n=64, sharp=30., a0=0., a1=360., out=True):
+    """сечение (радиус, высота) вокруг оси w; out: лицом наружу и к +w, False: внутрь, None: по ходу сечения"""
     full = abs(a1-a0) >= 359.9; a, b, na, nb = psegs(prof, False, sharp); t = np.radians(np.linspace(a0, a1, n+1)); c, s = np.cos(t), np.sin(t); at = lambda q, k: np.stack([q[None, :, 0]*c[k][:, None], q[None, :, 0]*s[k][:, None], np.broadcast_to(q[None, :, 1], (len(k), len(q)))], -1); i = np.arange(n); j = i+1; L = np.r_[0, np.cumsum(np.linalg.norm(b-a, axis=1))]; R = max(np.abs(np.asarray(prof)[:, 0]).max(), 1e-6); m = len(a); u0 = (t[i]*R)[:, None]*np.ones(m); u1 = (t[j]*R)[:, None]*np.ones(m); l0 = np.ones(n)[:, None]*L[:-1]; l1 = np.ones(n)[:, None]*L[1:]; uv = lambda x, y: np.stack([x, y], -1)
     A0, B0, A1, B1 = at(a, i), at(b, i), at(a, j), at(b, j); n0, m0, n1, m1 = at(na, i), at(nb, i), at(na, j), at(nb, j)
-    D = soup(np.concatenate([np.stack([A0, B0, B1], 2).reshape(-1, 3, 3), np.stack([A0, B1, A1], 2).reshape(-1, 3, 3)]), np.concatenate([np.stack([n0, m0, m1], 2).reshape(-1, 3, 3), np.stack([n0, m1, n1], 2).reshape(-1, 3, 3)]), np.concatenate([np.stack([uv(u0, l0), uv(u0, l1), uv(u1, l1)], 2).reshape(-1, 3, 2), np.stack([uv(u0, l0), uv(u1, l1), uv(u1, l0)], 2).reshape(-1, 3, 2)])); return clean(fixwind(D))
+    D = soup(np.concatenate([np.stack([A0, B0, B1], 2).reshape(-1, 3, 3), np.stack([A0, B1, A1], 2).reshape(-1, 3, 3)]), np.concatenate([np.stack([n0, m0, m1], 2).reshape(-1, 3, 3), np.stack([n0, m1, n1], 2).reshape(-1, 3, 3)]), np.concatenate([np.stack([uv(u0, l0), uv(u0, l1), uv(u1, l1)], 2).reshape(-1, 3, 2), np.stack([uv(u0, l0), uv(u1, l1), uv(u1, l0)], 2).reshape(-1, 3, 2)])); z0 = np.asarray(prof, float)[:, 1].min()-.02*R
+    if out is not None: D = facing(D, lambda P: (P-np.array([0, 0, z0]))*(1 if out else -1))
+    return clean(fixwind(D))
 def clean(D, tol=1e-12):
     P = D['P']; k = np.linalg.norm(np.cross(P[:, 1]-P[:, 0], P[:, 2]-P[:, 0]), axis=1) > tol; return {a: b[k] for a, b in D.items() if b is not None}
 def surf(X, cu=False, cv=False, uv=None, flip=False):

@@ -26,6 +26,16 @@ I = {
  'mode': text('MODE', 2.2, 10, 500), 'band': text('BAND', 2.2, 10, 500), 'vol': (6, 6, t('VOL', 1.45, 600, y=2.0)+f'<circle cx="3" cy="4.35" r="1.0" {S} stroke-width=".3" stroke-dasharray="4.9 1.4" stroke-dashoffset="-5.4"/><path d="M3 3.0v1.2" {S} stroke-width=".3"/>'),
  'prev': (8, 4, f'<path d="M1.2.7v2.6M4.1.7L1.6 2l2.5 1.3zM6.9.7L4.4 2l2.5 1.3z" {S} stroke-width=".45"/>'), 'next': (8, 4, f'<path d="M6.8.7v2.6M3.9.7L6.4 2 3.9 3.3zM1.1.7L3.6 2 1.1 3.3z" {S} stroke-width=".45"/>'),
 }
+I.update({
+ 'plus': (4, 4, f'<path d="M2 .5v3M.5 2h3" {S} stroke-width=".62" stroke-linecap="butt"/>'), 'minus': (4, 4, f'<path d="M.5 2h3" {S} stroke-width=".62" stroke-linecap="butt"/>'), 'plusd': (4, 4, '<path d="M2 .5v3M.5 2h3" fill="none" stroke="#1c1d1f" stroke-width=".5"/>'), 'minusd': (4, 4, '<path d="M.5 2h3" fill="none" stroke="#1c1d1f" stroke-width=".5"/>'),
+ 'mic': (6, 8, f'<rect x="1.9" y=".4" width="2.2" height="4.3" rx="1.1" fill="{W}"/><path d="M.9 3.2v.6a2.1 2.1 0 0 0 4.2 0v-.6M3 6v1.4M1.7 7.4h2.6" {S} stroke-width=".5"/>'),
+ 'list': (8, 6, f'<path d="M2.5 .9h5M2.5 3h5M2.5 5.1h5" {S} stroke-width=".85" stroke-linecap="butt"/><path d="M.5 .9h1.1M.5 3h1.1M.5 5.1h1.1" {S} stroke-width=".85" stroke-linecap="butt"/>'),
+ 'phone': (7, 6.4, f'<path d="M.9 5.6C.6 3.6 2.9 1.2 5.4.8c.5-.05.8.15.95.6l.3 1c.1.4-.05.7-.45.85l-1 .35c-.35.1-.65 0-.85-.3l-.2-.4C3.300 3.300 2.700 3.900 2.400 4.700l.45.3c.3.2.4.5.25.85l-.35.8c-.15.35-.5.5-.9.4-.45-.1-.85-.7-.95-1.45z" fill="{W}"/>'),
+ 'tril': (3, 3, '<path d="M2.4.4v2.200L.6 1.500z" fill="#1c1d1f"/>'), 'trir': (3, 3, '<path d="M.6.4v2.200L2.400 1.500z" fill="#1c1d1f"/>'),
+ 'resume': text('RESUME', 2.3, 14, 500), 'cancel': text('CANCEL', 2.3, 13, 500), 'set': text('SET', 2.4, 8, 500), 'lim': (13, 5, t('LIM', 2.4, 500, x=8.6, y=3.75, sp=.02)+f'<path d="M3.600 3.700A1.750 1.750 0 1 1 5.100 2.300M3.300 2.300L2.300 1.300" {S} stroke-width=".42"/>'),
+ 'spd': (6, 6, f'<path d="M1.300 4.600A2.300 2.300 0 1 1 4.700 4.600M3 3L4.300 1.700" {S} stroke-width=".45"/><circle cx="3" cy="3" r=".4" fill="{W}"/>'), 'dist': (4, 8, f'<path d="M1.100 1.500h1.800M2 .6v1.800M1.100 6.500h1.800M3.300 3.200A1.200 1.200 0 0 0 3.300 4.900" {S} stroke-width=".42" stroke-linecap="butt"/>'),
+ 'horn': (12, 8, f'<path d="M1 2.600v2.600h1.600c2.200 0 4.400.5 6.800 2V.6C7 2.100 4.800 2.600 2.600 2.600zM10.300 .5v6.800M3.200 5.300l.6 2h1.900l-.5-1.800" {S} stroke-width=".55"/>'), 'airbag': text('AIRBAG', 4.6, 30, 500, sp=.12), 'bc': (13, 5, t('BC', 2.6, 500, x=8.4, y=3.8)+f'<path d="M2.400 1.300v2.500L4.700 2.550z" {S} stroke-width=".42"/>'),
+})
 for i in range(1, 9): I['n%d' % i] = text(str(i), 2.9, 4, 500)
 EXTRA = {}
 def build(out):
