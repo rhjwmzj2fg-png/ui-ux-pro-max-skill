@@ -32,7 +32,7 @@ def make(name, col='#808080', rough=.5, metal=0., tex=None, tile=.06, nor=1., co
     m.diffuse_color = c; return m
 
 # палитра салона: цвет кожи и вставки меняет конфигуратор
-def cabin(leather='#4a2b20', stitch='#c9b08f', decor='tetragon', dash='#17171a', roof='#1b1b1d'):
+def cabin(leather='#4a2b20', stitch='#d3a873', decor='tetragon', dash='#17171a', roof='#1b1b1d'):
     M = {}; a = lambda k, *p, **q: M.__setitem__(k, make('X5_'+k, *p, **q))
     a('leather', leather, tex='leather', tile=.064, nor=1.); a('leather_perf', leather, tex='perf', tile=.0512, nor=1., ctex=True)
     a('leather_smooth', leather, tex='grain', tile=.05, nor=.3, rough=.5); a('leather_rim', '#131315', tex='nappa', tile=.05, nor=.55, rough=.42); a('dash_top', dash, tex='nappa', tile=.07, nor=.75); a('dash_low', dash, tex='nappa', tile=.07, nor=.75); a('plastic', '#141416', rough=.55, tex='grain', tile=.05, nor=.35); a('plastic_smooth', '#101012', rough=.42)
@@ -41,7 +41,7 @@ def cabin(leather='#4a2b20', stitch='#c9b08f', decor='tetragon', dash='#17171a',
     else: a('decor', '#ffffff', tex=decor, tile=.24, ctex=True, nor=.8, coat=.25, coat_rough=.25)
     a('stitch', stitch, rough=.62, sheen=.3); a('stitch_dark', '#5d5b58', rough=.65); a('stitch_dash', '#8d8e91', rough=.6); a('stitch_rim', '#3a3b3e', rough=.6); a('speaker', '#1d1e20', rough=.5); a('satin_dark', '#3a3b3d', rough=.36, spec=.5); a('roof', roof, tex='knit', tile=.024, ctex=True, nor=.8, sheen=.15); a('carpet', '#26262a', tex='carpet', tile=.06, ctex=True, nor=1., sheen=.25); a('belt', '#0c0c0d', tex='belt', tile=.012)
     a('rubber', '#0c0c0d', rough=.72); a('black', '#020202', rough=.8); a('glass_black', '#030304', rough=.03, coat=1., coat_rough=.01, spec=.6); a('crystal', '#ffffff', rough=.0, trans=1., ior=1.52); a('steel', '#b9b9b6', rough=.3, metal=1., tex='brushed', tile=.05, ormap=False)
-    a('ambient', '#1420c8', rough=.4, emit='#1c2bff', power=9.); a('red', '#b01212', rough=.3, coat=.6)
+    a('ambient', '#1420c8', rough=.4, emit='#1c2bff', power=3.6); a('ambient_core', '#8f9cff', rough=.4, emit='#7f8cff', power=5.); a('red', '#b01212', rough=.3, coat=.6)
     for k, p in (('cluster', 1.5), ('center', 1.5), ('climate', 1.2)): a('scr_'+k, '#010102', rough=.16, spec=.5, coat=1., coat_rough=.02, emap='scr_%s.png' % k, power=p)
     a('roundel_blue', '#0e6fc4', rough=.12, coat=1.); a('roundel_white', '#e8eaec', rough=.16, metal=.35, coat=1.); a('roundel_black', '#050506', rough=.08, coat=1.); a('satin_silver', '#a4a6a8', rough=.36, metal=.9)
     a('icons_dark', '#050505', rough=.45, amap='icons.png', blend='BLEND')

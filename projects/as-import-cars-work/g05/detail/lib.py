@@ -321,3 +321,33 @@ def plate(poly, z1=0., z0=-.005, bev=.0003, holes=(), hbev=None, step=.002, seg=
 def tps(P, s=0.):
     """гладкая высота через точки (x, y, z)"""
     from scipy.interpolate import RBFInterpolator; P = np.asarray(P, float); r = RBFInterpolator(P[:, :2], P[:, 2], kernel='thin_plate_spline', smoothing=s); return lambda x, y: r(np.c_[np.ravel(x), np.ravel(y)]).reshape(np.shape(x))
+# --- перелофтовка: поверхность BMW режется плоскостями вдоль линии и собирается заново из ровных сечений ---
+def cuts(D, o, n, tol=2e-5):
+    """сечение треугольников плоскостью (точка o, нормаль n): список ломаных [k, 3], длинные первыми"""
+    P = D['P']; h = (P-np.asarray(o))@np.asarray(n); h = np.where(np.abs(h) < 1e-9, 1e-9, h); s = h > 0; k = np.where(s.any(1) & ~s.all(1))[0]
+    if not len(k): return []
+    A = []
+    for t in k:
+        q = [P[t, a]+(P[t, b]-P[t, a])*(h[t, a]/(h[t, a]-h[t, b])) for a, b in ((0, 1), (1, 2), (2, 0)) if s[t, a] != s[t, b]]
+        if len(q) == 2 and np.linalg.norm(q[0]-q[1]) > 1e-7: A.append(q)
+    if not A: return []
+    X = np.array(A).reshape(-1, 3); key = {}; ids = []
+    for x in np.round(X/tol).astype(int):
+        i = next((key[c] for c in (tuple(x+np.array(d)) for d in _NB) if c in key), None)
+        if i is None: i = key[tuple(x)] = len(key)
+        ids.append(i)
+    V = np.zeros((len(key), 3)); V[ids] = X; nb = {}
+    for a, b in zip(ids[::2], ids[1::2]):
+        if a != b: nb.setdefault(a, []).append(b); nb.setdefault(b, []).append(a)
+    out = []; left = {(min(a, b), max(a, b)) for a in nb for b in nb[a]}
+    def walk(a):
+        c = [a]
+        while True:
+            b = next((x for x in nb[c[-1]] if (min(x, c[-1]), max(x, c[-1])) in left), None)
+            if b is None: return c
+            left.discard((min(b, c[-1]), max(b, c[-1]))); c.append(b)
+    for a in [a for a in nb if len(nb[a]) == 1]+list(nb):
+        c = walk(a)
+        if len(c) > 1: out.append(V[c])
+    return sorted(out, key=lambda c: -np.linalg.norm(np.diff(c, axis=0), axis=1).sum())
+_NB = [(0, 0, 0)]+[(a, b, c) for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1) if (a, b, c) != (0, 0, 0)]
