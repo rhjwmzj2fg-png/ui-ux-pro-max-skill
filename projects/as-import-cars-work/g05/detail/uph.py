@@ -331,6 +331,28 @@ class Lift:
         for u in U:
             h, _, i, d = s.t.find_nearest(Vector((u[0], u[1], 0))); a, b, c = s.U[i]; v0, v1, v2 = b-a, c-a, np.array(h)[:2]-a; q = v0[0]*v1[1]-v0[1]*v1[0]; v = (v2[0]*v1[1]-v2[1]*v1[0])/q if abs(q) > 1e-18 else 0; w = (v0[0]*v2[1]-v0[1]*v2[0])/q if abs(q) > 1e-18 else 0; P.append(s.D['P'][i][0]*(1-v-w)+s.D['P'][i][1]*v+s.D['P'][i][2]*w); N.append(L.unit(s.D['N'][i][0]*(1-v-w)+s.D['N'][i][1]*v+s.D['N'][i][2]*w)); ok.append(d < far)
         return np.array(P), np.array(N), np.array(ok)
+def punch(D, poly, ax=(0, 1), sel=None, step=.0016):
+    """вырезать из D область внутри контура poly (плоскость ax): треугольники у края дробятся и режутся по расстоянию до контура"""
+    from matplotlib.path import Path
+    p = L.resample(np.vstack([poly, poly[:1]]), .0004); T = cKDTree(p); Q = Path(p); sd = lambda X: T.query(X)[0]*np.where(Q.contains_points(X), -1., 1.); ax = list(ax); P = D['P']; c = P.mean(1); r = np.linalg.norm(P-c[:, None], axis=2).max(1); near = np.abs(sd(c[:, ax])) < r+1e-4; near &= np.ones(len(P), bool) if sel is None else sel(P)
+    ins = ~near & (sd(c[:, ax]) < 0) & (np.ones(len(P), bool) if sel is None else sel(P)); keep = {k: v[~near & ~ins] for k, v in D.items() if v is not None}; E = {k: v[near] for k, v in D.items() if v is not None}; F = {k: v.astype(float) if v.ndim == 3 else v[..., None].astype(float) for k, v in E.items()}
+    k = max(1, int(np.ceil(np.max([np.linalg.norm(F['P'][:, i]-F['P'][:, (i+1) % 3], axis=1).max() for i in range(3)])/step))) if near.any() else 1; k = min(k, 8)
+    if k > 1:
+        T_ = [t for i in range(k) for j in range(k-i) for t in ([(i, j), (i+1, j), (i, j+1)], [(i+1, j), (i+1, j+1), (i, j+1)])[:2 if i+j < k-1 else 1]]; B = np.array([[(1-(a+b)/k, a/k, b/k) for a, b in t] for t in T_]); F = {n: np.einsum('tvc,fcx->ftvx', B, v).reshape(-1, 3, v.shape[-1]) for n, v in F.items()}
+    F['_d'] = sd(F['P'].reshape(-1, 3)[:, ax]).reshape(-1, 3, 1); F, _ = split(F, np.zeros(len(F['P']), int), '_d', 0.); ok = F['_d'][..., 0].mean(1) > 0; F = {n: (v[ok] if D[n].ndim == 3 else v[ok][..., 0]) for n, v in F.items() if n != '_d'}
+    return {n: np.concatenate([keep[n], F[n]]) for n in keep}
+def apron(D, ax, at, side, dz, out=.034, zlim=(-9, 9), sel=None, sink=.004, sg=6.):
+    """отрезать кромку детали плоскостью x[ax]=at (side=+1: остаётся всё, что больше at) и вытянуть срез наружу лентой шириной out со сдвигом dz по высоте: шов после этого доходит до края и за него. Лента прячется под соседней деталью. sel(P) -> какие треугольники трогать"""
+    F = {k: np.asarray(D[k], float) for k in ('P', 'N')}; c = F['P'].mean(1); ok = (F['P'][..., 2].min(1) > zlim[0]) & (F['P'][..., 2].max(1) < zlim[1]); ok &= np.ones(len(c), bool) if sel is None else sel(F['P'])
+    E = {k: v[ok] for k, v in F.items()}; E['_d'] = ((E['P'][..., ax]-at)*side)[..., None]; E, _ = split(E, np.zeros(len(E['P']), int), '_d', 0.); k = E['_d'][..., 0].mean(1) > 0; E = {n: v[k] for n, v in E.items()}
+    q = np.abs(E['_d'][..., 0]) < 1e-9; A, B, NA, NB = [], [], [], []
+    for i, j in ((0, 1), (1, 2), (2, 0)): h = q[:, i] & q[:, j]; A.append(E['P'][h, i]); B.append(E['P'][h, j]); NA.append(E['N'][h, i]); NB.append(E['N'][h, j])
+    A, B, NA, NB = (np.concatenate(v) for v in (A, B, NA, NB)); Q = np.concatenate([A, B]); z = np.arange(Q[:, 2].min()-.05, Q[:, 2].max()+.05, .001); b = np.round((Q[:, 2]-z[0])/.001).astype(int); x = np.full(len(z), np.nan)
+    for i in np.unique(b): x[i] = np.quantile(Q[b == i, 0], .12)   # лицевая сторона, без дна канавок
+    g = ~np.isnan(x); f = gf(np.interp(z, z[g], x[g]), sg/1., mode='nearest'); o = 3-ax-2 if ax < 2 else 0
+    def mv(X): v = np.zeros(3); v[ax] = -side*out; Y = X+v; Y[:, 2] += dz; Y[:, 0] += np.interp(X[:, 2]+dz, z, f)-np.interp(X[:, 2], z, f)+sink; return Y
+    A2, B2 = mv(A), mv(B); t = L.unit(A2-A); fl = lambda n: L.unit(n-t*(n*t).sum(1)[:, None]); NA, NB = fl(NA), fl(NB); G = L.fixwind(dict(P=np.concatenate([np.stack([A, B, B2], 1), np.stack([A, B2, A2], 1)]), N=np.concatenate([np.stack([NA, NB, NB], 1), np.stack([NA, NB, NA], 1)])))
+    return {k: np.concatenate([F[k][~ok], E[k], G[k]]) for k in ('P', 'N')}
 def sewn(D, lines, pitch=3.7, ln=2.8, r=.00034, lift=.00010, far=2e-5):
     """стежки вдоль линий развёртки (мм), лежащих на поверхности D"""
     F = Lift(D); out = []

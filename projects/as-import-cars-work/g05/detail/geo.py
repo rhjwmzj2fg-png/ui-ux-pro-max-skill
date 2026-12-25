@@ -219,3 +219,23 @@ def boxuv(D, scale=1., group='G'):
     P, N = D['P'], D['N']; fn = unit(np.cross(P[:, 1]-P[:, 0], P[:, 2]-P[:, 0])); ax = np.abs(fn).argmax(1); uv = np.empty((len(P), 3, 2))
     for k, (i, j) in enumerate(((1, 2), (0, 2), (0, 1))): m = ax == k; uv[m] = P[m][:, :, [i, j]]
     return uv*scale
+
+
+def fair(D, lines, r=.012, fall=.004, tol=2e-5, far=None):
+    """разгладить чужой рельеф вокруг линий: в полосе шириной r по обе стороны поверхность натягивается заново (бигармоническая, края полосы и их наклон сохраняются). lines: список ломаных (n, 3); r: число или список чисел"""
+    import scipy.sparse as sp
+    from scipy.sparse.linalg import spsolve
+    from scipy.spatial import cKDTree
+    P = np.asarray(D['P'], float); w, V = weld(P, tol); n = len(V); dist = np.full(n, 9.)
+    for i, l in enumerate(lines):
+        l = np.asarray(l, float); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(l, axis=0), axis=1))]); t = np.linspace(0, s[-1], max(2, int(s[-1]/.0008))); q = np.stack([np.interp(t, s, l[:, k]) for k in range(3)], 1); dist = np.minimum(dist, cKDTree(q).query(V)[0]/(r[i] if np.ndim(r) else r))
+    e = np.concatenate([w[:, [0, 1]], w[:, [1, 2]], w[:, [2, 0]]]); key = np.sort(e, 1); _, inv, cnt = np.unique(key, axis=0, return_inverse=True, return_counts=True); rim = np.zeros(n, bool); rim[key[cnt[inv.ravel()] == 1].ravel()] = True
+    free = (dist < 1) & ~rim
+    if not free.any(): return D
+    # котангенсные веса, отрицательные обрезаны
+    a, b, c = V[w[:, 0]], V[w[:, 1]], V[w[:, 2]]; ar2 = np.linalg.norm(np.cross(b-a, c-a), axis=1); g = ar2 > 1e-14; cot = lambda o, p, q: np.clip(((p-o)*(q-o)).sum(1)/np.maximum(ar2, 1e-14), .02, 6.)*g
+    I = np.concatenate([w[:, 1], w[:, 2], w[:, 0]]); J = np.concatenate([w[:, 2], w[:, 0], w[:, 1]]); C = np.concatenate([cot(a, b, c), cot(b, c, a), cot(c, a, b)])/2
+    M = sp.coo_matrix((np.concatenate([C, C]), (np.concatenate([I, J]), np.concatenate([J, I]))), (n, n)).tocsr(); A = np.bincount(w.ravel(), np.repeat(ar2/6, 3), n)+1e-12; K = sp.diags(np.asarray(M.sum(1)).ravel())-M
+    B = (K@sp.diags(1/A)@K).tocsr(); f = np.nonzero(free)[0]; h = np.nonzero(~free)[0]; X = V.copy(); X[f] = spsolve(B[f][:, f].tocsc(), -(B[f][:, h]@V[h]))
+    F = X[w]; fn = np.cross(F[:, 1]-F[:, 0], F[:, 2]-F[:, 0]); vn = np.stack([np.bincount(w.ravel(), np.repeat(fn[:, k], 3), n) for k in range(3)], 1); vn = unit(vn); N = np.asarray(D['N'], float).copy(); sg = np.sign((vn[w]*N).sum(2)); sg = np.where(np.abs(sg.sum(1)) > 0, np.sign(sg.sum(1)), 1)[:, None, None]
+    k = np.clip((1.25-dist[w])/.25, 0, 1)[..., None]*(~rim[w])[..., None]; N = unit(N*(1-k)+vn[w]*sg*k); return dict(D, P=F, N=N)

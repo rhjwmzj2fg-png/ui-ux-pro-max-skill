@@ -1,5 +1,5 @@
 # Задний диван: форма BMW, швы по снимку второго ряда. Строится правая половина (y > 0), левая = отражение.
-import numpy as np, lib as L, geo, uph
+import numpy as np, lib as L, geo, uph, car as carm
 m = .001; TAKES = tuple(range(523, 549))+tuple(range(879, 891)); DEPS = ('uph', 'geo')
 # --- линии швов спинки, сняты с канавок сетки BMW и сверены со снимком: кант, низ, арка, полоса, боковые валики, нижние углы, поперечные швы
 WELT = [(2.5820, .5171, .7907), (2.5954, .5210, .8497), (2.6168, .5252, .9034), (2.6380, .5302, .9577), (2.6538, .5336, .9949), (2.6656, .5404, 1.0296), (2.6720, .5498, 1.0545), (2.6787, .5607, 1.0793), (2.6823, .5736, 1.0972), (2.6880, .5845, 1.1184), (2.6965, .5900, 1.1390), (2.7076, .5882, 1.1666), (2.7221, .5822, 1.2012), (2.7361, .5733, 1.2325), (2.7489, .5593, 1.2567), (2.7611, .5416, 1.2761), (2.7687, .5197, 1.2858), (2.7741, .4901, 1.2898), (2.7773, .4452, 1.2918), (2.7793, .3926, 1.2931), (2.7790, .3399, 1.2932), (2.7761, .2873, 1.2911), (2.7726, .2574, 1.2870), (2.7651, .2279, 1.2773), (2.7529, .2049, 1.2615), (2.7396, .1887, 1.2394), (2.7259, .1767, 1.2081), (2.7079, .1681, 1.1703), (2.6934, .1634, 1.1322), (2.6837, .1759, 1.1007), (2.6788, .1925, 1.0793), (2.6738, .2086, 1.0616), (2.6688, .2174, 1.0440), (2.6590, .2233, 1.0125), (2.6432, .2258, .9714), (2.6217, .2315, .9171), (2.6030, .2356, .8700), (2.5887, .2394, .8290), (2.5823, .2446, .7882)]
@@ -15,11 +15,45 @@ X_O = [(2.6591, .5631, .9932), (2.6544, .5499, .9947), (2.6527, .5350, .9952)]
 X_I = [(2.6535, .2233, .9950), (2.6547, .2084, .9946), (2.6585, .1954, .9934)]
 # простёжка второго ряда: период 39 мм, шаг строк 38,4 мм; точка p лежит в просвете между строками, где соседние зигзаги почти касаются
 ZIG = dict(P=39., H=32.7, G=5.7, flat=9.5, r=2.0, ph=19.5, dv=19.2)
+# наружный край панели у настоящей машины уже, чем в файле BMW (между спинкой и боковиной проходит полоса и ремень): пары точек (y, z) было -> стало, по снимку c10
+BPAIR = [((.6120, 1.0890), (.6010, 1.0920)), ((.5902, 1.0615), (.5850, 1.0615)), ((.5748, 1.0321), (.5665, 1.0300)), ((.5653, 1.0038), (.5577, 1.0020)), ((.5612, .9694), (.5495, .9694)), ((.5544, .9014), (.5392, .9014)), ((.5472, .8404), (.5305, .8404)), ((.5390, .8061), (.5235, .8125)), ((.5303, .7933), (.5160, .8030)),
+    ((.5157, .7900), (.5010, .7955)), ((.4865, .7855), (.4835, .7870)), ((.4428, .7820), (.4428, .7790)), ((.4138, .7790), (.4138, .7779)), ((.5210, .8497), (.5053, .8497)), ((.5252, .9034), (.5095, .9034)), ((.5302, .9577), (.5150, .9577)), ((.5336, .9949), (.5200, .9949)), ((.5404, 1.0296), (.5275, 1.0296)), ((.5498, 1.0545), (.5385, 1.0560)), ((.5607, 1.0793), (.5490, 1.0800)),
+    ((.5736, 1.0972), (.5525, 1.0990)), ((.5845, 1.1184), (.5562, 1.1184)), ((.5900, 1.1390), (.5550, 1.1390)), ((.5882, 1.1666), (.5483, 1.1666)), ((.5822, 1.2012), (.5385, 1.2012)), ((.5733, 1.2325), (.5345, 1.2325)), ((.5593, 1.2567), (.5280, 1.2567)), ((.5416, 1.2761), (.5215, 1.2761)), ((.5197, 1.2858), (.5130, 1.2870)), ((.4901, 1.2898), (.4895, 1.2905)),
+    ((.5398, 1.1161), (.5345, 1.1141)), ((.5187, 1.1513), (.5128, 1.1492)), ((.5005, 1.1741), (.4940, 1.1700)), ((.4821, 1.1845), (.4785, 1.1802)), ((.4524, 1.1904), (.4524, 1.1881)), ((.4200, 1.1600), (.4165, 1.1600)), ((.4225, 1.1920), (.4185, 1.1915)), ((.4216, 1.1115), (.4155, 1.1115)), ((.4207, 1.0720), (.4140, 1.0720)), ((.4203, 1.0402), (.4153, 1.0402)), ((.4196, .9900), (.4155, .9900)), ((.4183, .9290), (.4155, .9290)), ((.4155, .8302), (.4145, .8302)),
+    ((.1405, 1.0910), (.1352, 1.0905)), ((.1490, 1.0820), (.1432, 1.0810)), ((.1545, 1.0741), (.1490, 1.0733)), ((.1605, 1.0668), (.1565, 1.0660)), ((.1658, 1.0609), (.1665, 1.0609)), ((.1731, 1.0529), (.1765, 1.0535)), ((.1827, 1.0347), (.1880, 1.0360)), ((.1884, 1.0202), (.1920, 1.0215)), ((.1932, .9995), (.1932, .9995))]
+BHOLD = [(y, z) for y in (.379, .337, .290, .240, .200, .150, .125) for z in (.72, .76, .80, .86, .92, .98, 1.04, 1.10, 1.16, 1.22, 1.27, 1.30) if not (y in (.150, .125, .200) and 1.0 < z < 1.12)]+[(y, z) for y in (.42, .47, .52, .57, .617) for z in (.705, .735, .760)]
+def bplan():
+    from scipy.interpolate import RBFInterpolator as R
+    e = [((.617, z), (.617-.015*np.clip((z-.78)/.05, 0, 1), z)) for z in np.arange(.79, 1.31, .04)]; a = np.array([p[0] for p in BPAIR+e]+BHOLD); b = np.array([p[1] for p in BPAIR+e]+BHOLD); f = R(a, b-a, kernel='thin_plate_spline', smoothing=2e-6)
+    ss = lambda t: np.clip(t, 0, 1)**2*(3-2*np.clip(t, 0, 1))
+    def W(P):
+        P = np.asarray(P, float); d = f(P[..., 1:].reshape(-1, 2)).reshape(P.shape[:-1]+(2,)); t = ss((2.830-P[..., 0])/.045); y, z = P[..., 1], P[..., 2]
+        e = ss((.156-y)/.022)*t; q = e*(1-ss((z-1.09)/.07))   # внутренний край прижат к средней части: выше на 3 мм и заходит под неё
+        return P+np.stack([-.0030*q, d[..., 0]*t-.0035*e, d[..., 1]*t], -1)
+    return W
+TOPW = [(2.7955, 2.8765, .1350, .2520), (2.7680, 2.8840, .5150, .6090)]   # плохо очерченные проёмы BMW на верхней кромке: x0, x1, y0, y1
+def caps(d):
+    """закрыть два проёма BMW на верхней кромке спинки: аккуратные вырезы делаются потом (tops)"""
+    P, N = d['P'], d['N']; g = L.unit(np.cross(P[:, 1]-P[:, 0], P[:, 2]-P[:, 0])); keep = np.ones(len(P), bool); L_ = []
+    for x0, x1, y0, y1 in TOPW:
+        ins = ((P[..., 0] > x0) & (P[..., 0] < x1) & (P[..., 1] > y0) & (P[..., 1] < y1) & (P[..., 2] > 1.2)).all(1); keep &= ~ins
+    Q = P[keep]; w, V = geo.weld(Q); e = np.concatenate([w[:, [0, 1]], w[:, [1, 2]], w[:, [2, 0]]]); _, inv, cn = np.unique(np.sort(e, 1), axis=0, return_inverse=True, return_counts=True); e = e[cn[inv.ravel()] == 1]; nx = {a: b for a, b in e}
+    vn = np.zeros_like(V); np.add.at(vn, w.ravel(), np.where((N[keep][..., 2] > .55)[..., None], N[keep], 0).reshape(-1, 3)); add = []
+    for x0, x1, y0, y1 in TOPW:
+        c = [i for i in nx if x0 < V[i, 0] < x1 and y0 < V[i, 1] < y1 and V[i, 2] > 1.27]; best = []
+        for s in c:
+            l = [s]; j = nx[s]
+            while j != s and j in nx and len(l) < 200: l.append(j); j = nx[j]
+            if j == s and len(l) > len(best): best = l
+        assert len(best) > 5, 'контур проёма не найден'
+        q = np.array(best)[::-1]; T = L.tri(V[q][:, :2])[1]; T = q[T]; G = np.cross(V[T[:, 1]]-V[T[:, 0]], V[T[:, 2]]-V[T[:, 0]])[:, 2]; T = np.where((G < 0)[:, None], T[:, ::-1], T); add.append((V[T], L.unit(vn[T]+[0, 0, 1e-6])))
+    n = sum(len(a) for a, _ in add); n0 = keep.sum(); D = {k: np.concatenate([v[keep], np.repeat(v[-1:], n, 0)]) if isinstance(v, np.ndarray) and len(v) == len(P) else v for k, v in d.items()}; D['P'][n0:] = np.concatenate([a for a, _ in add]); D['N'][n0:] = np.concatenate([a for _, a in add]); return D
 def back(car, O, ic, obj='Bench_Back_R'):
-    A = geo.tess(geo.mend(car.raw(536), soft=19.), 4); c = uph.Cloth(A); k = dict(left='fold', right='fold', rows=[]); f = lambda n, P, **q: c.seam(n, P, **{**k, **q})
+    W = bplan(); d = caps(car.raw(536)); A = geo.tess(geo.mend(dict(d, P=W(d['P'])), soft=19.), 4); A = geo.fair(A, [np.array([(2.800, .5560, 1.284), (2.852, .5560, 1.288)])], r=.0455); A = uph.apron(A, 1, .1310, 1, .030, zlim=(.66, 1.262), sel=lambda P: P[..., 0].max(1) < 2.800); A = uph.apron(A, 1, .5965, -1, .032, zlim=(.66, 1.235), sel=lambda P: P[..., 0].max(1) < 2.790); c = uph.Cloth(A); k = dict(left='fold', right='fold', rows=[]); f = lambda n, P, **q: c.seam(n, [tuple(p) for p in W(P)], **{**k, **q})
     f('strip_o', STRIP_O, w=9, dep=3.6, ext=(6, 6)); f('strip_i', STRIP_I, w=9, dep=3.6, ext=(6, 6)); f('arch', ARCH, w=10, dep=4., ext=(8, 8)); f('bottom', BOTTOM, w=10, dep=4., ext=(8, 8))
-    f('side_o', SIDE_O, w=9, dep=2.6, ext=(1, 2)); f('side_i', SIDE_I, w=9, dep=2.6, ext=(1, 2)); f('low_o', LOW_O, w=8, dep=2.2, ext=(0, 20)); f('low_i', LOW_I, w=8, dep=2.2, ext=(0, 20)); f('x_o', X_O, w=7, dep=1.6, ext=(0, 4)); f('x_i', X_I, w=7, dep=1.6, ext=(4, 0))
-    c.seam('welt', WELT, left='row', right='roll', ext=(2, 2), wl=11., wr=14., snap=6.)
+    fl = dict(left='flat', right='flat', dep=0.); f('x_o', X_O, w=9, ext=(3, 10), **fl); f('x_i', X_I, w=9, ext=(10, 3), **fl)
+    f('side_o', SIDE_O[1:], w=14, dep=1.6, ext=(46, 2)); f('side_i', SIDE_I[1:], w=9, dep=2.6, ext=(44, 2)); f('low_o', LOW_O, w=8, dep=2.2, ext=(0, 20)); f('low_i', LOW_I, w=8, dep=2.2, ext=(0, 20))   # коротких поперечных швов BMW на снимках нет
+    c.seam('welt', W(WELT), left='row', right='roll', ext=(2, 2), wl=11., wr=14., snap=6.)
     c.finish(O, obj, [((2.66, .379, .95), 'leather', (0, 1, 0)), ((2.77, .379, 1.25), 'leather', (0, 1, 0))]); c.info(); sk = L.Skin(A); at = lambda y, z: tuple(sk.ray((2.2, y, z), (1, 0, 0))[0])
     c.field(O, obj, at(.379, 1.161), mat='leather', zg=ZIG, names=('strip_o', 'strip_i', 'arch', 'bottom'), edge=2.0, fade=5.); c.field(O, obj, at(.379, 1.268), mat='leather', zg=ZIG, names=('arch', 'welt'), edge=3.0, fade=6.); c.emit(O, obj); c.threads(O, obj); return c
 # --- подушка: контур подушек по снимку лежит на 2-3 см дальше, чем в файле BMW; сетка BMW плавно сдвигается в плане (пары точек: было -> стало)
@@ -32,7 +66,7 @@ C1 = [(2.0760, .6020), (2.0950, .6045), (2.1300, .6065), (2.1800, .6060), (2.230
 C1F = [(2.0640, .1850, .7490), (2.0590, .2560, .7520), (2.0570, .3320, .7500), (2.0590, .4300, .7480), (2.0620, .5130, .7510), (2.0690, .5860, .7470)]
 C2 = [(2.4770, .4110), (2.3980, .4140), (2.3260, .4210), (2.2490, .4260), (2.1610, .4290), (2.1000, .4310)]; C2F = [(2.0680, .4310, .7830), (2.0570, .4310, .7560)]
 C3 = [(2.4770, .3450), (2.4040, .3460), (2.3390, .3390), (2.2620, .3360), (2.1740, .3340), (2.1100, .3320)]; C3F = [(2.0730, .3310, .7870), (2.0580, .3310, .7550)]
-C5 = [(2.4560, .5140), (2.4720, .5450), (2.4900, .5680), (2.5230, .6060)]; C6 = [(2.4480, .2430), (2.4620, .2185)]
+C5 = [(2.4560, .5140), (2.4720, .5450), (2.4900, .5680), (2.5230, .6060)]; C6 = [(2.4480, .2430), (2.4600, .2200), (2.4700, .1980), (2.4760, .1840)]
 C7 = [(2.4560, .1660), (2.3720, .1530), (2.2950, .1390), (2.2350, .1250), (2.2050, .1150), (2.1880, .0960), (2.1760, .0620), (2.1700, .0300), (2.1680, 0)]; X7 = [(2.4100, .1580), (2.4105, .1000), (2.4110, 0)]
 C4 = [(2.1050, .5770), (2.1110, .5980), (2.1290, .6250), (2.1570, .6480), (2.2010, .6750), (2.2360, .6920), (2.2950, .7040), (2.3660, .7130), (2.4280, .7050)]; C8 = [(2.0760, .6010, .7430), (2.0740, .6005, .7040), (2.0770, .6005, .6350)]; C9 = [(2.0630, .1830, .7440), (2.0630, .1830, .7010), (2.0670, .1830, .6360)]
 OUT = [(2.0921, .6039, .7674), (2.0940, .6117, .7589), (2.1000, .6209, .7493), (2.1082, .6304, .7421), (2.1206, .6427, .7396), (2.1333, .6537, .7364), (2.1433, .6616, .7334), (2.1700, .6800, .7270), (2.2100, .6990, .7160), (2.2600, .7110, .7040), (2.3200, .7170, .6920), (2.3800, .7190, .6810), (2.4400, .7160, .6720), (2.5000, .7080, .6650)]   # двойной шов по снимку, дальше кадра = параллельно краю BMW
@@ -42,8 +76,16 @@ def high(sk, x, y, r=(0, .002, .004, .006, .009)):
         z = [h[2] for a in np.arange(0, 2*np.pi, np.pi/4)[:8 if d else 1] if (h := sk.ray((x+d*np.cos(a), y+d*np.sin(a), 1.2), (0, 0, -1))[0]) is not None and h[2] > .6]
         if z: return float(np.median(z))
     raise ValueError(f'нет поверхности над {x:.3f}, {y:.3f}')
+LID = [(2.4621, .1660, .6989), (2.4608, .1862, .6948), (2.4635, .1955, .6925), (2.4753, .1983, .6903), (2.4874, .1986, .6885), (2.5172, .1968, .6837), (2.5201, .1915, .6841), (2.5187, .1678, .6882), (2.5392, .1676, .6853), (2.5522, .1679, .6774), (2.5508, .1677, .6792), (2.5190, .1666, .6886), (2.4643, .1641, .6989), (2.4601, .1654, .6996)]
+def lid(d):
+    """закрыть вырез и узкую щель BMW у замка: настоящий вырез больше и режется позже (clasp)"""
+    q = d['P'].reshape(-1, 3); n = d['N'].reshape(-1, 3); V, N = [], []
+    for x in np.array(LID): k = np.linalg.norm(q-x, axis=1); k = k < max(k.min()+2e-5, 2e-4); V.append(q[k][0]); u = n[k & (n[:, 2] > .4)]; N.append(L.unit(u.mean(0)) if len(u) else np.array([.2, .12, .97]))
+    V, N = np.array(V), L.unit(np.array(N)); T = L.tri(V[:, :2][::-1])[1]; V, N = V[::-1], N[::-1]; P = V[T]; g = np.cross(P[:, 1]-P[:, 0], P[:, 2]-P[:, 0])[:, 2] < 0; T = np.where(g[:, None], T[:, ::-1], T); n0 = len(d['P']); D = {k: np.concatenate([v, np.repeat(v[-1:], len(T), 0)]) if isinstance(v, np.ndarray) and len(v) == n0 else v for k, v in d.items()}; D['P'][n0:], D['N'][n0:] = V[T], N[T]; return D
 def seat(car, O, ic, obj='Bench_Cushion'):
-    W = plan(); D = [car.raw(n) for n in (537, 543, 544)]; D = [geo.tess(geo.mend(dict(d, P=W(d['P'])), soft=19.), 4) for d in D]; H = D+[L.mirror(dict(d, uv=np.zeros(d['P'].shape[:2]+(2,)))) for d in D]; H = dict(P=np.concatenate([d['P'] for d in H]), N=np.concatenate([d['N'] for d in H])); sk = L.Skin(H); up = lambda l: [(x, y, high(sk, x, y)) for x, y in l]
+    W = plan(); D = [car.raw(n) for n in (537, 543, 544)]; D[0] = lid(D[0]); D = [geo.mend(dict(d, P=W(d['P'])), soft=19.) for d in D]
+    for d in D: k = np.abs(d['P'][..., 1]) < 2e-5; d['N'] = d['N'].copy(); d['N'][k] = L.unit(d['N'][k]*[1, 0, 1.])   # на оси половины сходятся без излома
+    D = [geo.tess(d, 4) for d in D]; H = D+[L.mirror(dict(d, uv=np.zeros(d['P'].shape[:2]+(2,)))) for d in D]; H = dict(P=np.concatenate([d['P'] for d in H]), N=np.concatenate([d['N'] for d in H])); sk = L.Skin(H); up = lambda l: [(x, y, high(sk, x, y)) for x, y in l]
     c = uph.Cloth(H); s2 = lambda n, P, **k: c.seam2(n, P, 0., **{**dict(left='fold', right='fold', rows=[]), **k}); fl = dict(left='flat', right='flat', dep=0.)
     f = W(np.array([(*p, 0) for p in C4]))[:, :2]; s2('c4', up(f), w=18, ext=(0, 90), deep=20., **fl); s2('c8', C8, w=13, ext=(4, 8), **fl); s2('c9', C9, w=9, dep=2.4, ext=(4, 8))
     s2('out', OUT, left='row', right='row', rows=None, w=10, ext=(6, 8), snap=0)
@@ -107,6 +149,18 @@ def guides(O, obj, sk, y0, x0=2.803):
     for q in (-1, 1):
         y = y0+q*.063; h, n = sk.ray((x0, y, 1.5), (0, 0, -1)); n = np.array([0, 0, 1.]); F = L.F(h, (1, 0, 0), (0, 1, 0)); a = np.linspace(0, 2*np.pi, 72, endpoint=False); e = np.c_[25.5*np.sign(np.cos(a))*np.abs(np.cos(a))**.86, 19.5*np.sign(np.sin(a))*np.abs(np.sin(a))**.86]*m; O.add(obj, 'plastic_smooth', L.put(L.slab(e, .0095, -.012, .0075, seg=8, dome=.0012), F))
         O.add(obj, 'black', L.put(L.revolve(np.array([[.0088, .0112], [.0082, .0116], [.0066, .0116], [.0060, .0108]]), 40), L.F(h, (1, 0, 0), (0, 1, 0))))
+def lever(O, sk, obj='Bench_Lever_R', c=(2.823, .5600)):
+    """ручка складывания спинки в чёрной рамке на верхней кромке"""
+    ov = lambda a, b, p: (lambda t: np.c_[a*np.sign(np.cos(t))*np.abs(np.cos(t))**p, b*np.sign(np.sin(t))*np.abs(np.sin(t))**p])(np.linspace(0, 2*np.pi, 96, endpoint=False)); X, Y = np.meshgrid(np.linspace(-.030, .030, 9), np.linspace(-.048, .048, 13), indexing='ij'); Z = []
+    for x, y in zip(X.ravel(), Y.ravel()): h, n = sk.ray((c[0]+x, c[1]+y, 1.5), (0, 0, -1)); Z.append(np.nan if h is None else h[2])
+    Z = np.array(Z); k = ~np.isnan(Z); g = L.tps(np.c_[X.ravel()[k], Y.ravel()[k], Z[k]], 2e-5); put = lambda D: (lambda E: dict(E, P=E['P']+[c[0], c[1], 0]))(L.drape(D, g)); O.add(obj+'_Frame', 'plastic_smooth', put(L.plate(ov(.0250, .0455, .72), .0016, -.010, .0014, holes=[ov(.0205, .0410, .72)], hbev=.0010, step=.003, seg=4))); O.add(obj+'_Frame', 'black', put(L.plate(ov(.0212, .0417, .72), -.0060, -.0064, .0001, step=.004, seg=1)))
+    D = L.plate(ov(.0192, .0397, .72), .0060, -.0050, .0046, step=.003, seg=8); P = D['P']; O.add(obj, 'plastic_smooth', put(dict(D, P=P+np.stack([0*P[..., 0], 0*P[..., 0], .0032*np.clip((P[..., 1]+.0397)/.0794, 0, 1)**2-.0022*np.exp(-((P[..., 0]/.010)**2+((P[..., 1]-.004)/.020)**2))], -1)))); O.piv[obj] = (c[0], c[1]-.040, float(g(0., -.040)))
+def outlet(O, sk, obj='Bench_Belt_Outlet', c=(2.838, .1900)):
+    """выход среднего ремня на левой половине спинки: чёрная рамка с прорезью"""
+    from seat import rrect
+    X, Y = np.meshgrid(np.linspace(-.030, .030, 9), np.linspace(-.044, .044, 13), indexing='ij'); Z = []
+    for x, y in zip(X.ravel(), Y.ravel()): h, n = sk.ray((c[0]+x, c[1]+y, 1.5), (0, 0, -1)); Z.append(np.nan if h is None else h[2])
+    Z = np.array(Z); k = ~np.isnan(Z); g = L.tps(np.c_[X.ravel()[k], Y.ravel()[k], Z[k]], 2e-5); put = lambda D: (lambda E: dict(E, P=E['P']+[c[0], c[1], 0]))(L.drape(D, g)); q = lambda a, b, r: L.dense(rrect(-a, a, -b, b, r, r), .003); O.add(obj, 'plastic_smooth', put(L.plate(q(.0230, .0400, .011), .0042, -.010, .0038, holes=[q(.0062, .0290, .0055)], hbev=.0026, step=.003, seg=6))); O.add(obj, 'black', put(L.plate(q(.0068, .0296, .0055), -.0095, -.0099, .0001, step=.004, seg=1))); O.piv[obj] = (c[0], c[1], float(g(0., 0.)))
 # --- середина спинки: профиль (x, z) BMW снизу вверх; деление и петля по снимкам c10 и c14
 LOWP = [(2.5860, .7100), (2.5778, .7200), (2.5706, .7350), (2.5668, .7500), (2.5672, .7650), (2.5695, .7800), (2.5730, .7950), (2.5776, .8100), (2.5832, .8225), (2.5884, .8335)]
 ARMP = [(2.5876, .8335), (2.5893, .8500), (2.5964, .8800), (2.6107, .9200), (2.6290, .9700), (2.6476, 1.0200), (2.6664, 1.0700), (2.6822, 1.1100), (2.6980, 1.1500), (2.7158, 1.1900), (2.7252, 1.2100), (2.7385, 1.2390)]
@@ -139,8 +193,87 @@ def gap(car, O, ic, obj='Bench_Gap'):
     k = lambda D: dict(P=D['P']*m, N=D['N'], uv=D['uv']*m)
     for i, y in enumerate((FLAP[1], FLAP[0], -FLAP[0], -FLAP[1])):   # крышка: рамка, утопленная середина, нижний язычок, знак и надпись
         n = f'ISOFIX_{i+1}'; at = lambda D, u=0., v=0., w=0.: R.put(L.put(k(D), L.F((-y+u*m, v*m, w*m), (1, 0, 0), (0, 1, 0))))
-        O.add(n, 'plastic_smooth', at(L.plate(L.dense(rrect(-28.8, 28.8, 22.5, 86, 1.5, 5.0), 2.), 2.0, -4., 1.1, holes=[L.dense(rrect(-24.6, 24.6, 29.0, 81.5, 2.0, 3.0), 2.)], hbev=.7, step=2.5, seg=4)), at(L.plate(L.dense(rrect(-24.7, 24.7, 28.9, 81.6, 2.0, 3.0), 2.), .9, -1., .15, step=2.5, seg=2)))
-        O.add(n, 'plastic_smooth', at(L.plate(L.dense(rrect(-28.8, 28.8, 9.0, 21.6, 1.5, 1.2), 2.), 2.4, -4., 1.2, step=2.5, seg=4)))
-        c = (0, 45.); ring = L.slab(L.circle(6.7, 48, c), .98, .8, .05, holes=[L.circle(5.95, 48, c)]); pic = [np.array([(-2.7, -3.3), (2.9, -3.3), (2.9, -2.3), (-1.4, -2.3), (-2.3, 2.7), (-3.4, 2.5)]), np.array([(-.9, -1.7), (2.7, -1.7), (2.9, -3.0), (3.7, -3.0), (3.4, -.6), (.5, -.6), (-.2, 1.7), (-1.6, 1.5)])]
-        O.add(n, 'print', at(ring), *[at(L.slab(q+c, .98, .8, .04)) for q in pic], at(L.slab(L.circle(1.25, 24, (-.35, 48.2)), .98, .8, .04))); D = emblem.text('ISOFIX', 2.5, .18, 'bold', .03); O.add(n, 'print', at(D, 0, 35.2, .8)); O.piv[n] = tuple(R(np.array([[-y, .010, 0.]]))[0])
-def main(car, O, ic): back(car, O, ic); seat(car, O, ic); heads(car, O, ic); middle(car, O, ic); gap(car, O, ic)
+        O.add(n, 'plastic_smooth', at(L.plate(L.dense(rrect(-28.8, 28.8, 9.0, 86, 2.0, 5.0), 2.), 2.2, -4., 1.2, holes=[L.dense(rrect(-24.4, 24.4, 13.6, 81.6, 2.4, 3.0), 2.)], hbev=.9, step=2.5, seg=4)))
+        lid_ = np.array([(-24.0, 14.0), (-18.6, 14.0), (-17.4, 15.0), (-17.4, 20.0), (-16.0, 21.4), (16.0, 21.4), (17.4, 20.0), (17.4, 15.0), (18.6, 14.0), (24.0, 14.0), (24.0, 78.6), (23.2, 79.4), (-23.2, 79.4), (-24.0, 78.6)])
+        O.add(n, 'plastic_smooth', at(L.plate(L.dense(lid_, 2.), .8, -1.6, .35, step=2.5, seg=3))); O.add(n, 'black', at(L.plate(L.dense(rrect(-24.6, 24.6, 13.4, 81.8, 2.0, 3.0), 2.), -3.6, -4.2, .1, step=3., seg=1)))
+        c = (0, 45.); ring = L.slab(L.circle(6.7, 48, c), .88, .7, .05, holes=[L.circle(6.15, 48, c)]); pic = [np.array([(-2.7, -3.3), (2.9, -3.3), (2.9, -2.3), (-1.4, -2.3), (-2.3, 2.7), (-3.4, 2.5)]), np.array([(-.9, -1.7), (2.7, -1.7), (2.9, -3.0), (3.7, -3.0), (3.4, -.6), (.5, -.6), (-.2, 1.7), (-1.6, 1.5)])]
+        O.add(n, 'print', at(ring), *[at(L.slab(q+c, .88, .7, .04)) for q in pic], at(L.slab(L.circle(1.25, 24, (-.35, 48.2)), .88, .7, .04))); D = emblem.text('ISOFIX', 2.5, .18, 'bold', .03); O.add(n, 'print_dim', at(D, 0, 35.2, .7)); O.piv[n] = tuple(R(np.array([[-y, .010, 0.]]))[0])
+# --- боковина у двери: форма BMW, наружный край шире на 14 мм, рубчик и метка AIRBAG по снимку c10
+KANT = [(2.7493, .6735, 1.2597), (2.7388, .6830, 1.2223), (2.7330, .6863, 1.2052), (2.7256, .6869, 1.1858), (2.7170, .6876, 1.1642), (2.7062, .6890, 1.1378), (2.6952, .6902, 1.1137), (2.6842, .6906, 1.0916), (2.6717, .6908, 1.0690), (2.6583, .6904, 1.0472), (2.6446, .6896, 1.0260), (2.6304, .6886, 1.0045), (2.6210, .6878, .9899), (2.6069, .6860, .9690), (2.5928, .6835, .9458), (2.5386, .6818, .8618), (2.4996, .6816, .8022)]
+def lay(D, sk, f, up=.03):
+    """плоская деталь (x, y, h) в рамке f ложится на поверхность sk вдоль оси рамки"""
+    n = f[1][2]
+    def Q(P):
+        q = f[0]+P[:, :2]@f[1][:2]; out = np.empty_like(q)
+        for i, a in enumerate(q): h, _ = sk.ray(a+n*up, -n); out[i] = (h if h is not None else a)+n*P[i, 2]
+        return out
+    return L.warp(D, Q, 2e-4)
+def side(car, O, ic, obj='Bench_Side_R'):
+    import emblem
+    d = car.raw(540); P = d['P'].copy(); t = np.clip((P[..., 1]-.690)/.040, 0, 1); P[..., 1] += .014*t*t*(3-2*t); A = geo.tess(geo.mend(dict(d, P=P), soft=19.), 4); N = L.unit(A['N'].mean(1)); hid = (N[:, 1] < -.86) | (N[:, 0] > .35); O.add(obj, 'leather', dict(P=A['P'][hid], N=A['N'][hid])); A = {k: v[~hid] if isinstance(v, np.ndarray) and len(v) == len(hid) else v for k, v in A.items()}; c = uph.Cloth(A); c.seam('kant', KANT, left='bead', right='bead', rows=[], w=6., wl=13., wr=13., dep=1.5, ext=(10, 14), snap=0, sm=4.); c.finish(O, obj, []); c.info(); c.emit(O, obj); c.threads(O, obj)
+    S = O.d[obj]['leather']; sk = L.Skin(dict(P=np.concatenate([q[0] for q in S]).astype(float), N=np.concatenate([q[1] for q in S]).astype(float))); o, n = sk.near(np.array([(2.7156, .6948, 1.1543)])); f = L.F(o[0], (-.0127, .0010, -.0319), np.cross(n[0], (-.0127, .0010, -.0319)))   # метка: ось x вниз вдоль рубчика
+    f = (f[0], f[1]) if f[1][2]@n[0] > 0 else L.F(o[0], (-.0127, .0010, -.0319), -f[1][1]); k = lambda D, dz=0.: lay(dict(P=D['P']*m+[0, 0, dz], N=D['N'], uv=D['uv']*m), sk, f); R = L.dense(L.rect(35., 11., 2.2, seg=6), 1.5); O.add(obj, 'leather_smooth', k(L.plate(R, .55, -1., .45, step=1.5, seg=4)))
+    q = L.resample(np.array(L.rect(31.6, 7.9, 1.2, seg=5)), .95, True); O.add(obj, 'leather_smooth', *[k(L.slab(L.circle(.28, 8, tuple(a)), .78, .5, .12, 2)) for a in q]); D = emblem.text('AIRBAG', 4.4, .30, 'bold', .10, .06); T = lambda s: L.fixwind(dict(D, P=(D['P']+[0, 0, .5])*[1, s, 1], N=D['N']*[1, s, 1])); O.add('Bench_Airbag_R', 'leather_smooth', k(T(1))); O.add('Bench_Airbag_L', 'leather_smooth', L.mirror(k(T(-1)))); O.piv['Bench_Airbag_R'] = tuple(f[0]); O.piv['Bench_Airbag_L'] = tuple(np.array(f[0])*[1, -1, 1])
+    strap(O, obj, sk)
+# дно складки между боковиной и спинкой по сетке BMW, сверху вниз
+GROOVE = [(2.7827, .6190, 1.2896), (2.7717, .6190, 1.2806), (2.7633, .6190, 1.2704), (2.7567, .6190, 1.2601), (2.7510, .6190, 1.2500), (2.7426, .6190, 1.2316), (2.7365, .6192, 1.2147), (2.7287, .6195, 1.1978), (2.7210, .6197, 1.1809), (2.7138, .6197, 1.1640), (2.7074, .6197, 1.1471), (2.6998, .6197, 1.1302), (2.6934, .6196, 1.1133), (2.6869, .6192, 1.0964), (2.6791, .6188, 1.0796), (2.6727, .6182, 1.0627), (2.6663, .6173, 1.0458), (2.6605, .6166, 1.0289), (2.6537, .6157, 1.0120), (2.6467, .6147, .9951), (2.6411, .6136, .9782), (2.6346, .6123, .9613), (2.6281, .6110, .9444), (2.6223, .6097, .9276), (2.6164, .6083, .9107), (2.6103, .6066, .8938), (2.6044, .6046, .8769), (2.5987, .6027, .8600)]
+def strap(O, obj, sk):
+    """светлая мягкая полоса в щели между боковиной и спинкой, со стыком, и рубчатая кромка рядом с ней"""
+    V = L.resample(L.spline(np.array(GROOVE), 900), .0015); V = np.stack([uph.gf(V[:, i], 8, mode='nearest') for i in range(3)], 1); T = L.tangents(V, False); n = L.unit(np.cross(T, (0, 1., 0))); n = n*np.sign(n[len(n)//2]@np.array([-1., 0, .3])); s = np.cross(n, T); s = s*np.sign(s[:, 1:2]); u = np.r_[-13.0, -12.95, -12.7, -12.2, -11.2, -9.5, -7, -4, 0, 4, 7, 9.5, 11.2, 12.2, 12.7, 12.95, 13.0]; h = 6.3-9.*np.abs(u/13)**4.5; h[[0, -1]] = -8
+    z = V[:, 2]; i0 = int(np.argmin(np.abs(z-1.105)))
+    for j, e in ((np.arange(0, i0+1), (0, 1)), (np.arange(i0, len(V)), (1, 0))):   # две части, торцы у стыка подвёрнуты
+        t = np.arange(len(j))*1.5; r = np.zeros(len(j))
+        for on_, d in ((e[0], t), (e[1], t[-1]-t)):
+            if on_: r = np.maximum(r, np.clip(1-d/3.6, 0, 1))
+        r = 2.4*(1-np.sqrt(np.clip(1-r**2, 0, 1))); O.add(obj, 'lining', L.surf(V[j][:, None]+s[j][:, None]*(u*m)[None, :, None]+n[j][:, None]*((h[None]-r[:, None])*m)[..., None]))
+    b = []   # рубчатая кромка лежит на боковине в 12,5 мм от дна складки
+    for p, q, w in zip(V, s, n): a, _ = sk.ray(p+q*(12.6*m)+w*.05, -w); b.append(p+q*(12.6*m)+w*(5.6*m) if a is None else a)
+    b = np.stack([uph.gf(np.array(b)[:, i], 5, mode='nearest') for i in range(3)], 1); q = L.resample(b, .00025); g = np.linspace(0, 1, len(q)); f = np.linspace(0, 1, len(n)); N = L.unit(np.stack([np.interp(g, f, n[:, i]) for i in range(3)], 1)); S = L.unit(np.stack([np.interp(g, f, s[:, i]) for i in range(3)], 1)); a = np.radians(np.linspace(0, 180, 13)); ph = np.arange(len(q))*.25/1.25; w = .5+.5*np.cos(2*np.pi*(ph[:, None]+.55*np.cos(a)[None])); O.add(obj, 'leather_smooth', L.surf(q[:, None]+S[:, None]*(np.cos(a)[None, :, None]*(3.7*m))+N[:, None]*((np.sin(a)[None]*(1.35+.24*w)-.25)*m)[..., None]))
+# --- ниша замков ремня справа от среднего места: контур выреза в плане (c10, c14), с точки 0 по часовой; тканевая губа идёт по наружной части
+WELL = [(2.5215, .0700), (2.5120, .0545), (2.4880, .0555), (2.4640, .0605), (2.4530, .0690), (2.4495, .0850), (2.4502, .1100), (2.4508, .1330), (2.4475, .1475), (2.4375, .1530), (2.4285, .1580), (2.4300, .1700), (2.4370, .1840), (2.4455, .1935), (2.4580, .1978), (2.4800, .1988), (2.5010, .1975), (2.5150, .1920), (2.5222, .1790), (2.5222, .1640), (2.5208, .1500), (2.5215, .1300), (2.5225, .1000)]
+def turnx(D, h): s = np.array([1., -1, -1]); return dict(D, P=D['P']*s+[0, 0, -h], N=D['N']*s)
+def buckle(O, obj, f, L_=82., side=-1):
+    """замок ремня: локально x = ширина, y = толщина (щель сверху), z = наружу из торца с кнопкой; мм"""
+    import emblem
+    k = lambda D: L.put(dict(P=D['P']*m, N=D['N'], uv=D['uv']*m), f); R = L.rect(45.5, 25., 5.2, seg=8); b = L.rect(41., 15., 2.6, (0, 2.6*side), 6); s = L.rect(30., 3.4, .9, (0, -8.6*side), 4)
+    O.add(obj, 'plastic_smooth', k(L.slab(R, 0., -L_/2, 2.4, 6, holes=[b, s])), k(turnx(L.slab(R, 0., -L_/2, 4.2, 7), L_)))
+    O.add(obj, 'red', k(L.slab(L.inset(b, .35), .9, -5., 1.1, 5, dome=.5))); O.add(obj, 'black', k(L.flat(b, -4.)), k(L.flat(s, -9.))); D = emblem.text('PRESS', 3.6, .12, 'bold', .03); D = dict(D, P=D['P']+[0, 2.6*side+3.8, 1.28]); O.add(obj, 'print', k(D)); O.piv[obj] = tuple(f[0])
+def bands(P, I, U, S, sc=None, closed=False):
+    """поверхность вдоль линии P: сечение S = (внутрь, вверх) в мм, I и U = направления, sc = множитель по длине"""
+    S = np.asarray(S, float)*m; sc = np.ones((len(P), 2)) if sc is None else np.asarray(sc, float).reshape(len(P), -1)*np.ones(2); X = P[:, None]+I[:, None]*(S[None, :, :1]*sc[:, None, :1])+U[:, None]*(S[None, :, 1:]*sc[:, None, 1:]); return X
+def well_l():
+    """левый вырез (в координатах |y|): общий контур, обрезанный по ближнему к середине краю со снимка"""
+    from shapely.geometry import Polygon
+    w = Polygon(L.resample(L.spline(np.array(WELL), 600, True), .0012, True)); k = Polygon([(2.5335, .1880), (2.5180, .1780), (2.4917, .1590), (2.4673, .1480), (2.4434, .1390), (2.4256, .1330), (2.400, .1290), (2.400, .30), (2.56, .30), (2.56, .1960)]); g = w.buffer(.004).intersection(k).buffer(-.005).buffer(.005); g = max(g.geoms, key=lambda a: a.area) if g.geom_type != 'Polygon' else g
+    p = L.resample(np.array(g.exterior.coords)[:-1], .0012, True); return p if L.area2(p) > 0 else p[::-1]
+def clasp(O, obj='Bench_Cushion', sides=(1, -1)):
+    """вырез в подушке, подвёрнутый край, тканевая губа со стежками через край, подкладка и замки"""
+    A = [q for q in O.d[obj]['leather']]; D = dict(P=np.concatenate([a[0] for a in A]).astype(float), N=np.concatenate([a[1] for a in A]).astype(float), uv=np.concatenate([a[2] for a in A]).astype(float), A=np.concatenate([a[3] for a in A]).astype(float)); w = L.resample(L.spline(np.array(WELL), 600, True), .0012, True); w = w if L.area2(w) > 0 else w[::-1]
+    for q in sides:
+        p = w*[1, q] if q > 0 else (well_l()*[1, -1])[::-1]; g = lambda X: (X[..., 2].min(1) > .655) & (X[..., 0].min(1) > 2.40) & (X[..., 1].mean(1)*q > .02); up = g(D['P']) & (D['N'][..., 2].mean(1) > .2); k = up & (np.abs(D['P'][..., 0].mean(1)-2.475) < .08) & (np.abs(D['P'][..., 1].mean(1)*q-.13) < .13); sk = L.Skin(dict(P=D['P'][k], N=D['N'][k])); Z = np.array([high(sk, x, y) for x, y in p]); Z = uph.gf(Z, 4, mode='wrap')
+        D = uph.punch(D, p, sel=lambda X: (X[..., 2].min(1) > .655)); P = np.c_[p, Z]; T = L.tangents(P, True); U = np.broadcast_to([0, 0, 1.], P.shape); I = L.unit(np.cross(U, T)); I = np.stack([uph.gf(I[:, i], 5, mode='wrap') for i in range(3)], 1); I = L.unit(I)   # внутрь выреза
+        n = np.array([sk.near(P)[1]])[0]; th = np.radians(np.linspace(0, 90, 7)); S = [(2.6*np.sin(t), -2.6*(1-np.cos(t))) for t in th]+[(2.7, -5.), (2.8, -9.)]; X = bands(P, I, U, S); X[:, 0] = P; O.add(obj, 'leather', L.surf(X, cu=True)); X = bands(P, I, U, [(2.75, -8.), (3.2, -14.), (4.0, -24.), (5., -34.), (6., -42.)]); O.add(obj, 'lining', L.surf(X, cu=True)); f = L.inset(L.ccw(p), .006); O.add(obj, 'lining', dict(L.flat(f), P=L.flat(f)['P']+[0, 0, Z.min()-.042]))
+        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; y = p[:, 1]*q; lip = (y > .1500) | ((p[:, 0] < 2.4462) & (y > .1495)); j = np.nonzero(lip)[0]; c = np.nonzero(np.diff(j) > 1)[0]; j = np.r_[j[c[0]+1:], j[:c[0]+1]] if len(c) else j; l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[j], axis=0), axis=1))]; e = np.clip(np.minimum(l/(.022 if q > 0 else .014), (l[-1]-l)/(.014 if q > 0 else .022)), 0, 1); e = e*e*(3-2*e); S = [(-.8, -.3), (-.3, .8), (.8, 2.0), (2.4, 2.9), (4.4, 3.2), (6.2, 2.7), (7.6, 1.4), (8.4, -.8), (8.6, -4.), (8.4, -9.), (7.6, -16.)]
+        S = L.spline(np.array(S), 26); S = S if q > 0 else np.c_[S[:, 0]*1.25, np.where(S[:, 1] > 0, S[:, 1]*3.3, S[:, 1])]; X = bands(P[j], I[j], U[j], S, np.c_[.30+.70*e, .10+.90*e]); O.add(obj, 'lining', L.surf(X)); r = 3; O.add(obj, 'stitch', L.stitches(X[4:-4, r]*.5+X[4:-4, 0]*.5, L.unit(U[j]-I[j]*.8)[4:-4], .0029, .0026, .00020, lean=78., lift=.00015))
+        fr = L.F((2.4730, .1877, .6967), (-.973, .025, -.2295), (0, -.866, .5)); fb = L.F((2.4960, .0990, .7030), (-.944, -.230, .05), (.06, .236, .97)); fb = (fb[0], fb[1]) if fb[1][2][1] < 0 else L.F(fb[0], (.944, .230, -.05), (.06, .236, .97)); M_ = lambda O2, n: O2
+        o = carm.Out(); buckle(o, 'Buckle_R', fr if q > 0 else L.shift(fr, (0, 0, -.026)), side=1)
+        if q > 0: buckle(o, 'Buckle_M', fb)
+        for a, ms in o.d.items():
+            for mt, l_ in ms.items():
+                for t in l_: d = dict(P=t[0], N=t[1], uv=t[2]); O.add('Buckle_RR' if a == 'Buckle_R' and q > 0 else 'Buckle_RL' if a == 'Buckle_R' else 'Buckle_RM', mt, d if q > 0 else L.mirror(d))
+        O.piv['Buckle_RR' if q > 0 else 'Buckle_RL'] = tuple(np.array(fr[0])*[1, q, 1]); 
+        if q > 0: O.piv['Buckle_RM'] = tuple(fb[0])
+    O.d[obj]['leather'] = [q for q in O.d[obj]['leather'] if not any(q[0] is a[0] for a in A)]; O.add(obj, 'leather', D)
+def tops(O, car):
+    """направляющие подголовников, ручка и выход ремня"""
+    A = [q for q in O.d['Bench_Back_R']['leather']]; P = np.concatenate([a[0] for a in A]).astype(float); N = np.concatenate([a[1] for a in A]).astype(float); k = (P[..., 2].min(1) > 1.235) & (N[..., 2].mean(1) > .1); sk = L.Skin(dict(P=P[k], N=N[k])); guides(O, 'Bench_Guides_R', sk, .379); lever(O, sk); t = carm.Out(); outlet(t, sk); [O.add(o, mt, L.mirror(dict(P=q[0], N=q[1], uv=q[2]))) for o, ms in t.d.items() for mt, l_ in ms.items() for q in l_]; O.piv['Bench_Belt_Outlet'] = tuple(np.array(t.piv['Bench_Belt_Outlet'])*[1, -1, 1])
+def topst(car, O, ic): back(car, O, ic); tops(O, car); O.d['Bench_Belt_Outlet'] = {mt: [(q[0]*[1, -1, 1],)+tuple(q[1:]) for q in l_] for mt, l_ in O.d['Bench_Belt_Outlet'].items()}
+def left(O):
+    """левая половина = зеркало правой (спинка, боковина, подголовник, направляющие, ручка)"""
+    for o in list(O.d):
+        if not (o.endswith('_R') or '_R_' in o or o == 'Headrest_RR') or 'Airbag' in o: continue
+        n = 'Headrest_RL' if o == 'Headrest_RR' else o.replace('_R_', '_L_') if '_R_' in o else o[:-2]+'_L'
+        for mt, l_ in list(O.d[o].items()):
+            for P, N, U, A in l_: D = L.mirror(dict(P=P, N=N, uv=U)); O.d.setdefault(n, {}).setdefault(mt, []).append((D['P'], D['N'], D['uv'], A[:, ::-1] if A is not None else None))
+        if o in O.piv: O.piv[n] = tuple(np.array(O.piv[o])*[1, -1, 1])
+def main(car, O, ic): back(car, O, ic); tops(O, car); side(car, O, ic); heads(car, O, ic); left(O); seat(car, O, ic); clasp(O); middle(car, O, ic); gap(car, O, ic)
