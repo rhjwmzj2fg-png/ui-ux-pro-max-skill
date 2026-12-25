@@ -154,6 +154,9 @@ def side(P, N, d, closed=False): return P+unit(np.cross(N, tangents(P, closed)))
 def seam(P, N, w=.0075, lip=.0005, sharp=20., closed=False, gap=.0007):
     """шов кожи: два валика и канавка между ними"""
     a = np.array([-1, -.72, -.45, -.25, -.11, -.045, 0, .045, .11, .25, .45, .72, 1])*w/2; g = np.abs(a)/(w/2); h = lip*(np.clip((1-g)/.75, 0, 1)**.9); h = np.where(g < .2, lip*np.array([1., .92, .5, .0])[np.searchsorted([.02, .06, .15], g, side='right')*0+np.clip(((.2-g)/.2*3).round().astype(int), 0, 3)], h); h = h-.00008*(g > .95)+.00004; return sweep(P, np.c_[a, h][::-1], N, closed, False, False, sharp=70)
+def seam2(P, N, w=.0125, lip=.0006, closed=False, g=.0016, bead=.0009):
+    """кант: две канавки на расстоянии ±g и валик между ними"""
+    a = np.array([-w/2, -w*.36, -w*.27, -g-.0011, -g-.00045, -g, -g+.00035, -bead*.75, -bead*.35, 0]); h = np.array([-.00006, lip*.55, lip*.95, lip*1.05, lip*.7, .00004, lip*.5, lip*1.15, lip*1.55, lip*1.65]); a = np.r_[a, -a[:-1][::-1]]; h = np.r_[h, h[:-1][::-1]]; return sweep(P, np.c_[a, h+.00004][::-1], N, closed, False, False, sharp=80)
 def stitches(P, N, pitch=.0044, ln=.0033, r=.00036, lean=9., lift=.00012, closed=False, k=6, m=5):
     """строчка: отдельные стежки с наклоном, концы уходят в кожу"""
     P0 = np.asarray(P); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.vstack([P0, P0[:1]]) if closed else P0, axis=0), axis=1))]; n = max(1, int(L[-1]/pitch)); t = (np.arange(n)+.5)*L[-1]/n; Q = np.vstack([P0, P0[:1]]) if closed else P0; M = np.vstack([N, N[:1]]) if closed else N; C = np.stack([np.interp(t, L, Q[:, i]) for i in range(3)], 1); Nn = unit(np.stack([np.interp(t, L, M[:, i]) for i in range(3)], 1)); e = np.minimum(t+pitch*.4, L[-1]); f = np.maximum(t-pitch*.4, 0); T = unit(np.stack([np.interp(e, L, Q[:, i])-np.interp(f, L, Q[:, i]) for i in range(3)], 1)); S = unit(np.cross(Nn, T)); q = np.radians(lean); T2 = T*np.cos(q)+S*np.sin(q); S2 = np.cross(Nn, T2)
@@ -261,3 +264,60 @@ def ondisplay(sk, f, w, h, n=(48, 20), lift=.0003, far=.05):
         o = f[0]+f[1][0]*a[i]*w+f[1][1]*b[i]*h; p, q = sk.ray(o+f[1][2]*far, -f[1][2])
         if p is not None and np.linalg.norm(p-o) < far*.9: X[i] = p+f[1][2]*lift
     uv = np.stack([a+.5, b+.5], -1); i, j = np.meshgrid(np.arange(n[0]), np.arange(n[1]), indexing='ij'); i, j = i.ravel(), j.ravel(); q = lambda A: np.concatenate([np.stack([A[i, j], A[i+1, j], A[i+1, j+1]], 1), np.stack([A[i, j], A[i+1, j+1], A[i, j+1]], 1)]); P = q(X); ok = np.isfinite(P).all((1, 2)); P = P[ok]; N = unit(np.cross(P[:, 1]-P[:, 0], P[:, 2]-P[:, 0])); return fixwind(soup(P, np.repeat(np.where((N@f[1][2])[:, None] < 0, -N, N)[:, None], 3, 1)*.3+f[1][2]*.7, q(uv)[ok]))
+
+# ---- гладкие поверхности по рядам опорных точек
+def autosmooth(D, ang=35., tol=2e-6):
+    """нормали углов: средние по соседним граням, которые отклоняются не больше чем на ang"""
+    P = D['P']; n = np.cross(P[:, 1]-P[:, 0], P[:, 2]-P[:, 0]); ar = np.linalg.norm(n, axis=1); ok = ar > 1e-14; D = {k: v[ok] for k, v in D.items() if v is not None}; P = D['P']; n = n[ok]/ar[ok][:, None]; w, W = weld(P, tol); T = len(P)
+    e1 = unit(np.roll(P, -1, 1)-P); e2 = unit(np.roll(P, 1, 1)-P); an = np.arccos(np.clip((e1*e2).sum(-1), -1, 1)); v = w.ravel(); f = np.repeat(np.arange(T), 3); o = np.argsort(v, kind='stable'); vs, fs, as_ = v[o], f[o], an.ravel()[o]; st = np.r_[0, np.nonzero(np.diff(vs))[0]+1]; cn = np.diff(np.r_[st, len(vs)]); N = np.zeros((T*3, 3)); c = np.cos(np.radians(ang)); mx = cn.max()
+    for k in range(mx):     # k-я грань вершины против всех остальных
+        gi = np.nonzero(cn > k)[0]; me = st[gi]+k; acc = np.zeros((len(gi), 3))
+        for j in range(mx):
+            h = cn[gi] > j; q = st[gi[h]]+j; good = (n[fs[me[h]]]*n[fs[q]]).sum(1) > c; acc[np.nonzero(h)[0][good]] += n[fs[q[good]]]*as_[q[good]][:, None]
+        N[o[me]] = acc
+    D['N'] = unit(N).reshape(-1, 3, 3); return D
+def curve(P, n, closed=True, br=()):
+    """кривая через опорные точки P: по n[i] отрезков между соседними точками; br = точки с изломом"""
+    from scipy.interpolate import CubicSpline
+    P = np.asarray(P, float); S = len(P); br = sorted(br); out = []; ev = lambda cs, t0, t1, k: cs(t0+(t1-t0)*np.arange(k)/k)
+    if closed and not br:
+        Q = np.vstack([P, P[:1]]); t = np.r_[0, np.cumsum(np.maximum(np.linalg.norm(np.diff(Q, axis=0), axis=1), 1e-9)**.7)]; cs = CubicSpline(t, Q, bc_type='periodic'); return np.concatenate([ev(cs, t[i], t[i+1], n[i]) for i in range(S)])
+    seq = np.arange(S+1) % S if closed else np.arange(S); st = br[0] if closed else 0; seq = (np.arange(S+1)+st) % S if closed else seq; cut_ = [0]+[i for i in range(1, len(seq)-1) if seq[i] in br]+[len(seq)-1]; res = {}
+    for a, b in zip(cut_[:-1], cut_[1:]):
+        Q = P[seq[a:b+1]]; t = np.r_[0, np.cumsum(np.maximum(np.linalg.norm(np.diff(Q, axis=0), axis=1), 1e-9)**.7)]; cs = CubicSpline(t, Q, bc_type='natural') if len(Q) > 2 else (lambda x, Q=Q, t=t: Q[0]+(Q[1]-Q[0])*(np.asarray(x)/t[1])[:, None])
+        for i in range(a, b): res[seq[i]] = ev(cs, t[i-a], t[i-a+1], n[seq[i]])
+    r = np.concatenate([res[i] for i in range(S if closed else S-1)]); return r if closed else np.vstack([r, P[-1:]])
+def quilt(C, step=.001, m=4, closed=True, br={}, crease=(), ang=32., flip=False):
+    """поверхность через ряды опорных точек C[ряд][станция]: гладко вдоль рядов (кроме изломов br[ряд]) и поперёк (кроме рядов crease)"""
+    C = np.asarray(C, float); R, S, _ = C.shape; Q = np.concatenate([C, C[:, :1]], 1) if closed else C; ln = np.linalg.norm(np.diff(Q, axis=1), axis=2).max(0); n = np.maximum(1, np.ceil(ln/step).astype(int)); G = np.stack([curve(C[r], n, closed, br.get(r, ())) for r in range(R)]); k = [m]*(R-1) if np.isscalar(m) else list(m); H = np.stack([curve(G[:, j], k, False, crease) for j in range(G.shape[1])], 1)
+    a, b = H.shape[:2]; X = np.concatenate([H, H[:, :1]], 1) if closed else H; u = np.r_[0, np.cumsum(np.linalg.norm(np.diff(X, axis=1), axis=2).mean(0))]; v = np.r_[0, np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=2).mean(1))]; U = np.stack(np.meshgrid(u, v), -1); q = lambda A: np.concatenate([np.stack([A[:-1, :-1], A[:-1, 1:], A[1:, 1:]], 2).reshape(-1, 3, A.shape[-1]), np.stack([A[:-1, :-1], A[1:, 1:], A[1:, :-1]], 2).reshape(-1, 3, A.shape[-1])])
+    rr = np.concatenate([np.arange(k_)/k_+i for i, k_ in enumerate(k)]); ss = np.concatenate([np.arange(n_)/n_+i for i, n_ in enumerate(n)])[:b if closed else b-1]; J = np.stack(np.meshgrid(ss+.5/np.maximum(n[np.floor(ss).astype(int)], 1), rr+.01), -1).reshape(-1, 2)
+    P = q(X); D = dict(P=P, N=P*0, uv=q(U), J=np.concatenate([J, J])); D = {k_: (v_[:, ::-1] if flip and k_ != 'J' else v_) for k_, v_ in D.items()}; return autosmooth(D, ang)
+def gridfill(poly, holes=(), step=.002, z=0.):
+    """плоская область, заполненная сеткой step (для посадки на кривую поверхность); края повторяют контуры точно"""
+    from shapely.geometry import Polygon, box; from shapely.prepared import prep; from shapely.affinity import scale as _s
+    A = Polygon(ccw(np.asarray(poly, float)), [np.asarray(h, float) for h in holes]); A = A if A.is_valid else A.buffer(0); Q = prep(A); x0, y0, x1, y1 = A.bounds; X = np.arange(np.floor(x0/step)*step, x1+step, step); Y = np.arange(np.floor(y0/step)*step, y1+step, step); T = []; full = []
+    for i in range(len(X)-1):
+        for j in range(len(Y)-1):
+            b = box(X[i], Y[j], X[i+1], Y[j+1])
+            if not Q.intersects(b): continue
+            if Q.contains(b): full.append((X[i], Y[j], X[i+1], Y[j+1])); continue
+            c = A.intersection(b)
+            for g in (c.geoms if hasattr(c, 'geoms') else [c]):
+                if g.geom_type != 'Polygon' or g.area < step*step*1e-7: continue
+                V, t = tri(ccw(np.array(g.exterior.coords)[:-1]), [ccw(np.array(h.coords)[:-1])[::-1] for h in g.interiors]); T.append(V[t])
+    f = np.array(full).reshape(-1, 4); a, b, c, d = f.T; full = np.concatenate([np.stack([np.c_[a, b], np.c_[c, b], np.c_[c, d]], 1), np.stack([np.c_[a, b], np.c_[c, d], np.c_[a, d]], 1)]); V = np.concatenate([full]+T); s = np.cross(np.c_[V[:, 1]-V[:, 0], np.zeros(len(V))], np.c_[V[:, 2]-V[:, 0], np.zeros(len(V))])[:, 2]; V = np.where((s < 0)[:, None, None], V[:, ::-1], V)[np.abs(s) > 1e-14]; X = np.concatenate([V, np.full(V.shape[:2]+(1,), z)], -1); return soup(X, np.broadcast_to([0, 0, 1.], X.shape), V)
+def rim(poly, z1, z0, bev, seg=4, hole=False):
+    """стенка и скругление кромки контура; возвращает деталь и внутренний контур для заполнения"""
+    p = dedup(ccw(np.asarray(poly, float))); p = p[::-1] if hole else p; m, kk = vn2(p); bev = np.asarray(bev(p) if callable(bev) else np.full(len(p), float(bev))); kk = kk*bev; t = np.linspace(0, np.pi/2, seg+1); rows = [(p, np.full(len(p), z0), 0.)]+[(p-m*(kk*(1-np.cos(a)))[:, None], z1-bev+bev*np.sin(a), a) for a in t]; P, N, U = [], [], []; s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.vstack([p, p[:1]]), axis=0), axis=1))]; h = 0; prev = None
+    for q, z, a in rows:
+        X = np.c_[q, z]; M = np.c_[m*np.cos(a), np.full(len(q), np.sin(a))]
+        if prev is not None: h2 = h+np.linalg.norm((prev[0]-X)[0]); g = _strip(prev[0], X, prev[1], M, np.c_[s, np.full(len(s), h)], np.c_[s, np.full(len(s), h2)]); P.append(g[0]); N.append(g[1]); U.append(g[2]); h = h2
+        prev = (X, M)
+    return clean(soup(np.concatenate(P), np.concatenate(N), np.concatenate(U))), q
+def plate(poly, z1=0., z0=-.005, bev=.0003, holes=(), hbev=None, step=.002, seg=4, hz0=None):
+    """пластина с частой сеткой сверху, чтобы положить её на кривую поверхность (drape)"""
+    a, q = rim(poly, z1, z0, bev, seg); R = [rim(h, z1, z0 if hz0 is None else hz0, bev if hbev is None else hbev, seg, True) for h in holes]; return cat([a]+[r[0] for r in R]+[gridfill(q, [r[1] for r in R], step, z1)])
+def tps(P, s=0.):
+    """гладкая высота через точки (x, y, z)"""
+    from scipy.interpolate import RBFInterpolator; P = np.asarray(P, float); r = RBFInterpolator(P[:, :2], P[:, 2], kernel='thin_plate_spline', smoothing=s); return lambda x, y: r(np.c_[np.ravel(x), np.ravel(y)]).reshape(np.shape(x))

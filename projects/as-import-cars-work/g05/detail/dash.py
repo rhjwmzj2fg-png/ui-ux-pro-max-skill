@@ -4,10 +4,10 @@ from car import planar
 m = .001; TAKES = (585, 592, 599)
 HOOD = [(.9650, -.3085, 1.2463), (.9623, -.2822, 1.2434), (.9568, -.2627, 1.2409), (.9476, -.2461, 1.2350), (.9242, -.2259, 1.2238), (.8966, -.2053, 1.2105), (.8661, -.1840, 1.1957), (.8326, -.1616, 1.1799), (.8188, -.1495, 1.1730), (.8115, -.1324, 1.1674), (.8110, -.0670, 1.1653), (.8163, .0316, 1.1634), (.8209, .1290, 1.1612), (.8231, .1657, 1.1597), (.8257, .2349, 1.1584), (.8307, .3370, 1.1548), (.8360, .4719, 1.1499), (.8397, .5718, 1.1453), (.8427, .6373, 1.1412), (.8440, .6630, 1.1390)]
 ARC = [(.8864, .1772, 1.1280), (.8921, .2246, 1.1246), (.8976, .3060, 1.1205), (.9039, .3863, 1.1147), (.9085, .4499, 1.1094), (.9141, .4965, 1.1034), (.9220, .5261, 1.0957), (.9342, .5474, 1.0836), (.9432, .5606, 1.0717), (.9490, .5685, 1.0615)]
-def sew(O, obj, sk, P, step=.004, gap=.0033, leather='dash_top', thread='stitch_dash', closed=False, w=.0105, lip=.00065, pitch=.0041, ln=.0032, n=0):
+def sew(O, obj, sk, P, step=.004, gap=.0033, leather='dash_top', thread='stitch_dash', closed=False, w=.0105, lip=.00065, pitch=.0041, ln=.0032, n=0, double=False, r=.00036):
     """шов с двойной строчкой по линии P на поверхности sk"""
-    c, N = L.onskin(L.spline(P, n or max(40, 6*len(P)), closed), sk, step); N = L.unit(np.array([N[max(0, i-2):i+3].mean(0) for i in range(len(N))])); O.add(obj, leather, L.seam(c, N, w, lip, closed=closed)); O.add(obj, 'black', L.sweep(c+N*.00012, L.rect(.0007, .0003), N, closed)); 
-    for s in (-1, 1): O.add(obj, thread, L.stitches(L.side(c, N, s*gap, closed)+N*lip*.62, N, pitch, ln, closed=closed))
+    c, N = L.onskin(L.spline(P, n or max(40, 6*len(P)), closed), sk, step); N = L.unit(np.array([N[max(0, i-2):i+3].mean(0) for i in range(len(N))])); O.add(obj, leather, L.seam2(c, N, w, lip, closed) if double else L.seam(c, N, w, lip, closed=closed)); [O.add(obj, 'black', L.sweep(L.side(c, N, q, closed)+N*.00012, L.rect(.0006, .0003), N, closed)) for q in ((-.0016, .0016) if double else (0,))]; 
+    for s in (-1, 1): O.add(obj, thread, L.stitches(L.side(c, N, s*gap, closed)+N*lip*(.62 if not double else .8), N, pitch, ln, r, closed=closed))
     return c, N
 def screens(car, O, ic):
     # щиток приборов: стекло, рамка, изображение 292 x 109,5 мм
