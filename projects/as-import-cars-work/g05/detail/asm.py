@@ -16,12 +16,13 @@ def node(m, c, ic):
         for b, l in ms.items():
             for k, x in zip('PNUA', (np.concatenate([q[j] for q in l]) for j in range(4))): D[f'{len(key)}{k}'] = x if k == 'P' else x.astype(np.float32)
             key.append((a, b))
-    for old in glob.glob(os.path.join(C.X, 'cache', f'{m}-*.npz')): os.remove(old)
-    t = f'{f}.{os.getpid()}.npz'; np.savez(t, meta=json.dumps(dict(key=key, piv={k: list(map(float, v)) for k, v in o.piv.items()})), **D); os.replace(t, f); return mod, o
+    for old in glob.glob(os.path.join(C.X, 'cache', f'{m}-*.npz')):
+        if old != f and os.path.exists(old): os.remove(old)
+    t = os.path.join(C.X, 'cache', f'tmp{os.getpid()}-{m}.npz'); np.savez(t, meta=json.dumps(dict(key=key, piv={k: list(map(float, v)) for k, v in o.piv.items()})), **D); os.replace(t, f); return mod, o
 def smooth(c, ids, k):
     """сглаженные детали BMW с диска"""
     f = os.path.join(C.X, 'cache', 'bmw-%s.npz' % hashlib.sha1(repr((ids, k)).encode()).hexdigest()[:12])
-    if not os.path.exists(f): D = c.smooth(*ids, k=k); np.savez(f, P=D['P'], N=D['N'].astype(np.float32), A=D['A'].astype(np.float32), G=D['G'])
+    if not os.path.exists(f): D = c.smooth(*ids, k=k); t = f'{f[:-4]}-tmp{os.getpid()}.npz'; np.savez(t, P=D['P'], N=D['N'].astype(np.float32), A=D['A'].astype(np.float32), G=D['G']); os.replace(t, f)
     return dict(np.load(f))
 def cabin(mods, base=True, mats_kw={}, only=None, body=None, paint={}):
     """салон; body (или BODY=1): вокруг него кузов со стёклами, свет входит только через окна; HIDE: объекты, которых нет в кадре"""

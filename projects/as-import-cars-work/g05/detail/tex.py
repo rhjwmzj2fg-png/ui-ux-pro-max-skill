@@ -65,8 +65,8 @@ def t_tetragon():
             for k in range(4):
                 p, q = C[k], C[(k+1) % 4]; ex, ey = q-p; t = np.clip(((px-p[0])*ex+(py-p[1])*ey)/(ex*ex+ey*ey), 0, 1); e = np.minimum(e, np.hypot(px-p[0]-t*ex, py-p[1]-t*ey)); ins &= (ex*(py-p[1])-ey*(px-p[0])) < 0
             d = np.minimum(d, np.where(ins, -e, e))
-    d = d-.03; m = 1/(1+np.exp(-d/.035)); h = np.clip(.5+d/.36, 0, 1); h = g(h*h*(3-2*h), 1.5); br = nd.gaussian_filter1d(np.random.default_rng(8).normal(size=(n, n)), 40, axis=1, mode='wrap'); br /= br.std()
-    save('tetragon_n', nrm(h*.22+br*.0006, 1., W)); orm('tetragon_orm', .27*m+.62*(1-m)+br*.012, .15+.85*m, .45+.55*m); col = m[..., None]*np.array([.70, .69, .665])+(1-m[..., None])*np.array([.030, .026, .025]); save('tetragon_c', np.clip(col, 0, 1)**(1/2.2)*(1+br[..., None]*.012))
+    d = d-.125; m = 1/(1+np.exp(-d/.035)); h = np.clip(.5+d/.36, 0, 1); h = g(h*h*(3-2*h), 1.5); br = nd.gaussian_filter1d(np.random.default_rng(8).normal(size=(n, n)), 40, axis=1, mode='wrap'); br /= br.std()
+    save('tetragon_n', nrm(h*.22+br*.0006, 1., W)); orm('tetragon_orm', .27*m+.62*(1-m)+br*.012, .15+.85*m, .45+.55*m); col = m[..., None]*np.array([.66, .65, .625])+(1-m[..., None])*np.array([.016, .014, .0135]); save('tetragon_c', np.clip(col, 0, 1)**(1/2.2)*(1+br[..., None]*.012))
 def t_brushed():
     n = 1024; r = np.random.default_rng(9); b = nd.gaussian_filter1d(r.normal(size=(n, n)), 90, axis=1, mode='wrap'); b = g(b, (0.7, 0)); b /= b.std(); save('brushed_n', nrm(b*.0022, 1., 50.)); orm('brushed_orm', .33+b*.035, 1., 1.)
 def wood(name, seed, cols, stripe, n=2048, tile=240.):
