@@ -123,7 +123,7 @@
   var MARKET = {
     europe: 'Для тех, кто ценит инженерную школу и\u00a0удовольствие от\u00a0вождения. BMW, Mercedes\u2011Benz, Audi, Volkswagen.',
     korea: 'Городские седаны, семейные кроссоверы и\u00a0минивэны на\u00a0каждый день. Hyundai, Kia, Genesis.',
-    china: 'Электромобили и\u00a0гибриды для тех, кто смотрит на\u00a0шаг вперёд. Zeekr, BYD, Voyah, Li\u00a0Auto.'
+    china: 'Электромобили и\u00a0гибриды для тех, кто смотрит на\u00a0шаг вперёд. Zeekr, BYD, Li\u00a0Auto.'
   };
   var room = $('.room'), stage = $('.room__stage'), tabs = $$('.tab'), cars = $$('.car'), mood = 'europe', idx = 0, busy = null;
   var air = w.ASAir ? w.ASAir($('.room__air'), { scale: w.innerWidth < 900 ? .75 : .55 }) : null;
