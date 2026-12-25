@@ -2,7 +2,7 @@
 import os, sys, bpy, numpy as np, importlib, hashlib, json, glob
 import car as C, lib as L, mats
 TEX = os.environ.get('X5TEX', 'tex')
-from base import CABIN as BASE
+from base import CABIN as BASE, BODY
 SKIP = {584, 596, 614, 618, 626, 627, 629, 632, 634, 635, 641, 642, 643, 644, 645, 647, 649, 651, 653, 654, 655, 660, 661}
 def node(m, c, ic):
     """узел с кэшем: пока не менялись файл узла, его DEPS и lib.VERSION, детали берутся с диска"""
@@ -23,8 +23,10 @@ def smooth(c, ids, k):
     f = os.path.join(C.X, 'cache', 'bmw-%s.npz' % hashlib.sha1(repr((ids, k)).encode()).hexdigest()[:12])
     if not os.path.exists(f): D = c.smooth(*ids, k=k); np.savez(f, P=D['P'], N=D['N'].astype(np.float32), A=D['A'].astype(np.float32), G=D['G'])
     return dict(np.load(f))
-def cabin(mods, base=True, mats_kw={}, only=None):
-    c = C.Car(); O = C.Out(); ic = C.Icons(TEX); M = mats.cabin(**mats_kw); done = set(SKIP)
+def cabin(mods, base=True, mats_kw={}, only=None, body=None, paint={}):
+    """салон; body (или BODY=1): вокруг него кузов со стёклами, свет входит только через окна; HIDE: объекты, которых нет в кадре"""
+    c = C.Car(); O = C.Out(); ic = C.Icons(TEX); M = mats.cabin(**mats_kw); done = set(SKIP); body = bool(os.environ.get('BODY')) if body is None else body
+    if body: M.update(mats.body(**paint))
     for m in mods:
         md, o = node(m, c, ic); done |= set(getattr(md, 'TAKES', ())); O.piv.update(o.piv); [O.d.setdefault(a, {}).setdefault(b, []).extend(l) for a, ms in o.d.items() for b, l in ms.items()]
     if base and 595 not in done and (only is None or 'Dash_Trim' in only): O.add('Dash_Decor', 'decor', L.unwrap(dict(c.smooth(595, k=4), uv=None)))
@@ -32,4 +34,9 @@ def cabin(mods, base=True, mats_kw={}, only=None):
         for ids, obj, mat, k in BASE:
             ids = tuple(i for i in ids if i not in done)
             if ids and (only is None or any(obj.startswith(q) for q in only)): O.add(obj, mat, smooth(c, ids, k))
+        for ids, obj, mat, k in (BODY if body else ()):
+            ids = tuple(i for i in ids if i not in done)
+            if ids: O.add(obj, mat, smooth(c, ids, k))
+    for h in (os.environ.get('HIDE') or '').split(','):
+        if h: [O.d.pop(q) for q in list(O.d) if q.startswith(h)]
     return c, O, M

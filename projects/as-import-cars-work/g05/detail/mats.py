@@ -42,7 +42,19 @@ def cabin(leather='#4a2b20', stitch='#d3a873', decor='tetragon', dash='#17171a',
     a('stitch', stitch, rough=.62, sheen=.3); a('stitch_dark', '#5d5b58', rough=.65); a('stitch_dash', '#8d8e91', rough=.6); a('stitch_rim', '#3a3b3e', rough=.6); a('speaker', '#17181b', rough=.36, spec=.55); a('satin_graphite', '#8b8f97', rough=.4, metal=.7); a('satin_dark', '#3a3b3d', rough=.36, spec=.5); a('roof', roof, tex='knit', tile=.024, ctex=True, nor=.8, sheen=.15); a('carpet', '#26262a', tex='carpet', tile=.06, ctex=True, nor=1., sheen=.25); a('belt', '#0c0c0d', tex='belt', tile=.012)
     a('rib', '#111114', tex='rib', tile=(.0292, .02944), nor=1.); a('rubber', '#0c0c0d', rough=.72); a('black', '#020202', rough=.8); a('glass_black', '#030304', rough=.03, coat=1., coat_rough=.01, spec=.6); a('crystal', '#ffffff', rough=.0, trans=1., ior=1.52); a('steel', '#b9b9b6', rough=.3, metal=1., tex='brushed', tile=.05, ormap=False)
     a('ambient', '#1018b0', rough=.4, emit='#0b18ff', power=1.25); a('ambient_core', '#5a68ff', rough=.4, emit='#4a5cff', power=3.2); a('red', '#b01212', rough=.3, coat=.6)
+    a('gold', '#e2c48c', rough=.25, metal=1.); a('leather_shift', '#2c2d30', rough=.6, tex='grain', tile=.03, nor=.8)
     for k, p in (('cluster', 1.5), ('center', 1.5), ('climate', 1.2)): a('scr_'+k, '#010102', rough=.16, spec=.5, coat=1., coat_rough=.02, emap='scr_%s.png' % k, power=p)
     a('roundel_blue', '#0e6fc4', rough=.12, coat=1.); a('roundel_white', '#e8eaec', rough=.16, metal=.35, coat=1.); a('roundel_black', '#050506', rough=.08, coat=1.); a('satin_silver', '#a4a6a8', rough=.36, metal=.9)
     a('icons_dark', '#050505', rough=.45, amap='icons.png', blend='BLEND')
     a('icons', '#ffffff', rough=.5, colmap='icons.png', amap='icons.png', emap='icons.png', power=.12, blend='BLEND'); return M
+def thin(name, tint='#ffffff', rough=0., ior=1.5):
+    """тонкое стекло: пропускает свет без преломления и отражает по Френелю (в браузере тот же вид даёт MeshPhysicalMaterial)"""
+    m = bpy.data.materials.get(name)
+    if m: return m
+    m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); N = t.nodes.new; a, g, x, f, o = N('ShaderNodeBsdfTransparent'), N('ShaderNodeBsdfAnisotropic'), N('ShaderNodeMixShader'), N('ShaderNodeFresnel'), N('ShaderNodeOutputMaterial'); a.inputs[0].default_value = srgb(tint); g.inputs['Color'].default_value = (1, 1, 1, 1); g.inputs['Roughness'].default_value = rough; f.inputs['IOR'].default_value = ior
+    n = N('ShaderNodeNewGeometry'); q = N('ShaderNodeMapRange'); q.inputs[3].default_value = ior; q.inputs[4].default_value = ior; t.links.new(f.outputs[0], x.inputs[0]); t.links.new(a.outputs[0], x.inputs[1]); t.links.new(g.outputs[0], x.inputs[2]); t.links.new(x.outputs[0], o.inputs[0]); m.diffuse_color = srgb(tint)[:3]+(.3,); return m
+def body(paint='#dfe1e2', metal=.0, rough=.32):
+    M = {}; a = lambda k, *p, **q: M.__setitem__(k, make('X5_'+k, *p, **q))
+    a('paint', paint, rough=rough, metal=metal, coat=1., coat_rough=.02); a('paint_in', paint, rough=.45, coat=.4, coat_rough=.2); a('plastic_ext', '#1c1d1f', rough=.55, tex='grain', tile=.05, nor=.45); a('gloss', '#050506', rough=.06, coat=1., coat_rough=.02); a('tyre', '#111113', rough=.78); a('rim', '#a9acb0', rough=.28, metal=1.); a('mirror', '#f2f4f5', rough=.0, metal=1.)
+    for k, c in (('glass', '#dfe9e4'), ('glass_rear', '#4a4f50'), ('glass_roof', '#3a3e40'), ('lens', '#f6f8f8'), ('lens_red', '#b01010')): M[k] = thin('X5_'+k, c)
+    return M
