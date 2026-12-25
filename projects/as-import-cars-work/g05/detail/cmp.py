@@ -6,7 +6,7 @@ from scipy.spatial.transform import Rotation as Ro
 from scipy import ndimage
 from PIL import Image
 import asm, studio
-cam, box, out, mods = sys.argv[1], [float(x) for x in sys.argv[2].split(',')], sys.argv[3], sys.argv[4].split(','); spp = int(sys.argv[5]) if len(sys.argv) > 5 else 16; W = int(sys.argv[6]) if len(sys.argv) > 6 else 1400; only = sys.argv[7].split(',') if len(sys.argv) > 7 else None
+cam, box, out, mods = sys.argv[1], [float(x) for x in sys.argv[2].split(',')], sys.argv[3], [q for q in sys.argv[4].split(',') if q]; spp = int(sys.argv[5]) if len(sys.argv) > 5 else 16; W = int(sys.argv[6]) if len(sys.argv) > 6 else 1400; only = sys.argv[7].split(',') if len(sys.argv) > 7 else None
 C = json.load(open(os.path.join(os.environ['X5DIR'], f'cam-{cam}.json'))); c, O, M = asm.cabin(mods, only=only); sc = bpy.data.scenes.new('r'); bpy.context.window.scene = sc; O.emit(M, sc.collection); st = O.stat(); print('треугольников', sum(st.values()), st)
 R = Ro.from_rotvec(C['rvec']).as_matrix(); W0, H0 = C['size']; f, k1 = C['f'], C.get('k1', 0); cx, cy = W0/2, H0/2
 def undo(x, y):

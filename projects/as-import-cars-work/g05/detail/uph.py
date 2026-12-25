@@ -16,8 +16,9 @@ def smooth(C, rms, step=.0025):
     """сглаживающий сплайн: линия отходит от точек в среднем не более чем на rms, мм"""
     from scipy.interpolate import UnivariateSpline
     l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; w = np.ones(len(C)); w[[0, -1]] = 4; t = np.linspace(0, l[-1], max(4, int(l[-1]/step)+1)); return np.stack([UnivariateSpline(l, C[:, i], w, k=3, s=len(C)*(rms*m)**2/2)(t) for i in range(3)], 1)
-def half(kind, w, dep):
+def half(kind, w, dep, more=False):
     d, h = HALF[kind]; d = np.array(d, float)
+    if more: e = np.unique(np.r_[d, np.linspace(5, 10, 9)]); h = None if h is None else np.interp(e, d, h); d = e
     if h is None: return d*w/10, -dep*(1-d/10)**2.5
     return np.where(d > 5, 5+(d-5)*(w-5)/5, d), np.array(h, float)*dep
 def skirt(D, sel, r=7., ang=100., tail=10., seg=6, sm=3., tol=1e-5, which=0):
@@ -47,13 +48,28 @@ def plug(D, *boxes):
         for p, n in add: E = {a: np.concatenate([b, p if a == 'P' else n if a == 'N' else np.repeat(b[:1], len(p), 0)]) for a, b in E.items()}
         D = E
     return D
-def liner(D, x, y, deep=11., step=.004, sg=2.):
+def liner(D, x, y, deep=11., step=.004, sg=2., low=0):
     """подкладка в глубине складок: повторяет верх деталей D на deep мм ниже, чтобы в щели между подушками была видна кожа, а не пустота"""
-    from scipy.ndimage import gaussian_filter as g2, distance_transform_edt as edt
+    from scipy.ndimage import gaussian_filter as g2, distance_transform_edt as edt, grey_erosion
     sk = [L.Skin(d) for d in D]; X, Y = np.arange(x[0], x[1]+1e-9, step), np.arange(y[0], y[1]+1e-9, step); Z = np.full((len(X), len(Y)), np.nan)
     for i, a in enumerate(X):
-        for j, b in enumerate(Y): h = [q[2] for s_ in sk if (q := s_.ray((a, b, 1.2), (0, 0, -1))[0]) is not None]; Z[i, j] = max(h) if h else np.nan
-    b = np.isnan(Z); k = edt(b, return_distances=False, return_indices=True); Z = g2(Z[tuple(k)], sg)-deep*m; G = np.stack([*np.meshgrid(X, Y, indexing='ij'), Z], -1); D = L.surf(G)[0] if isinstance(L.surf(G), tuple) else L.surf(G); return L.facing(D, (0, 0, 1))
+        for j, b in enumerate(Y): h = [q[2] for s_ in sk if (q := s_.ray((a, b, 1.6), (0, 0, -1))[0]) is not None]; Z[i, j] = max(h) if h else np.nan
+    b = np.isnan(Z); k = edt(b, return_distances=False, return_indices=True); Z = Z[tuple(k)]; Z = grey_erosion(Z, size=(2*low+1,)*2) if low else Z; Z = g2(Z, sg)-deep*m; G = np.stack([*np.meshgrid(X, Y, indexing='ij'), Z], -1); D = L.surf(G)[0] if isinstance(L.surf(G), tuple) else L.surf(G); return L.facing(D, (0, 0, 1))
+def cluster(P, tol):
+    """сшить точки ближе tol: в отличие от округления по сетке не оставляет почти совпадающих пар"""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    w, V = geo.weld(P, 1e-9)
+    for _ in range(2):
+        e = cKDTree(V).query_pairs(tol, output_type='ndarray')
+        if not len(e): break
+        g = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(len(V),)*2), directed=False)[1]; _, f = np.unique(g, return_index=True); V = V[f]; w = g[w]
+    return w, V
+def depth_(X, Q):
+    """расстояние по поверхности от внешней кромки полосы шва (X: сетка сечений) до точек Q"""
+    n, k = X.shape[:2]; sg = np.linalg.norm(np.diff(X, axis=1), axis=2); al = np.concatenate([np.cumsum(sg[:, ::-1], 1)[:, ::-1], np.zeros((n, 1))], 1).ravel(); V = X.reshape(-1, 3); i = (np.arange(n-1)[:, None]*k+np.arange(k-1)[None]).ravel(); F = np.concatenate([np.stack([i, i+k, i+k+1], 1), np.stack([i, i+k+1, i+1], 1)]); b = BVHTree.FromPolygons(V.tolist(), F.tolist(), all_triangles=True)
+    U, inv = np.unique(np.round(Q.reshape(-1, 3), 7), axis=0, return_inverse=True); f = np.zeros(len(U), int); p = np.zeros((len(U), 3))
+    for a, x in enumerate(U): h, _, t, _ = b.find_nearest(Vector(x)); f[a] = t; p[a] = h
+    A, B, C = (V[F[f, c]] for c in range(3)); e1, e2, w = B-A, C-A, p-A; d11, d12, d22 = (e1*e1).sum(1), (e1*e2).sum(1), (e2*e2).sum(1); r1, r2 = (w*e1).sum(1), (w*e2).sum(1); D = d11*d22-d12*d12; D = np.where(np.abs(D) < 1e-20, 1, D); b1, b2 = (d22*r1-d12*r2)/D, (d11*r2-d12*r1)/D; r = al[F[f, 0]]*(1-b1-b2)+al[F[f, 1]]*b1+al[F[f, 2]]*b2; o = np.linalg.norm(U-p, axis=1); r = np.where((r < 2e-4) & (o > 1e-4), -o, r); return r[inv.ravel()].reshape(Q.shape[:-1])   # за кромкой рисунок продолжается
 class Cloth:
     def __init__(s, *D, fine=.010):
         P = np.concatenate([d['P'] for d in D]); N = np.concatenate([d['N'] for d in D]); s.P, s.N = P, N; s.isl = np.concatenate([np.full(len(d['P']), i) for i, d in enumerate(D)]); s.refine(fine); s.T = np.zeros(len(s.P), int); s.S = []; s.R = []
@@ -85,8 +101,8 @@ class Cloth:
             md = np.median(sh[g]); x = j[g]*step; W = np.exp(-.5*((np.arange(len(C))*step)[:, None]-x[None])**2/sg**2)*wt[g][None]; v = np.clip(sh[g], -7*m, 7*m); d = (W*v).sum(1)/np.maximum(W.sum(1), 1e-9); d = np.where(W.sum(1) < 1e-6, md, d); C = C+S*d[:, None]; C = L.resample(C, step, closed)
         return C
     # ---- шов
-    def seam(s, name, pts, left='row', right='row', w=10., dep=1., ext=(0, 0), step=.0025, sm=5., hmax=.024, isl=0, rows=None, pitch=5.6, closed=False, thread='stitch', r=.00042, cap=.03, n=0, hs=8., wl=None, wr=None, snap=11., pad=4., over=6.):
-        """вшить шов по линии pts. left/right: вид края слева и справа по ходу; w: полуширина замены, мм; ext: продлить концы, мм; rows: смещения рядов строчки, мм"""
+    def seam(s, name, pts, left='row', right='row', w=10., dep=1., ext=(0, 0), step=.0025, sm=5., hmax=.024, isl=0, rows=None, pitch=5.6, closed=False, thread='stitch', r=.00042, cap=.03, n=0, hs=8., wl=None, wr=None, snap=11., pad=4., over=6., wide=None, deep=None, tip=(0, 0)):
+        """вшить шов по линии pts. left/right: вид края слева и справа по ходу; w: полуширина замены, мм; ext: продлить концы, мм; rows: смещения рядов строчки, мм; wide(C) -> (kl, kr): во сколько раз полоса замены шире слева и справа в точках линии; deep: на какую глубину (мм) убирать скрытые слои BMW под полосой"""
         w = w*m; wl = w if wl is None else wl*m; wr = w if wr is None else wr*m; sk = s.skin(isl); pts = np.array(pts, float); C = L.resample(L.spline(pts, n or max(60, 12*len(pts)), closed), step, closed)
         q = lambda X, sg: gf(X, sg, axis=0, mode='wrap' if closed else 'nearest')
         if sm and not closed: C = np.vstack([C[:1], q(np.vstack([2*C[0]-C[1:int(3*sm)+1][::-1], C, 2*C[-1]-C[-int(3*sm)-1:-1][::-1]]), sm)[int(3*sm):-int(3*sm) or None][1:-1], C[-1:]])
@@ -97,10 +113,12 @@ class Cloth:
                 if e < 0: j = int(-e*m/step); C = C[j:] if k == 0 else C[:len(C)-j]
         if snap: C = s.center(sk, C, closed, step, snap, fold=left == 'fold' and right == 'fold', cap=cap)
         T = L.tangents(C, closed); n_ = len(C); _, N = sk.near(C); N = L.unit(q(N, 3))
+        kw = lambda: tuple(np.asarray(k_, float) for k_ in wide(C)) if wide else (np.ones(len(C)), np.ones(len(C)))
+        KL, KR = kw()
         for it in range(3):
             S = L.unit(np.cross(N, T)); A = np.full((n_, 2, 3), np.nan); M = np.full((n_, 2, 3), np.nan)
             for i in range(n_):
-                for j, e in enumerate((-wr, wl)):
+                for j, e in enumerate((-wr*KR[i], wl*KL[i])):
                     o = C[i]+S[i]*e+N[i]*cap; h, nn = sk.ray(o, -N[i])
                     if h is not None and nn@N[i] > .05 and abs((h-C[i])@N[i]) < hmax: A[i, j] = h; M[i, j] = nn
             ok = ~np.isnan(A[:, :, 0]).any(1)
@@ -112,18 +130,18 @@ class Cloth:
                     for c in range(3): X[:, j, c] = np.interp(x, x[ok], X[ok, j, c])
             if it < 2: N = L.unit(q(L.unit(L.unit(M[:, 0])+L.unit(M[:, 1])), sm+1)); N = L.unit(N-T*(N*T).sum(1)[:, None])
         cut0, cut1 = (pad*m if i0 > 0 else 0, pad*m if i1 < n_-1 else 0) if not closed else (0, 0)
-        if not closed: k = slice(j0, j1+1); C, T, N, S, A, M = C[k], T[k], N[k], S[k], A[k], M[k]; n_ = len(C)
+        if not closed: k = slice(j0, j1+1); C, T, N, S, A, M = C[k], T[k], N[k], S[k], A[k], M[k]; n_ = len(C); KL, KR = KL[k], KR[k]
         # гладкие кромки: высота и наклон кромки фильтруются вдоль шва
-        h = q(((A-C[:, None])*N[:, None]).sum(2), hs*.4/(step/m)/1.); M = L.unit(q(M, hs*.5/(step/m))); E = np.array([-wr, wl]); A = C[:, None]+S[:, None]*E[None, :, None]+N[:, None]*h[..., None]
+        h = q(((A-C[:, None])*N[:, None]).sum(2), hs*.4/(step/m)/1.); M = L.unit(q(M, hs*.5/(step/m))); E = np.array([-wr, wl]); EE = np.stack([-wr*KR, wl*KL], 1); A = C[:, None]+S[:, None]*EE[..., None]+N[:, None]*h[..., None]; big = max((wl*KL).max(), (wr*KR).max())
         T2 = L.unit(np.gradient(A, axis=0)) if not closed else L.unit(np.roll(A, -1, 0)-np.roll(A, 1, 0)); M = L.unit(M-T2*(M*T2).sum(2)[..., None])
         # вырезать полосу
-        tr, dd = cKDTree(C), None; c0 = s.P.mean(1); near = np.isin(s.isl, isl) & (tr.query(c0)[0] < max(wl, wr)+.045); idx = np.nonzero(near)[0]; X = s.P[idx]; _, i = tr.query(X); 
+        tr, dd = cKDTree(C), None; c0 = s.P.mean(1); near = np.isin(s.isl, isl) & (tr.query(c0)[0] < big+.045); idx = np.nonzero(near)[0]; X = s.P[idx]; _, i = tr.query(X); 
         def loc(X, i):
             a = ((X-C[i])*T[i]).sum(-1); ds = L.unit(T[i]); i2 = i+np.sign(a).astype(int); i2 = i2 % n_ if closed else np.clip(i2, 0, n_-1); g = np.abs(((C[i2]-C[i])*T[i]).sum(-1)); f = np.where(g > 1e-9, np.clip(np.abs(a)/np.maximum(g, 1e-9), 0, 1), 0)[..., None]; mix = lambda Y: Y[i]*(1-f)+Y[i2]*f; c = mix(C); S_, N_ = L.unit(mix(S)), L.unit(mix(N)); v = X-c; out = np.where(i2 == i, np.maximum(np.abs(a)-np.where(i == 0, cut0, cut1), 0), 0) if not closed else np.zeros(a.shape); return (v*S_).sum(-1), (v*N_).sum(-1), out, i+f[..., 0]*np.sign(i2-i) if not closed else i+f[..., 0]*np.sign(a)
-        lat, hh, out, pos = loc(X, i); lim = max(wl, wr)*3.2; good = (np.abs(lat) < lim).all(1) & (np.abs(hh) < hmax*1.3).all(1) & (out < .030).all(1); idx = idx[good]; lat, hh, out = lat[good], hh[good], out[good]
+        lat, hh, out, pos = loc(X, i); lim = big*3.2; good = (np.abs(lat) < lim).all(1) & (hh < hmax*1.3).all(1) & (hh > -(hmax if deep is None else deep*m)*1.3).all(1) & (out < .030).all(1); idx = idx[good]; lat = lat/np.where(lat > 0, np.interp(pos, np.arange(n_), KL), np.interp(pos, np.arange(n_), KR)); lat, hh, out = lat[good], hh[good], out[good]
         W = dict(P=s.P[idx], N=s.N[idx], lat=lat[..., None], out=out[..., None], h=hh[..., None]); tg = np.stack([s.T[idx], s.isl[idx]], 1); keep = np.ones(len(s.P), bool); keep[idx] = False
         for key, val in (('lat', wl), ('lat', -wr), ('lat', 0.), ('out', 1e-6)): W, tg = split(W, tg, key, val)
-        cl, co, ch = W['lat'][..., 0].mean(1), W['out'][..., 0].mean(1), W['h'][..., 0].mean(1); rem = (cl < wl) & (cl > -wr) & (co < 1e-6) & (np.abs(ch) < hmax); P, N_ = W['P'][~rem], W['N'][~rem]; la, ou = W['lat'][~rem][..., 0], W['out'][~rem][..., 0]; tg = tg[~rem]
+        cl, co, ch = W['lat'][..., 0].mean(1), W['out'][..., 0].mean(1), W['h'][..., 0].mean(1); rem = (cl < wl) & (cl > -wr) & (co < 1e-6) & (ch < hmax) & (ch > -(hmax if deep is None else deep*m)); P, N_ = W['P'][~rem], W['N'][~rem]; la, ou = W['lat'][~rem][..., 0], W['out'][~rem][..., 0]; tg = tg[~rem]
         # кромка разреза садится на гладкую линию
         for j, e in enumerate(E):
             b = (np.abs(la-e) < 2e-6) & (ou < 2e-6)
@@ -131,14 +149,25 @@ class Cloth:
         s.P = np.concatenate([s.P[keep], P]); s.N = np.concatenate([s.N[keep], N_]); s.T = np.concatenate([s.T[keep], tg[:, 0]]); s.isl = np.concatenate([s.isl[keep], tg[:, 1]])
         # сечение: плавный мост между кромками + рельеф шва
         k = len(s.S); half_ = [None, None]; chord = np.linalg.norm(A[:, 1]-A[:, 0], axis=1)[:, None]; tan = L.unit(np.cross(M, T2)); d0 = np.sign((tan[:, 0]*S).sum(1).mean()); tan = tan*d0; t0, t1 = tan[:, 0]*chord, tan[:, 1]*chord
-        def her(e): u = (e+wr)/(wl+wr); return (2*u**3-3*u*u+1)*A[:, 0]+(u**3-2*u*u+u)*t0+(3*u*u-2*u**3)*A[:, 1]+(u**3-u*u)*t1
+        def her(e): u = ((e-EE[:, 0])/(EE[:, 1]-EE[:, 0]))[:, None]; return (2*u**3-3*u*u+1)*A[:, 0]+(u**3-2*u*u+u)*t0+(3*u*u-2*u**3)*A[:, 1]+(u**3-u*u)*t1
         G = []
         for sd, kind, wd in ((1, left, wl), (-1, right, wr)):
-            d, h_ = half(kind, wd/m, dep); X = np.stack([her(sd*e*m) for e in d], 1); e = 2e-5; dX = np.stack([(her(min(sd*q_*m+e, wl))-her(max(sd*q_*m-e, -wr))) for q_ in d], 1); nb = L.unit(np.cross(T[:, None], dX)); nb = nb*np.sign((nb*N[:, None]).sum(2))[..., None]; X = X+nb*(h_*m)[None, :, None]; G.append(X)
+            d, h_ = half(kind, wd/m, dep, wide is not None); K_ = KL if sd > 0 else KR; at = lambda q_: sd*m*(q_+(K_-1)*wd/m*np.clip((q_*m/wd-.45)/.55, 0, 1)**1.5); X = np.stack([her(at(e)) for e in d], 1); e = 2e-5; dX = np.stack([(her(np.minimum(at(q_)+e, EE[:, 1]))-her(np.maximum(at(q_)-e, EE[:, 0]))) for q_ in d], 1); nb = L.unit(np.cross(T[:, None], dX)); nb = nb*np.sign((nb*N[:, None]).sum(2))[..., None]; X = X+nb*(h_*m)[None, :, None]; G.append(X)
         for sd, X, tagj in ((1, G[0], 0), (-1, G[1], 1)):
             gu = np.gradient(X, axis=0) if not closed else np.roll(X, -1, 0)-np.roll(X, 1, 0); gv = np.empty_like(X); gv[:, 1:-1] = X[:, 2:]-X[:, :-2]; gv[:, 0] = X[:, 1]-X[:, 0]; gv[:, -1] = X[:, -1]-X[:, -2]; nn = L.unit(np.cross(gu, gv)); nn = nn*np.sign((nn*N[:, None]).sum(2, keepdims=True)); nn[:, -1] = M[:, 1 if sd > 0 else 0]
-            X2 = np.concatenate([X, X[:1]]) if closed else X; N2 = np.concatenate([nn, nn[:1]]) if closed else nn; f = lambda Y: np.stack([np.stack([Y[:-1, :-1], Y[1:, :-1], Y[1:, 1:]], 2), np.stack([Y[:-1, :-1], Y[1:, 1:], Y[:-1, 1:]], 2)], 2).reshape(-1, 3, 3); D = L.fixwind(dict(P=f(X2), N=f(N2), uv=None)); st = np.repeat(np.arange(len(X2)-1), (X.shape[1]-1)*2); half_[tagj] = dict(X=X2, N=N2, d=half(left if sd > 0 else right, (wl if sd > 0 else wr)/m, dep)[0], side=sd)
+            X2 = np.concatenate([X, X[:1]]) if closed else X; N2 = np.concatenate([nn, nn[:1]]) if closed else nn; f = lambda Y: np.stack([np.stack([Y[:-1, :-1], Y[1:, :-1], Y[1:, 1:]], 2), np.stack([Y[:-1, :-1], Y[1:, 1:], Y[:-1, 1:]], 2)], 2).reshape(-1, 3, 3); D = L.fixwind(dict(P=f(X2), N=f(N2), uv=None)); st = np.repeat(np.arange(len(X2)-1), (X.shape[1]-1)*2); half_[tagj] = dict(X=X2, N=N2, d=half(left if sd > 0 else right, (wl if sd > 0 else wr)/m, dep, wide is not None)[0], side=sd)
             s.P = np.concatenate([s.P, D['P']]); s.N = np.concatenate([s.N, D['N']]); s.T = np.concatenate([s.T, np.full(len(D['P']), 2*k+1+tagj)]); s.isl = np.concatenate([s.isl, np.full(len(D['P']), isl if np.isscalar(isl) else isl[0])])
+        # язычок под соседнюю кожу: сквозь волосяные щели сетки BMW видна кожа, а не пустота
+        for sd, j, tagj in ((1, 1, 0), (-1, 0, 1)):
+            o = tan[:, j]*sd; X = np.stack([A[:, j]-M[:, j]*4e-5, A[:, j]+o*.0014-M[:, j]*.00028, A[:, j]+o*.0034-M[:, j]*.0008], 1); nn = np.repeat(M[:, j][:, None], 3, 1)
+            if closed: X, nn = np.concatenate([X, X[:1]]), np.concatenate([nn, nn[:1]])
+            f = lambda Y: np.stack([np.stack([Y[:-1, :-1], Y[1:, :-1], Y[1:, 1:]], 2), np.stack([Y[:-1, :-1], Y[1:, 1:], Y[:-1, 1:]], 2)], 2).reshape(-1, 3, 3); D = L.fixwind(dict(P=f(X), N=f(nn), uv=None)); s.P = np.concatenate([s.P, D['P']]); s.N = np.concatenate([s.N, D['N']]); s.T = np.concatenate([s.T, np.full(len(D['P']), 2*k+1+tagj)]); s.isl = np.concatenate([s.isl, np.full(len(D['P']), isl if np.isscalar(isl) else isl[0])])
+        for a_, ln in enumerate(tip if not closed else ()):   # такой же язычок на конце шва
+            if not ln: continue
+            i = 0 if a_ == 0 else -1; t = T[i]*(-1 if a_ == 0 else 1)
+            for tagj in (0, 1):
+                Y, nn = half_[tagj]['X'][i], half_[tagj]['N'][i]; X = np.stack([Y-N[i]*4e-5, Y+t*ln*m*.4-N[i]*.0005, Y+t*ln*m-N[i]*.0016], 1); nn = np.repeat(nn[:, None], 3, 1); f = lambda Y: np.stack([np.stack([Y[:-1, :-1], Y[1:, :-1], Y[1:, 1:]], 2), np.stack([Y[:-1, :-1], Y[1:, 1:], Y[:-1, 1:]], 2)], 2).reshape(-1, 3, 3); D = L.fixwind(dict(P=f(X), N=f(nn), uv=None))
+                s.P = np.concatenate([s.P, D['P']]); s.N = np.concatenate([s.N, D['N']]); s.T = np.concatenate([s.T, np.full(len(D['P']), 2*k+1+tagj)]); s.isl = np.concatenate([s.isl, np.full(len(D['P']), isl if np.isscalar(isl) else isl[0])])
         rows = [g*(1 if j == 0 else -1) for j, kd in enumerate((left, right)) if kd == 'row' for g in (4.25,)] if rows is None else rows
         s.S.append(dict(name=name, C=C, N=N, S=S, T=T, A=A, M=M, half=half_, rows=rows, pitch=pitch, closed=closed, thread=thread, r=r, w=(wr, wl), dep=dep)); return s
     def mid(s, pts, y0, fold=False, rms=1.0, snap=11., step=.0025, isl=0, cap=.03):
@@ -161,7 +190,7 @@ class Cloth:
     def panels(s):
         """связные участки кожи между швами"""
         from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
-        i = np.nonzero(s.T == 0)[0]; w, V = geo.weld(s.P[i], 6e-6); bad = (w[:, 0] == w[:, 1]) | (w[:, 1] == w[:, 2]) | (w[:, 0] == w[:, 2]); k = np.sort(w, 1); _, f = np.unique(k, axis=0, return_index=True); dup = np.ones(len(w), bool); dup[f] = False; bad |= dup; s.P[i] = V[w]; keep = np.ones(len(s.P), bool); keep[i[bad]] = False; s.P, s.N, s.T, s.isl = s.P[keep], s.N[keep], s.T[keep], s.isl[keep]; i = np.nonzero(s.T == 0)[0]; w, V = geo.weld(s.P[i], 1e-9); g = connected_components(coo_matrix((np.ones(len(w)*2), (np.r_[w[:, 0], w[:, 0]], np.r_[w[:, 1], w[:, 2]])), shape=(len(V),)*2), directed=False)[1][w[:, 0]]; s.pi = i; s.pg = g; a = np.linalg.norm(np.cross(s.P[i][:, 1]-s.P[i][:, 0], s.P[i][:, 2]-s.P[i][:, 0]), axis=1)/2; s.parea = np.bincount(g, a); return s
+        i = np.nonzero(s.T == 0)[0]; w, V = cluster(s.P[i], 8e-6); bad = (w[:, 0] == w[:, 1]) | (w[:, 1] == w[:, 2]) | (w[:, 0] == w[:, 2]); k = np.sort(w, 1); _, f = np.unique(k, axis=0, return_index=True); dup = np.ones(len(w), bool); dup[f] = False; bad |= dup; s.P[i] = V[w]; keep = np.ones(len(s.P), bool); keep[i[bad]] = False; s.P, s.N, s.T, s.isl = s.P[keep], s.N[keep], s.T[keep], s.isl[keep]; i = np.nonzero(s.T == 0)[0]; w, V = geo.weld(s.P[i], 1e-9); g = connected_components(coo_matrix((np.ones(len(w)*2), (np.r_[w[:, 0], w[:, 0]], np.r_[w[:, 1], w[:, 2]])), shape=(len(V),)*2), directed=False)[1][w[:, 0]]; s.pi = i; s.pg = g; a = np.linalg.norm(np.cross(s.P[i][:, 1]-s.P[i][:, 0], s.P[i][:, 2]-s.P[i][:, 0]), axis=1)/2; s.parea = np.bincount(g, a); return s
     def info(s, mn=5.):
         for g in np.argsort(-s.parea):
             if s.parea[g]*1e4 < mn: break
@@ -229,7 +258,7 @@ class Cloth:
                 for c in np.unique(cp):
                     z = cp == c
                     if z.sum() > 8: g_[z] = gf(g_[z], 3, axis=0, mode='nearest')
-                X = s.P[i]; _, st = cKDTree(q['C']).query(X.mean(1)); c = cp[st]; tr = cKDTree(q['C']); _, st3 = tr.query(X); same = cp[st3] == c[:, None]; st3 = np.where(same, st3, st[:, None]); v = X-A[st3]; dl = np.clip((v*q['S'][st3]).sum(2)*(-sd), 0, None); tx = (v*q['T'][st3]).sum(2); tu = np.stack([np.gradient(u0[:, b_]) for b_ in (0, 1)], -1)/np.maximum(np.linalg.norm(np.gradient(A, axis=0), axis=1), 1e-9)[:, None]; bad = np.linalg.norm(tu, axis=1) > 1.6; tu[bad] = 0; s.U[i] = u0[st3]+g_[st3]*dl[..., None]+tu[st3]*tx[..., None]; s.K[i] = np.array([s.K[s.pi[np.argmax(s.pg == a)]] if a >= 0 else 'leather' for a in cp], object)[st]; s.hp[(k, j)] = (i, c)
+                X = s.P[i]; _, st = cKDTree(q['C']).query(X.mean(1)); c = cp[st]; tr = cKDTree(q['C']); _, st3 = tr.query(X); same = cp[st3] == c[:, None]; st3 = np.where(same, st3, st[:, None]); v = X-A[st3]; dl = depth_(q['half'][j]['X'], X); tx = (v*q['T'][st3]).sum(2); tu = np.stack([np.gradient(u0[:, b_]) for b_ in (0, 1)], -1)/np.maximum(np.linalg.norm(np.gradient(A, axis=0), axis=1), 1e-9)[:, None]; bad = np.linalg.norm(tu, axis=1) > 1.6; tu[bad] = 0; s.U[i] = u0[st3]+g_[st3]*dl[..., None]+tu[st3]*tx[..., None]; s.K[i] = np.array([s.K[s.pi[np.argmax(s.pg == a)]] if a >= 0 else 'leather' for a in cp], object)[st]; s.hp[(k, j)] = (i, c)
     def threads(s, O, obj, base='stitch', cut=()):
         """строчка всех швов; стежки, попавшие в полосу более позднего шва, убираются"""
         for k, q in enumerate(s.S):

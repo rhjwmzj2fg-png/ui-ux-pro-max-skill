@@ -33,6 +33,29 @@ def patches(w, soft):
     from scipy.sparse.csgraph import connected_components
     a, b = soft; n = len(w); return connected_components(coo_matrix((np.ones(len(a)), (a, b)), shape=(n, n)), directed=False)[1]
 
+def orient(w, N, g, ar):
+    """согласованная сторона граней: +1/-1 к направлению обхода; внутри связной части сторону решает большинство нормалей файла"""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    T = len(w); a, b = w[:, [0, 1, 2]].ravel(), w[:, [1, 2, 0]].ravel(); t = np.repeat(np.arange(T), 3); key = np.minimum(a, b).astype(np.int64)*(w.max()+1)+np.maximum(a, b)
+    u, inv, cnt = np.unique(key, return_inverse=True, return_counts=True); o = np.argsort(inv.ravel(), kind='stable'); first = np.r_[0, np.cumsum(cnt)[:-1]][cnt == 2]; e1, e2 = o[first], o[first+1]; same = a[e1] == b[e2]; f, h = t[e1], t[e2]   # same: рёбра пройдены навстречу = обход согласован
+    i = np.r_[f, f+T]; j = np.r_[np.where(same, h, h+T), np.where(same, h+T, h)]; n, l = connected_components(coo_matrix((np.ones(len(i)), (i, j)), shape=(2*T, 2*T)), directed=False)
+    v = np.clip((g*N.sum(1)).sum(1), -1, 1)*ar; sc = np.bincount(l, np.r_[v, -v], n); return np.where(sc[l[:T]] >= sc[l[T:]], 1., -1.)
+def mend(D, deg=72., fan=38., tol=2e-5, thick=2.5e-3, soft=None):
+    """починка нормалей файла: в углах, где нормаль смотрит мимо грани (у BMW так бывает у стыков), она берётся у соседних граней той же гладкой поверхности"""
+    P, N = D['P'], unit(D['N']); w, V = weld(P, tol); q = np.cross(P[:, 1]-P[:, 0], P[:, 2]-P[:, 0]); ar = np.linalg.norm(q, axis=1)/2; g = unit(q); lm = np.stack([np.linalg.norm(P[:, (k+1) % 3]-P[:, k], axis=1) for k in range(3)], 1).max(1); thin = 2*ar/np.maximum(lm, 1e-12) < thick   # узкие грани (стенки канавок, фаски) остаются как в файле: их затенение BMW сгладили намеренно
+    ok = (w[:, 0] != w[:, 1]) & (w[:, 1] != w[:, 2]) & (w[:, 0] != w[:, 2]) & (ar > 0); s = np.ones(len(P)); s[ok] = orient(w[ok], N[ok], g[ok], ar[ok]); g = g*s[:, None]; c = np.einsum('ij,ikj->ik', g, N); bad = (c < np.cos(np.radians(deg))) & (ok & ~thin)[:, None]
+    o = np.argsort(w.ravel(), kind='stable'); st = np.searchsorted(w.ravel()[o], np.arange(w.max()+2)); cf = np.cos(np.radians(fan)); M = N.copy()
+    if soft:   # строже: нормаль широкой грани не должна отходить больше чем на soft градусов от среднего направления широких соседей
+        for t in np.nonzero(ok & ~thin)[0]:
+            for k in range(3):
+                f = o[st[w[t, k]]:st[w[t, k]+1]]//3; near = (g[f]@g[t] > cf) & ~thin[f]; v = (g[f][near]*ar[f][near, None]).sum(0); bad[t, k] |= N[t, k]@v < np.cos(np.radians(soft))*np.linalg.norm(v)
+    if not bad.any(): return D
+    for t, k in zip(*np.nonzero(bad)):
+        r = o[st[w[t, k]]:st[w[t, k]+1]]; f, kk = r//3, r % 3; near = (g[f]@g[t] > cf) & ~thin[f]; good = near & ~bad[f, kk] & (N[f, kk]@g[t] > cf)
+        if good.any(): M[t, k] = N[f, kk][good][np.argmax(N[f, kk][good]@g[t])]
+        else: M[t, k] = (g[f][near]*ar[f][near, None]).sum(0)
+    return dict(D, N=unit(M))
 def tess(D, n=3, crease=10., corner=42., tol=2e-5, clampdeg=55.):
     """Гладкая сетка из редкой: кривые треугольники по нормалям файла (PN), контуры и рёбра идут по дугам.
     n частей на ребро. Возвращает V, F, нормали углов, A, I, группу."""

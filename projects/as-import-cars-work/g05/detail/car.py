@@ -3,13 +3,13 @@ import bpy, json, os, numpy as np, geo, lib as L
 X = os.environ.get('X5DIR', '.')   # папка с ids.blend и parts.json
 class Car:
     def __init__(s): bpy.ops.wm.open_mainfile(filepath=os.path.join(X, 'ids.blend')); s.I = {int(k): v for k, v in json.load(open(os.path.join(X, 'parts.json'))).items()}; s.C = {}; s.src = bpy.context.scene; s.O = {o.name: o for o in bpy.data.objects}
-    def raw(s, *n):
-        """детали по номерам, треугольники как у BMW"""
+    def raw(s, *n, mend=True):
+        """детали по номерам, треугольники как у BMW; mend: исправить нормали, которые в файле смотрят мимо граней"""
         out = []
         for i in n:
             p = s.I[i]
             if p['o'] not in s.C: s.C[p['o']] = geo.read(s.O[p['o']])
-            out.append(geo.pick(s.C[p['o']], [p['r']]))
+            D = geo.pick(s.C[p['o']], [p['r']]); out.append(geo.mend(D) if mend else D)
         return geo.join(out)
     def smooth(s, *n, k=4, **q): return geo.tess(s.raw(*n), k, **q)
 def world(D, scale=1.): D = dict(D); D['uv'] = geo.boxuv(D, scale); return D
