@@ -1,5 +1,5 @@
 # Материалы: только то, что понимает glTF (картинки + числа), поэтому в браузере будет то же самое.
-import bpy, os
+import bpy, numpy as np, os
 TEX = os.environ.get('X5TEX', 'tex')
 def srgb(h):
     if not isinstance(h, str): return tuple(h)+((1,) if len(h) == 3 else ())
@@ -41,6 +41,8 @@ def cabin(leather='#4a2b20', stitch='#d3a873', decor='tetragon', dash='#141417',
     else: a('decor', '#ffffff', tex=decor, tile=.24, ctex=True, nor=.8, coat=.25, coat_rough=.25)
     a('stitch', stitch, rough=.62, sheen=.3); a('stitch_dark', '#5d5b58', rough=.65); a('stitch_dash', '#8d8e91', rough=.6); a('stitch_rim', '#3a3b3e', rough=.6); a('speaker', '#17181b', rough=.36, spec=.55); a('satin_graphite', '#8b8f97', rough=.4, metal=.7); a('satin_dark', '#3a3b3d', rough=.36, spec=.5); a('roof', roof, tex='knit', tile=.024, ctex=True, nor=.8, sheen=.15); a('carpet', '#26262a', tex='carpet', tile=.06, ctex=True, nor=1., sheen=.25); a('belt', '#0c0c0d', tex='belt', tile=.012)
     a('rib', '#111114', tex='rib', tile=(.0292, .02944), nor=1.); a('rubber', '#0c0c0d', rough=.72); a('black', '#020202', rough=.8); a('glass_black', '#030304', rough=.03, coat=1., coat_rough=.01, spec=.6); a('crystal', '#ffffff', rough=.0, trans=1., ior=1.52); a('steel', '#b9b9b6', rough=.3, metal=1., tex='brushed', tile=.05, ormap=False)
+    h = lambda c: np.array([int(c[i:i+2], 16) for i in (1, 3, 5)]); mix = lambda c, d, k: '#%02x%02x%02x' % tuple(int(round(v)) for v in h(c)*(1-k)+h(d)*k)
+    a('lining', mix(leather, '#d8ccc2', .5), tex='knit', tile=.018, nor=.7, rough=.8, sheen=.2); a('print', '#d6d6d2', rough=.55)
     a('ambient', '#1018b0', rough=.4, emit='#0b18ff', power=1.25); a('ambient_core', '#5a68ff', rough=.4, emit='#4a5cff', power=3.2); a('red', '#b01212', rough=.3, coat=.6)
     a('icons_white', '#f2f2f0', rough=.4, emit='#ffffff', power=.35); a('gold', '#e2c48c', rough=.25, metal=1.); a('leather_shift', '#2c2d30', rough=.6, tex='grain', tile=.03, nor=.8)
     for k, p in (('cluster', 1.5), ('center', 1.5), ('climate', 1.2)): a('scr_'+k, '#010102', rough=.16, spec=.5, coat=1., coat_rough=.02, emap='scr_%s.png' % k, power=p)

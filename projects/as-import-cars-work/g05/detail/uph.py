@@ -9,8 +9,11 @@ m = .001
 # половина сечения шва: (расстояние от канавки, высота), мм
 HALF = {
  'row': ([0, .22, .55, 1.1, 2.0, 3.0, 3.8, 4.25, 4.7, 5.5, 6.8, 8.4, 10], [-1.9, -1.25, -.30, .34, .55, .30, -.10, -.26, -.12, .16, .20, .08, 0]),       # валик, ряд строчки на 4,25 мм
+ 'row6': ([0, .22, .55, 1.1, 2.1, 3.3, 4.7, 5.4, 5.9, 6.4, 7.2, 8.6, 10], [-1.7, -1.15, -.28, .34, .60, .52, .10, -.14, -.24, -.12, .12, .08, 0]),       # широкий двойной шов подголовников, ряды на 5,9 мм
+ 'bead': ([0, .45, .9, 1.5, 2.3, 3.4, 5, 10], [.42, .34, .10, -.16, -.13, -.04, 0, 0]),       # тонкий рубчик на гладкой коже
  'roll': ([0, .22, .55, 1.1, 2.0, 3.2, 4.6, 6.4, 8.2, 10], [-1.9, -1.2, -.15, .55, .80, .62, .34, .14, .04, 0]),                                          # подвёрнутый край без строчки
  'gapa': ([0, .35, .5, .8, 1.4, 2.4, 4, 7, 10], [-3.2, -3.2, -1.0, -.35, -.05, 0, 0, 0, 0]), 'gapb': ([0, .35, .5, .8, 1.4, 2.4, 4, 7, 10], [-3.2, -3.2, -2.0, -1.55, -1.35, -1.25, -1.05, -.45, 0]),   # стык двух пластиковых деталей: верхняя и утопленная нижняя
+ 'flat': ([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], [0]*11),   # без шва: канавка BMW заглажена плавной поверхностью
  'fold': ([0, .3, .8, 1.6, 2.8, 4.4, 6.2, 8.2, 10], None)}                                                                                              # мягкая складка
 def smooth(C, rms, step=.0025):
     """сглаживающий сплайн: линия отходит от точек в среднем не более чем на rms, мм"""
@@ -50,11 +53,11 @@ def plug(D, *boxes):
     return D
 def liner(D, x, y, deep=11., step=.004, sg=2., low=0):
     """подкладка в глубине складок: повторяет верх деталей D на deep мм ниже, чтобы в щели между подушками была видна кожа, а не пустота"""
-    from scipy.ndimage import gaussian_filter as g2, distance_transform_edt as edt, grey_erosion
+    from scipy.ndimage import gaussian_filter as g2, distance_transform_edt as edt, grey_erosion, binary_closing, binary_erosion
     sk = [L.Skin(d) for d in D]; X, Y = np.arange(x[0], x[1]+1e-9, step), np.arange(y[0], y[1]+1e-9, step); Z = np.full((len(X), len(Y)), np.nan)
     for i, a in enumerate(X):
         for j, b in enumerate(Y): h = [q[2] for s_ in sk if (q := s_.ray((a, b, 1.6), (0, 0, -1))[0]) is not None]; Z[i, j] = max(h) if h else np.nan
-    b = np.isnan(Z); k = edt(b, return_distances=False, return_indices=True); Z = Z[tuple(k)]; Z = grey_erosion(Z, size=(2*low+1,)*2) if low else Z; Z = g2(Z, sg)-deep*m; G = np.stack([*np.meshgrid(X, Y, indexing='ij'), Z], -1); D = L.surf(G)[0] if isinstance(L.surf(G), tuple) else L.surf(G); return L.facing(D, (0, 0, 1))
+    b = np.isnan(Z); k = edt(b, return_distances=False, return_indices=True); Z = Z[tuple(k)]; Z = grey_erosion(Z, size=(2*low+1,)*2) if low else Z; Z = g2(Z, sg)-deep*m; G = np.stack([*np.meshgrid(X, Y, indexing='ij'), Z], -1); D = L.surf(G); D = D[0] if isinstance(D, tuple) else D; q = D['P'].mean(1); on = binary_closing(np.pad(~b, 8), iterations=4)[8:-8, 8:-8]; on = binary_erosion(on, iterations=1, border_value=1); i = on[np.clip(np.round((q[:, 0]-x[0])/step).astype(int), 0, len(X)-1), np.clip(np.round((q[:, 1]-y[0])/step).astype(int), 0, len(Y)-1)]; return L.facing({k: v[i] for k, v in D.items() if v is not None}, (0, 0, 1))
 def cluster(P, tol):
     """сшить точки ближе tol: в отличие от округления по сетке не оставляет почти совпадающих пар"""
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
@@ -158,8 +161,10 @@ class Cloth:
             X2 = np.concatenate([X, X[:1]]) if closed else X; N2 = np.concatenate([nn, nn[:1]]) if closed else nn; f = lambda Y: np.stack([np.stack([Y[:-1, :-1], Y[1:, :-1], Y[1:, 1:]], 2), np.stack([Y[:-1, :-1], Y[1:, 1:], Y[:-1, 1:]], 2)], 2).reshape(-1, 3, 3); D = L.fixwind(dict(P=f(X2), N=f(N2), uv=None)); st = np.repeat(np.arange(len(X2)-1), (X.shape[1]-1)*2); half_[tagj] = dict(X=X2, N=N2, d=half(left if sd > 0 else right, (wl if sd > 0 else wr)/m, dep, wide is not None)[0], side=sd)
             s.P = np.concatenate([s.P, D['P']]); s.N = np.concatenate([s.N, D['N']]); s.T = np.concatenate([s.T, np.full(len(D['P']), 2*k+1+tagj)]); s.isl = np.concatenate([s.isl, np.full(len(D['P']), isl if np.isscalar(isl) else isl[0])])
         # язычок под соседнюю кожу: сквозь волосяные щели сетки BMW видна кожа, а не пустота
+        own = s.P[s.T == 0]; near = BVHTree.FromPolygons(own.reshape(-1, 3).tolist(), np.arange(len(own)*3).reshape(-1, 3).tolist(), all_triangles=True)
         for sd, j, tagj in ((1, 1, 0), (-1, 0, 1)):
-            o = tan[:, j]*sd; X = np.stack([A[:, j]-M[:, j]*4e-5, A[:, j]+o*.0014-M[:, j]*.00028, A[:, j]+o*.0034-M[:, j]*.0008], 1); nn = np.repeat(M[:, j][:, None], 3, 1)
+            o = tan[:, j]*sd; X = np.stack([A[:, j]-M[:, j]*4e-5, A[:, j]+o*.0014-M[:, j]*.00035, A[:, j]+o*.0034-M[:, j]*.0013], 1); nn = np.repeat(M[:, j][:, None], 3, 1)
+            lie = np.array([near.find_nearest(Vector(v))[3] or 0 for v in A[:, j]+o*.0030]) < .0016; X[~lie] = A[~lie, j][:, None]
             if closed: X, nn = np.concatenate([X, X[:1]]), np.concatenate([nn, nn[:1]])
             f = lambda Y: np.stack([np.stack([Y[:-1, :-1], Y[1:, :-1], Y[1:, 1:]], 2), np.stack([Y[:-1, :-1], Y[1:, 1:], Y[:-1, 1:]], 2)], 2).reshape(-1, 3, 3); D = L.fixwind(dict(P=f(X), N=f(nn), uv=None)); s.P = np.concatenate([s.P, D['P']]); s.N = np.concatenate([s.N, D['N']]); s.T = np.concatenate([s.T, np.full(len(D['P']), 2*k+1+tagj)]); s.isl = np.concatenate([s.isl, np.full(len(D['P']), isl if np.isscalar(isl) else isl[0])])
         for a_, ln in enumerate(tip if not closed else ()):   # такой же язычок на конце шва
@@ -207,6 +212,9 @@ class Cloth:
             i = s.pi[s.pg == g]; D = dict(P=s.P[i], N=s.N[i], uv=np.zeros((len(i), 3, 2)))
             if s.parea[g] < mn: U[i] = geo.boxuv(D, 1.); continue
             U[i] = L.unwrap(D, al.get(g, along))['uv']; K[i] = mat.get(g, base)
+            if g not in mat:   # участок огибает объём и развёртка сильно растянута: фактура кладётся по трём осям
+                gu, gv = jac(D['P'], U[i]); a_ = np.linalg.norm(np.cross(D['P'][:, 1]-D['P'][:, 0], D['P'][:, 2]-D['P'][:, 0]), axis=1); e_ = (gu*gu).sum(1)+(gv*gv).sum(1); d_ = np.linalg.norm(np.cross(gu, gv), axis=1); q_ = np.sqrt(np.maximum(e_*e_/4-d_*d_, 0)); s1, s2 = np.sqrt(e_/2+q_), np.sqrt(np.maximum(e_/2-q_, 1e-9)); bad = (s1 > 1.35) | (s2 < .74)
+                if (a_*bad).sum() > .12*a_.sum(): U[i] = geo.boxuv(D, 1.)
         s.U, s.K = U, K; s.halves(); s.mat = mat; s.free = np.ones(len(s.P), bool); return s
     def emit(s, O, obj):
         """отдать участки, которые не забрала простёжка"""
@@ -233,10 +241,11 @@ class Cloth:
     def field(s, O, obj, p, Q=None, mat='leather_perf', thread='stitch', amp=2.5, fade=7., edge=4.5, zg={}, names=(), **kw):
         """простёжка целого участка по его развёртке; p = точка, от которой отсчитывается рисунок"""
         i = s.group(p, *names) if names else s.pi[s.pg == s.at(p)]; X, U = s.P[i], s.U[i]; t = cKDTree(X.mean(1)).query(p)[1]; gu, gv = jac(X[t][None], U[t][None]); w = np.array(p)-X[t][0]; o = U[t][0]+[gu[0]@w, gv[0]@w]; U = U-o; u = U.reshape(-1, 2)*1e3; Q = Q or Quilt(zig((u[:, 0].min(), u[:, 0].max(), u[:, 1].min(), u[:, 1].max()), **{**dict(r=2.6, flat=7.), **zg}), amp, 4.2)
-        bd = np.concatenate([L.resample(b[0], .002) for b in L.borders(dict(P=X, N=s.N[i], uv=U), 1e-6) if len(b[0]) > 8]); T = cKDTree(bd); d = T.query(X)[0]; f = np.clip(d/(fade*m), 0, 1); f = f*f*(3-2*f); D = displace(dict(P=X, N=s.N[i]), U, Q, f); s.free[i] = False; O.add(obj, mat, D); F = Lift(D); ln = []
+        if kw.pop('show', 0): print('  развёртка простёжки, мм', u.min(0).round(1), u.max(0).round(1), 'линий', len(Q.lines))
+        bd = np.concatenate([L.resample(q['C'], .002) for q in s.S if q['name'] in names]) if names else np.concatenate([L.resample(b[0], .002) for b in L.borders(dict(P=X, N=s.N[i], uv=U), 1e-6) if len(b[0]) > 8]); T = cKDTree(bd); d = T.query(X)[0]; f = np.clip(d/(fade*m), 0, 1); f = f*f*(3-2*f); D = displace(dict(P=X, N=s.N[i]), U, Q, f); s.free[i] = False; O.add(obj, mat, D); F = Lift(D); ln = []
         for l in Q.lines:
-            q = L.resample(l, .5); P, N, ok = F(q*m); ok &= T.query(P)[0] > edge*m; j = np.nonzero(ok)[0]; ln += [q[g] for g in np.split(j, np.nonzero(np.diff(j) > 1)[0]+1) if len(g) > 5]
-        if ln: O.add(obj, thread, sewn(D, ln, **kw))
+            q = L.resample(l, .5); P, N, ok = F(q*m, 6e-4 if names else 2e-5); ok &= T.query(P)[0] > edge*m; j = np.nonzero(ok)[0]; ln += [q[g] for g in np.split(j, np.nonzero(np.diff(j) > 1)[0]+1) if len(g) > 5]
+        if ln: O.add(obj, thread, sewn(D, ln, **{**(dict(far=6e-4) if names else {}), **kw}))
         return D
     def strip(s, O, obj, p, a, b, W=72., mat='leather_perf', thread='stitch', v0=0., amp=2.5, fade=5., Q=None, box=None, **kw):
         """простёжка полосы между складками a и b: ширина приводится к W мм, вторая координата = длина вдоль полосы"""
@@ -275,13 +284,13 @@ class Cloth:
 def jac(P, U):
     """градиенты u и v на треугольниках (векторы в пространстве)"""
     e1, e2 = P[:, 1]-P[:, 0], P[:, 2]-P[:, 0]; n = np.cross(e1, e2); q = np.maximum((n*n).sum(1), 1e-30)[:, None]; g1, g2 = np.cross(e2, n)/q, np.cross(n, e1)/q; d1, d2 = U[:, 1]-U[:, 0], U[:, 2]-U[:, 0]; return g1*d1[:, :1]+g2*d2[:, :1], g1*d1[:, 1:]+g2*d2[:, 1:]
-def zig(box, P=36., H=28.5, G=5.5, flat=6., r=5., ph=9.):
+def zig(box, P=36., H=28.5, G=5.5, flat=6., r=5., ph=9., dv=0.):
     """линии простёжки Merino (мм): зигзаги с плоскими вершинами, соседние почти касаются и образуют вытянутые соты; шаг снят с выпрямленного фото подушки"""
     u0, u1, v0, v1 = box; out = []
     for k in range(int(np.floor(v0/(H+G)))-1, int(np.ceil(v1/(H+G)))+2):
         s0 = 0 if k % 2 == 0 else P/2; a = []
         for n in range(int((u0-ph)/P)-2, int((u1-ph)/P)+3): c = ph+s0+n*P; a += [(c-flat/2, H/2), (c+flat/2, H/2), (c+P/2-flat/2, -H/2), (c+P/2+flat/2, -H/2)]
-        a = np.array(a)+[0, k*(H+G)]; out.append(rounded(a, r))
+        a = np.array(a)+[0, k*(H+G)+dv]; out.append(rounded(a, r))
     return out
 def rounded(p, r, n=6):
     q = [p[0]]
@@ -322,11 +331,11 @@ class Lift:
         for u in U:
             h, _, i, d = s.t.find_nearest(Vector((u[0], u[1], 0))); a, b, c = s.U[i]; v0, v1, v2 = b-a, c-a, np.array(h)[:2]-a; q = v0[0]*v1[1]-v0[1]*v1[0]; v = (v2[0]*v1[1]-v2[1]*v1[0])/q if abs(q) > 1e-18 else 0; w = (v0[0]*v2[1]-v0[1]*v2[0])/q if abs(q) > 1e-18 else 0; P.append(s.D['P'][i][0]*(1-v-w)+s.D['P'][i][1]*v+s.D['P'][i][2]*w); N.append(L.unit(s.D['N'][i][0]*(1-v-w)+s.D['N'][i][1]*v+s.D['N'][i][2]*w)); ok.append(d < far)
         return np.array(P), np.array(N), np.array(ok)
-def sewn(D, lines, pitch=3.7, ln=2.8, r=.00034, lift=.00010):
+def sewn(D, lines, pitch=3.7, ln=2.8, r=.00034, lift=.00010, far=2e-5):
     """стежки вдоль линий развёртки (мм), лежащих на поверхности D"""
     F = Lift(D); out = []
     for l in lines:
-        q = L.resample(l, .9)*m; P, N, ok = F(q); j = np.nonzero(ok)[0]
+        q = L.resample(l, .9)*m; P, N, ok = F(q, far); j = np.nonzero(ok)[0]
         for g in np.split(j, np.nonzero(np.diff(j) > 1)[0]+1):
             if len(g) > 6: out.append(L.stitches(P[g], N[g], pitch*m, ln*m, r, lift=lift, lean=0.))
     return L.cat(*out) if out else None

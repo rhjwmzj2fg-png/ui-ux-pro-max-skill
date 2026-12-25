@@ -146,6 +146,11 @@ class Skin:
         return np.array(P), np.array(N)
 def resample(P, step, closed=False):
     P = np.asarray(P, float); Q = np.vstack([P, P[:1]]) if closed else P; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]; n = max(2, int(round(L[-1]/step))+(0 if closed else 1)); t = np.linspace(0, L[-1], n, endpoint=not closed); return np.stack([np.interp(t, L, Q[:, i]) for i in range(Q.shape[1])], 1)
+def dense(poly, step):
+    """замкнутый контур с добавленными точками на длинных отрезках: после изгиба край идёт вместе с поверхностью"""
+    p = np.asarray(poly, float); out = []
+    for a, b in zip(p, np.roll(p, -1, 0)): k = max(1, int(np.ceil(np.linalg.norm(b-a)/step))); out.append(a+(b-a)*np.arange(k)[:, None]/k)
+    return np.vstack(out)
 def spline(P, n=200, closed=False, s=0.):
     from scipy.interpolate import CubicSpline
     P = np.asarray(P, float); Q = np.vstack([P, P[:1]]) if closed else P; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1)**.5)]; return CubicSpline(L, Q, bc_type='periodic' if closed else 'natural')(np.linspace(0, L[-1], n, endpoint=not closed))

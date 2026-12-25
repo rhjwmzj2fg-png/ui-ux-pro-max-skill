@@ -41,6 +41,90 @@ def orient(w, N, g, ar):
     u, inv, cnt = np.unique(key, return_inverse=True, return_counts=True); o = np.argsort(inv.ravel(), kind='stable'); first = np.r_[0, np.cumsum(cnt)[:-1]][cnt == 2]; e1, e2 = o[first], o[first+1]; same = a[e1] == b[e2]; f, h = t[e1], t[e2]   # same: рёбра пройдены навстречу = обход согласован
     i = np.r_[f, f+T]; j = np.r_[np.where(same, h, h+T), np.where(same, h+T, h)]; n, l = connected_components(coo_matrix((np.ones(len(i)), (i, j)), shape=(2*T, 2*T)), directed=False)
     v = np.clip((g*N.sum(1)).sum(1), -1, 1)*ar; sc = np.bincount(l, np.r_[v, -v], n); return np.where(sc[l[:T]] >= sc[l[T:]], 1., -1.)
+def slim(D, h=2.5e-4, tol=1e-5, passes=8, info=None):
+    """вырожденные треугольники (средняя вершина лежит на длинной стороне) убираются, сосед через длинную сторону делится в этой вершине: после сглаживания на их месте не остаётся щели"""
+    D = {k: v for k, v in D.items()}; tot = 0
+    for _ in range(passes):
+        P, N = D['P'], unit(D['N']); w, V = weld(P, tol); e = np.stack([P[:, (k+1) % 3]-P[:, k] for k in range(3)], 1); ln = np.linalg.norm(e, axis=2); k = ln.argmax(1); r = np.arange(len(P)); ok = (w[:, 0] != w[:, 1]) & (w[:, 1] != w[:, 2]) & (w[:, 0] != w[:, 2])
+        a, c, b = P[r, k], P[r, (k+1) % 3], P[r, (k+2) % 3]; L_ = np.maximum(ln[r, k], 1e-12); s = ((b-a)*(c-a)).sum(1)/L_**2; al = np.linalg.norm(b-a-(c-a)*s[:, None], axis=1); g = np.cross(P[:, 1]-P[:, 0], P[:, 2]-P[:, 0]); mn = unit(N.sum(1)); dv = np.abs((unit(g)*mn).sum(1)); tw = (al < 3e-3) & (dv < .87) & (np.einsum('ij,ikj->ik', mn, N).min(1) > .85); sl = np.nonzero(ok & ((al < h) | tw) & (s*L_ > np.maximum(5*h, 2*al)) & ((1-s)*L_ > np.maximum(5*h, 2*al)))[0]   # tw: грань вывернута относительно нормалей = диагональ проведена не там
+        if not len(sl): break
+        E = {}
+        for t in np.nonzero(ok)[0]:
+            for j in range(3): x, y = w[t, j], w[t, (j+1) % 3]; E.setdefault((x, y) if x < y else (y, x), []).append((t, j))
+        dead, used, new = np.zeros(len(P), bool), set(), []; isl = set(sl.tolist())
+        for t in sl[np.argsort(-L_[sl])]:
+            if t in used: continue
+            x, y = w[t, k[t]], w[t, (k[t]+1) % 3]; nb = [(u, j) for u, j in E[(x, y) if x < y else (y, x)] if u != t]
+            if any(u in used for u, _ in nb): continue
+            if len(nb) > 1: continue
+            if len(nb) == 1:
+                u, j = nb[0]; q = (j+1) % 3; z = (j+2) % 3; al2 = lambda x0, x1, x2: np.linalg.norm(np.cross(x1-x0, x2-x0))/max(np.linalg.norm(x1-x0), np.linalg.norm(x2-x0), np.linalg.norm(x2-x1), 1e-12)
+                if min(al2(P[u, j], b[t], P[u, z]), al2(b[t], P[u, q], P[u, z])) < max(h, min(2*al[t], al[t]+1e-3)): continue
+                if al[t] >= h:
+                    q0, q1 = (k[t], (k[t]+1) % 3) if w[u, j] == x else ((k[t]+1) % 3, k[t]); fn = lambda x0, x1, x2, nn: abs(unit(np.cross(x1-x0, x2-x0))@unit(nn)); nb_ = N[t, (k[t]+2) % 3]
+                    if N[u, j]@N[t, q0] < .93 or N[u, q]@N[t, q1] < .93 or min(fn(P[u, j], b[t], P[u, z], N[u, j]+nb_+N[u, z]), fn(b[t], P[u, q], P[u, z], nb_+N[u, q]+N[u, z])) < max(dv[t]+.03, .9): continue
+                f = s[t] if w[u, j] == x else 1-s[t]; bp = P[t, (k[t]+2) % 3]; bn = N[u, j]*(1-f)+N[u, q]*f; own = N[t, (k[t]+2) % 3]; bn = unit(bn); bn = own if own@bn > .94 else bn; new.append((u, j, q, z, f, bp, bn)); used.add(u)
+            dead[t] = True; used.add(t); tot += 1
+        if not dead.any(): break
+        add = {q_: [] for q_ in D}
+        for u, j, q, z, f, bp, bn in new:
+            for one in (0, 1):   # (j, b, z) и (b, q, z)
+                for q_, v in D.items():
+                    x = v[u].copy()
+                    if v.ndim >= 2:
+                        mid = bp if q_ == 'P' else bn if q_ == 'N' else v[u][j]*(1-f)+v[u][q]*f; x[q if one == 0 else j] = mid
+                    add[q_].append(x)
+            dead[u] = True
+        D = {q_: np.concatenate([v[~dead], np.array(add[q_], v.dtype).reshape((-1,)+v.shape[1:])]) if add[q_] else v[~dead] for q_, v in D.items()}
+    if info is not None: info.append(tot)
+    return D
+def holes(D, wide=4e-3, nmax=16, tol=1e-5, info=None):
+    """узкие щели сетки (замкнутые цепочки свободных рёбер не шире wide) закрываются треугольниками; наружный край листа не трогается: у него обход обратный"""
+    P, N = D['P'], unit(D['N']); w, V = weld(P, tol); q = np.cross(P[:, 1]-P[:, 0], P[:, 2]-P[:, 0]); ar = np.linalg.norm(q, axis=1)/2; ok = (w[:, 0] != w[:, 1]) & (w[:, 1] != w[:, 2]) & (w[:, 0] != w[:, 2]) & (ar > 1e-14)
+    s = np.ones(len(P)); s[ok] = orient(w[ok], N[ok], unit(q[ok]), ar[ok]); E = {}
+    for t in np.nonzero(ok)[0]:
+        c = (0, 1, 2) if s[t] > 0 else (2, 1, 0)
+        for k in range(3): E.setdefault((w[t, c[k]], w[t, c[(k+1) % 3]]), []).append((t, c[k], c[(k+1) % 3]))
+    fr = {}   # свободные рёбра: начало -> конец
+    for (a, b), l in E.items():
+        if (b, a) not in E and len(l) == 1: fr.setdefault(a, []).append(b)
+    out, on, seen = [], [], set()
+    for a0 in list(fr):
+        for b0 in fr[a0]:
+            if (a0, b0) in seen: continue
+            lp = [a0]; a, b = a0, b0; good = False
+            while len(lp) <= nmax:
+                seen.add((a, b))
+                if b == a0: good = True; break
+                if b not in fr or b in lp: break
+                lp.append(b); d = unit(V[b]-V[a]); nx = [x for x in fr[b] if (b, x) not in seen]
+                if not nx: break
+                a, b = b, max(nx, key=lambda x: unit(V[x]-V[b])@d) if len(nx) > 1 else nx[0]
+            if not good or len(lp) < 3: continue
+            nn = {}
+            for i, v in enumerate(lp):
+                e1, e2 = E[(lp[i-1], v)][0], E[(v, lp[(i+1) % len(lp)])][0]; n1, n2 = N[e1[0], e1[2]], N[e2[0], e2[1]]; nn[v] = unit(n1+n2) if n1@n2 > .2 else (n1 if ar[e1[0]] > ar[e2[0]] else n2)
+            r = lp[::-1]; X = V[r]; nw = np.cross(X-X[0], np.roll(X, -1, 0)-X[0]).sum(0); dia = np.linalg.norm(X[:, None]-X[None], axis=2).max(); A2 = np.linalg.norm(nw); mn = np.mean([nn[v] for v in r], 0)
+            n = len(r); C = np.full((n, n), np.inf); K = np.zeros((n, n), int); tri = lambda i, j, k: np.linalg.norm(np.cross(X[j]-X[i], X[k]-X[i]))/2   # триангуляция наименьшей площади
+            for i in range(n-1): C[i, i+1] = 0
+            for h in range(2, n):
+                for i in range(n-h):
+                    for j in range(i+1, i+h):
+                        c = C[i, j]+C[j, i+h]+tri(i, j, i+h)
+                        if c < C[i, i+h]: C[i, i+h] = c; K[i, i+h] = j
+            if 2*C[0, n-1]/dia > wide or (nw@mn) < .15*A2: continue
+            st = [(0, n-1)]
+            while st:
+                i, k = st.pop()
+                if k-i < 2: continue
+                j = K[i, k]; st += [(i, j), (j, k)]
+                if tri(i, j, k) > 1e-12: out.append(X[[i, j, k]]); on.append([nn[r[z]] for z in (i, j, k)])
+            if info is not None: info.append((len(r), round(dia*1e3, 1), round(2e3*C[0, n-1]/dia, 2), V[r].mean(0).round(3)))
+    if not out: return D
+    R = dict(P=np.concatenate([P, np.array(out)]), N=np.concatenate([D['N'], np.array(on)]))
+    for k in D:
+        if k not in R and D[k] is not None and len(D[k]) == len(P): R[k] = np.concatenate([D[k], np.zeros((len(out),)+D[k].shape[1:], D[k].dtype)])
+    return R
 def mend(D, deg=72., fan=38., tol=2e-5, thick=2.5e-3, soft=None):
     """починка нормалей файла: в углах, где нормаль смотрит мимо грани (у BMW так бывает у стыков), она берётся у соседних граней той же гладкой поверхности"""
     P, N = D['P'], unit(D['N']); w, V = weld(P, tol); q = np.cross(P[:, 1]-P[:, 0], P[:, 2]-P[:, 0]); ar = np.linalg.norm(q, axis=1)/2; g = unit(q); lm = np.stack([np.linalg.norm(P[:, (k+1) % 3]-P[:, k], axis=1) for k in range(3)], 1).max(1); thin = 2*ar/np.maximum(lm, 1e-12) < thick   # узкие грани (стенки канавок, фаски) остаются как в файле: их затенение BMW сгладили намеренно

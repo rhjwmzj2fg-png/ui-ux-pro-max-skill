@@ -1,12 +1,12 @@
-# увеличенный кусок фото с сеткой в координатах кадра 1920: gr.py <камера> x0,y0,x1,y1 шаг ширина выход [яркость]
-import sys, json, os
-from PIL import Image, ImageDraw, ImageFont, ImageEnhance
-C=json.load(open(f'cam-{sys.argv[1]}.json')); p=C['photo']; q=os.path.join(os.path.dirname(p).replace('/hi','/big'),os.path.basename(p).replace(' ','_')); p=q if os.path.exists(q) else p
-im=Image.open(p).convert('RGB'); s=im.width/C['size'][0]; b=[float(t) for t in sys.argv[2].split(',')]; st=float(sys.argv[3]); W=int(sys.argv[4]); k=W/(b[2]-b[0]); H=int((b[3]-b[1])*k)
-a=im.crop([int(t*s) for t in b]).resize((W,H),Image.LANCZOS); a=ImageEnhance.Brightness(a).enhance(float(sys.argv[6]) if len(sys.argv)>6 else 1.); d=ImageDraw.Draw(a); f=ImageFont.load_default(13)
-import math
-x=math.ceil(b[0]/st)*st
-while x<b[2]: X=(x-b[0])*k; d.line([(X,0),(X,H)],fill=(255,255,0),width=1); d.text((X+2,1),'%g'%x,fill=(255,255,0),font=f,stroke_width=2,stroke_fill=(0,0,0)); x+=st
-y=math.ceil(b[1]/st)*st
-while y<b[3]: Y=(y-b[1])*k; d.line([(0,Y),(W,Y)],fill=(0,255,255),width=1); d.text((2,Y+1),'%g'%y,fill=(0,255,255),font=f,stroke_width=2,stroke_fill=(0,0,0)); y+=st
-a.save(sys.argv[5],quality=92); print(a.size)
+# канавки подушки дивана на сдвинутой сетке BMW: сечения по y при разных x
+import sys; sys.path.insert(0,'/home/user/ui-ux-pro-max-skill/projects/as-import-cars-work/g05/detail')
+import car, geo, lib as L, numpy as np, bench as B
+c=car.Car(); W=B.plan(); D=[c.raw(n) for n in (537,543,544)]; D=[geo.tess(geo.mend(dict(d,P=W(d['P'])),soft=19.),4) for d in D]; sk=L.Skin(dict(P=np.concatenate([d['P'] for d in D]),N=np.concatenate([d['N'] for d in D])))
+def sec(x,y0,y1):
+    Y=np.arange(y0,y1,.001); Z=np.array([ (h[2] if (h:=sk.ray((x,y,1.2),(0,0,-1))[0]) is not None else np.nan) for y in Y]); return Y,Z
+for nm,y0,y1 in (('внутр.контур',.14,.26),('C3',.29,.38),('C2',.38,.46),('наружн.контур',.52,.66)):
+    print(nm)
+    for x in (2.08,2.10,2.13,2.16,2.19,2.22,2.26,2.30,2.34,2.38,2.42):
+        Y,Z=sec(x,y0,y1); g=np.gradient(Z)*1e3; k=np.arange(len(Y)); ok=~np.isnan(Z)
+        if ok.sum()<20: print(x,'нет'); continue
+        f=np.polyval(np.polyfit(Y[ok],Z[ok],3),Y); r=(Z-f)*1e3; j=np.nanargmin(r); s=np.nanargmax(np.abs(g)); print(x,'мин y=%.3f глуб %.1f'%(Y[j],r[j]),'крутизна y=%.3f (%.1f мм/мм)'%(Y[s],g[s]),'z',np.round(Z[::12]*1e3).tolist(),'пусто',int((~ok).sum()))

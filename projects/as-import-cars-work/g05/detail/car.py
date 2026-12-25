@@ -9,7 +9,7 @@ class Car:
         for i in n:
             p = s.I[i]
             if p['o'] not in s.C: s.C[p['o']] = geo.read(s.O[p['o']])
-            D = geo.pick(s.C[p['o']], [p['r']]); out.append(geo.mend(D) if mend else D)
+            D = geo.pick(s.C[p['o']], [p['r']]); out.append(geo.holes(geo.mend(geo.slim(D))) if mend else D)
         return geo.join(out)
     def smooth(s, *n, k=4, **q): return geo.tess(s.raw(*n), k, **q)
 def world(D, scale=1.): D = dict(D); D['uv'] = geo.boxuv(D, scale); return D

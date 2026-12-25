@@ -56,7 +56,7 @@ def posts(O, obj, x=1.944, y0=Y0):
     for sy in (-1, 1):
         a = np.array([x, y0+sy*POST, 1.2752]); q = np.linspace(-.012, .115, 14)[:, None]; P = a+d*q+np.array([1, 0, 0])*(.10*np.clip(q-.02, 0, None)**1.0*.25); O.add(obj, 'chrome', L.sweep(P, L.circle(1., 28)*[.0062, .0074], (0, 1, 0), closed=False, caps=True))
 def head(car, O, ic, obj='Headrest_FR'):
-    c = uph.Cloth(geo.tess(uph.plug(car.raw(971), (1.855, 1.930, .46, .53, 1.300, 1.395), (1.855, 1.930, .27, .34, 1.300, 1.395)), 4)); c.loop2('h1', H1, Y0, ext=(0, 0)); c.loop2('h3', H3, Y0, left='roll', right='row', ext=(6, 6), pitch=5.2); c.ring2('h2', H2, Y0, rms=2.2, left='fold', right='fold', w=11, dep=8., rows=[], snap=9.)
+    c = uph.Cloth(geo.tess(uph.plug(geo.mend(car.raw(971), soft=19.), (1.855, 1.930, .46, .53, 1.300, 1.395), (1.855, 1.930, .27, .34, 1.300, 1.395)), 4)); c.loop2('h1', H1, Y0, ext=(0, 0)); c.loop2('h3', H3, Y0, left='roll', right='row', ext=(6, 6), pitch=5.2); c.ring2('h2', H2, Y0, rms=2.2, left='fold', right='fold', w=12, wr=18., dep=8., rows=[], snap=9.)
     c.finish(O, obj, []); c.info(); c.field(O, obj, (1.812, .40, 1.37), Q=uph.Pleat(), mat='leather', fade=4.); c.emit(O, obj); c.threads(O, obj)
     posts(O, obj); return c
 # --- задняя оболочка: край BMW, середина с аркой, стыком и карманом по фото заднего ряда
