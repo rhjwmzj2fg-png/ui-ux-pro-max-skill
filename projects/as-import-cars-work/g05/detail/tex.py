@@ -40,6 +40,15 @@ def t_perf():
         R = row+dr; off = (R % 2)*.5; cx = (np.round(u-off)+off)*p; cy = R*p*.5; best = np.minimum(best, np.hypot(X-cx, Y-cy))
     a, b, i, m = cells(n, tile/1.05, 41); h = 1-np.exp(-(np.maximum(b-a, 0)/.34)**1.6); h = g(h*np.random.default_rng(5).uniform(.72, 1, m)[i], px*.05)*.085+noise(n, 5, 44, 2)*.004
     hole = 1/(1+np.exp((best-.44)/.045)); lip = np.exp(-((best-.62)/.22)**2); H = h*(1-hole)-hole*.42-lip*.03; save('perf_n', nrm(H, 1., tile)); q = 1-hole; orm('perf_orm', .56+.3*hole, 0., .12+.88*q); save('perf_c', np.stack([.06+.94*q]*3, -1))
+def t_merino(): leather('merino', 48, .62, .05, 71, rough=(.50, .58))
+def t_rib():
+    """рифление нижней панели двери: ряды продолговатых бугорков, ячейка 2,92 x 1,84 мм с бугорком в центре (снято с фото)"""
+    n = 1024; W, H = 29.2, 29.44; x, y = grid(n); X, Y = x*W, (1-y)*H; h = np.zeros((n, n)); c, s = np.cos(np.radians(31)), np.sin(np.radians(31))
+    for ox, oy in ((0, 0), (1.46, .92)):
+        dx = (X-ox+1.46) % 2.92-1.46; dy = (Y-oy+.92) % 1.84-.92
+        for ex in (-2.92, 0, 2.92):
+            for ey in (-1.84, 0, 1.84): u = (dx-ex)*c+(dy-ey)*s; v = -(dx-ex)*s+(dy-ey)*c; h = np.maximum(h, np.clip(1-(np.abs(u)/.92)**3-(np.abs(v)/.42)**2, 0, 1)**.6)
+    h = g(h, 1.1)+noise(n, 60, 81, 3)*.02; save('rib_n', nrm(h, .26, W)); orm('rib_orm', .62+.16*(1-h), 0., .45+.55*np.clip(h*1.3, 0, 1))
 def t_knit():
     """потолок: мелкий трикотаж"""
     n = 1024; tile = 24.; x, y = grid(n); k = 24; u, v = x*k*2, y*k*1.5; off = (np.floor(v) % 2)*.5; a = np.abs(((u+off) % 1)-.5)*2; b = np.abs((v % 1)-.5)*2; h = np.sqrt(np.clip(1-a**2*.9, 0, 1))*np.sqrt(np.clip(1-b**2*.85, 0, 1)); h = g(h, 1.2)+noise(n, 180, 3, 2)*.10+noise(n, 10, 4, 3)*.08

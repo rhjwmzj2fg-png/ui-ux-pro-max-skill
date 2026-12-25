@@ -5,6 +5,7 @@ from geo import unit, weld, build, tess, pick, read
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
 MM = .001
+VERSION = 1      # увеличить, если меняется поведение готовых функций: сбрасывает кэш узлов
 def F(o, u, v): o = np.array(o, float); u = unit(np.array(u, float)); v = np.array(v, float); v = unit(v-u*(u@v)); return o, np.stack([u, v, np.cross(u, v)])
 def shift(f, d): return f[0]+np.asarray(d, float)@f[1], f[1]
 def turn(f, axis, deg):
@@ -245,8 +246,15 @@ def perf(outline, pitch, rad, h=.0008, margin=.001, f=None, box=None, n=12, shap
         if g.area < 1e-10: continue
         V, T = tri(np.array(g.exterior.coords)[:-1], [np.array(h_.coords)[:-1] for h_ in g.interiors]); P.append(np.c_[V, np.zeros(len(V))][T]); N.append(np.broadcast_to(up, P[-1].shape))
     P = np.concatenate(P); return clean(fixwind(soup(P, np.concatenate(N), P[..., :2])))
-def drape(D, g, e=1e-4):
+def quick(g, D, n=110, pad=.02):
+    """замена плавной g(x, y) бикубическим сплайном на прямоугольнике детали: для частых сеток в десятки раз быстрее"""
+    from scipy.interpolate import RectBivariateSpline; P = D['P'].reshape(-1, 3); lo, hi = P[:, :2].min(0), P[:, :2].max(0); d = (hi-lo)*pad+1e-9; x, y = (np.linspace(lo[i]-d[i], hi[i]+d[i], n) for i in (0, 1)); return RectBivariateSpline(x, y, g(*np.meshgrid(x, y, indexing='ij')))
+def drape(D, g, e=1e-4, fast=False):
     """положить плоскую деталь (x,y,h) на поверхность z = g(x,y) по нормали"""
+    if fast:
+        q = quick(g, D)
+        def Q(P): x, y, h = P.T; n = unit(np.stack([-q.ev(x, y, 1, 0), -q.ev(x, y, 0, 1), np.ones(len(x))], -1)); return np.c_[x, y, q.ev(x, y)]+n*h[:, None]
+        return warp(D, Q)
     def F_(P): x, y, h = P.T; z = g(x, y); n = unit(np.stack([-(g(x+e, y)-g(x-e, y))/(2*e), -(g(x, y+e)-g(x, y-e))/(2*e), np.ones(len(x))], -1)); return np.c_[x, y, z]+n*h[:, None]
     return warp(D, F_)
 def stick(D, f, sk, lift=.00008, far=.05):
@@ -351,3 +359,28 @@ def cuts(D, o, n, tol=2e-5):
         if len(c) > 1: out.append(V[c])
     return sorted(out, key=lambda c: -np.linalg.norm(np.diff(c, axis=0), axis=1).sum())
 _NB = [(0, 0, 0)]+[(a, b, c) for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1) if (a, b, c) != (0, 0, 0)]
+def net(outline, a, b, hole, rad=.2, m=18, edge=.6, prof=((0, 0), (.22, -.05), (.55, -.42), (1, -1.0)), deep=1.7, o=(0, 0), k=1., rim_bev=.25):
+    """сетка динамика: решётка из отверстий любой формы (hole, мм, углы против часовой) с шагами a и b; гребни перемычек лежат на средних линиях.
+    prof: (доля от гребня к отверстию, высота); контур закрывает сплошная кайма с обрезанными отверстиями. Всё в мм, z=0 на гребнях"""
+    from shapely.geometry import Polygon, MultiPolygon; from shapely.ops import unary_union; from shapely.prepared import prep
+    a, b = np.array(a, float), np.array(b, float); h = resample(rnd(ccw(np.array(hole, float)), rad, 4), .02, True); q = resample(h, np.linalg.norm(h-np.roll(h, 1, 0), axis=1).sum()/m, True)[:m]; n, s = vn2(q); d = resample(h, .12, True); Q = np.concatenate([d+i*a+j*b for i in (-2, -1, 0, 1, 2) for j in (-2, -1, 0, 1, 2) if (i, j) != (0, 0)]); v = Q[None]-q[:, None]; t = (v*n[:, None]).sum(-1); r = np.where(t > 1e-4, (v**2).sum(-1)/(2*np.maximum(t, 1e-4)), 9.).min(1); C = q+n*np.minimum(r, np.linalg.norm(a)*.45)[:, None]
+    O = ccw(np.asarray(outline, float)); P = Polygon(O).buffer(0); I = prep(P.buffer(-.02)); lo, hi = O.min(0), O.max(0); M = np.linalg.inv(np.stack([a, b], 1)); c = np.array([[lo[0], lo[1]], [lo[0], hi[1]], [hi[0], lo[1]], [hi[0], hi[1]]])-o; g = (M@c.T).T; i0, i1 = np.floor(g.min(0)).astype(int)-2, np.ceil(g.max(0)).astype(int)+2; full, part = [], []; Pe = P.buffer(-edge); hp = prep(Pe); A0 = Polygon(q).area
+    for i in range(i0[0], i1[0]+1):
+        for j in range(i0[1], i1[1]+1):
+            s = np.array(o)+i*a+j*b
+            if I.contains(Polygon(C+s)): full.append(s)
+            elif hp.intersects(Polygon(q+s)): z = Polygon(q+s).intersection(Pe).buffer(-.12).buffer(.12); part += [np.array(w.exterior.coords)[:-1] for w in (z.geoms if isinstance(z, MultiPolygon) else [z]) if not w.is_empty and w.area > .12*A0]
+    S = np.array(full); R = [np.c_[C+(q-C)*f_, np.full(m, z_)] for f_, z_ in prof]; R.append(np.c_[q-n*.02, np.full(m, -deep)]); T = []; j = np.arange(m); j1 = (j+1) % m
+    for A, B in zip(R[:-1], R[1:]): T += [np.stack([A[j], A[j1], B[j1]], 1), np.stack([A[j], B[j1], B[j]], 1)]
+    T = np.concatenate(T); D1 = autosmooth(fixup(soup(T, T*0, T[..., :2])), 48.); s3 = np.c_[S, np.zeros(len(S))] if len(S) else np.zeros((0, 3)); X = (D1['P'][None]+s3[:, None, None]).reshape(-1, 3, 3); D = soup(X, np.broadcast_to(D1['N'], (len(S),)+D1['N'].shape).reshape(-1, 3, 3), X[..., :2]) if len(S) else None; un = unary_union([Polygon(C+s).buffer(1e-4) for s in full]); rest = P.difference(un); out = [D] if D is not None else []
+    for w in (rest.geoms if isinstance(rest, MultiPolygon) else [rest]):
+        if w.area < 1e-3: continue
+        inn = [np.array(z.coords)[:-1] for z in w.interiors]; wb = prep(w.buffer(1e-3)); ph = [p for p in part if wb.contains(Polygon(p))]
+        try: V, F_ = tri(ccw(np.array(w.exterior.coords)[:-1]), [ccw(z)[::-1] for z in inn+ph])
+        except Exception: continue
+        X = np.c_[V, np.zeros(len(V))][F_]; out.append(facing(soup(X, np.broadcast_to([0, 0, 1.], X.shape), X[..., :2]), (0, 0, 1)))
+        for p in ph: p = ccw(p); k_ = len(p); e, e1 = np.arange(k_), (np.arange(k_)+1) % k_; A, B = np.c_[p, np.zeros(k_)], np.c_[p, np.full(k_, -deep)]; X = np.concatenate([np.stack([A[e], B[e1], A[e1]], 1), np.stack([A[e], B[e], B[e1]], 1)]); nn, _ = vn2(p); N = np.c_[-nn, np.zeros(k_)]; Z = np.concatenate([np.stack([N[e], N[e1], N[e1]], 1), np.stack([N[e], N[e], N[e1]], 1)]); out.append(fixwind(soup(X, Z, X[..., :2])))
+    return cat(*out), len(full)
+def fixup(D):
+    """обход треугольников так, чтобы нормали смотрели вверх (+z) или в сторону от стенки"""
+    P = D['P']; n = np.cross(P[:, 1]-P[:, 0], P[:, 2]-P[:, 0]); f = n[:, 2] < -1e-9; D = dict(D); D['P'] = np.where(f[:, None, None], P[:, ::-1], P); D['uv'] = np.where(f[:, None, None], D['uv'][:, ::-1], D['uv']); return D
