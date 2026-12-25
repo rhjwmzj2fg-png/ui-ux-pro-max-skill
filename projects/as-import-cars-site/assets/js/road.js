@@ -243,14 +243,15 @@
     function build() {
       var A = CITY[FROM[S.from]], B = CITY[S.to], a = sph(A[0], A[1]), b = sph(B[0], B[1]), g = angle(a, b), P = plan = { a: a, b: b, A: A[2], B: B[2], g: g, axis: unit(cross(a, b)) };
       S.km = Math.round(g * EARTH / 10) * 10;
-      var T = P.T = { up: .6 };
+      var T = P.T = { up: 2.3 };                                /* город получения: играет само, как только раздел показался */
       T.src = T.up + clamp(1.9 + S.km / 5500, 2.2, 3.2);        /* запрос летит в страну покупки */
-      T.lift = T.src + 3.2;                                     /* поиск */
+      T.lift = T.src + 4;                                       /* поиск */
       T.all = T.lift + clamp(1.6 + S.km / 9000, 1.8, 2.4);      /* общий план */
       T.dive = T.all + 3; T.go = T.dive + 1.7;                  /* расчёт, затем снижение к машине */
       T.end = T.go + clamp(S.km / 1050, 3.8, 6.6); T.fin = T.end + 1.2;
-      T.says = [0, T.up + (T.src - T.up) * .45, T.lift + .5, T.dive + .5, T.fin];
-      T.stops = [0, T.lift - .3, T.dive - .3, T.fin]; S.T = T;
+      /* каждая подпись держится не меньше четырёх секунд, даже если пролистнуть раздел одним рывком */
+      T.says = [0, T.src - .35, T.lift + .5, T.dive + .5, T.fin];
+      T.stops = [T.up, T.lift - .3, T.dive - .3, T.fin]; S.T = T;
       P.n = Math.max(32, Math.ceil(S.km / 45)); P.line = []; for (var i = 0; i <= P.n; i++) P.line.push(slerp(a, b, i / P.n));
       var z = S.z, m = Math.min(z.x1 - z.x0, Math.max((z.y1 - z.y0) * 1.13, (z.x1 - z.x0) * .66)), near = S.near = m / 860;
       P.home = { t: b, s: near, tilt: 42, turn: 9, free: 1, dy: .54 };
@@ -409,7 +410,7 @@
 
     function tell(u) {
       var T = plan.T, b = T.says, st = { stage: u < b[1] ? 0 : u < b[2] ? 1 : u < b[3] ? 2 : 3, km: S.km, gone: S.calm ? 1 : cruise(seg(u, T.go, T.end)), odo: S.calm || u > b[3], parts: [] };
-      for (var i = 0; i < 4; i++) st.parts.push(S.calm ? 1 : seg(u, b[i], b[i + 1]));
+      for (var i = 0; i < 4; i++) st.parts.push(S.calm ? 1 : i ? seg(u, b[i], b[i + 1]) : .15 * seg(u, 0, T.up) + .85 * seg(u, T.up, b[1]));
       var k = st.stage + '|' + st.km + '|' + Math.round(st.gone * st.km / 10) + '|' + st.odo + '|' + st.parts.map(function (v) { return Math.round(v * 200); }).join();
       if (k !== told) { told = k; o.onstate && o.onstate(st); }
     }
@@ -463,7 +464,7 @@
       /* сколько секунд рассказа ещё не показано */
       lag: function () { return S.goal - S.x; },
       hold: function (v) { S.hold = v; },
-      start: function () { if (raf || S.calm) return; S.x = S.goal; S.v = 0; last = performance.now(); raf = requestAnimationFrame(tick); },
+      start: function () { if (raf || S.calm) return; S.x = S.p > .02 ? S.goal : 0; S.v = 0; last = performance.now(); raf = requestAnimationFrame(tick); },
       stop: function () { cancelAnimationFrame(raf); raf = 0; },
       fonts: function () { S.fonts = (S.fonts || 0) + 1; if (!raf) render(0); }
     };
