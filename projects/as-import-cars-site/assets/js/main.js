@@ -59,57 +59,13 @@
     try { history.replaceState(null, '', id === '#main' ? location.pathname + location.search : id); } catch (e) {}
   });
 
-  /* ---------- Первый экран: свет обводит машину, загораются фары ---------- */
-  var carBox = $('.hero__car'), img = $('.hero__img'), lamps = $$('.hero__lamps, .flare, .hero__beam');
+  /* ---------- Первый экран: появление живёт в CSS, здесь фары и движение при прокрутке ---------- */
+  var carBox = $('.hero__car'), lamps = $$('.hero__lamps, .flare, .hero__beam');
   function blink() {
     if (calm || root.classList.contains('pre')) return;
     gsap.timeline({ overwrite: true }).to(lamps, { opacity: .12, duration: .07 }).to(lamps, { opacity: 1, duration: .09, delay: .09 }).to(lamps, { opacity: .12, duration: .07, delay: .1 }).to(lamps, { opacity: 1, duration: .5, ease: 'power2.out', delay: .08 });
   }
-  function light(tl, at, quick) {
-    var paths = $$('.hero__lines path'), k = quick ? .7 : 1;
-    gsap.set('.hero__lines', { opacity: 1 });
-    gsap.set(paths, { strokeDasharray: '1 1', strokeDashoffset: 1 });
-    paths.forEach(function (p, i) {
-      /* свет идёт от фар к багажнику */
-      var x = i ? parseFloat(p.getAttribute('d').slice(1)) / 1200 : 0;
-      tl.to(p, { strokeDashoffset: 0, duration: (i ? .8 : 1.7) * k, ease: 'power2.inOut' }, at + x * .75 * k);
-    });
-    var on = at + 1.45 * k, r = { v: 0 };
-    tl.to('.hero__sh', { opacity: 1, duration: 1.2 }, on)
-      .to(lamps, { opacity: .8, duration: .05 }, on).to(lamps, { opacity: .1, duration: .06 }, on + .1).to(lamps, { opacity: 1, duration: .07 }, on + .2)
-      .set(img, { opacity: 1 }, on + .12)
-      .to(r, { v: 1, duration: 1.7 * k, ease: 'power2.out', onUpdate: function () {
-        var m = r.v >= 1 ? 'none' : 'radial-gradient(circle at 22% 48%, #000 ' + (r.v * 150 - 45) + '%, transparent ' + (r.v * 150) + '%)';
-        img.style.webkitMaskImage = m; img.style.maskImage = m;
-      } }, on + .12)
-      .to('.hero__lines', { opacity: 0, duration: 1.3, ease: 'power1.in' }, on + .3)
-      .fromTo(carBox, { x: quick ? 0 : 46 }, { x: 0, duration: 2.1 * k, ease: 'power3.out' }, on);
-    return on;
-  }
-  function openScene() {
-    var first = root.classList.contains('first'), tl = gsap.timeline({ onComplete: function () { root.classList.remove('pre', 'first'); gsap.set('.hero__title .ln > span, .hero__text, .head', { clearProps: 'all' }); gsap.set('.hero__img, .hero__sh', { clearProps: 'opacity' }); } });
-    var t = 0;
-    gsap.set(img, { opacity: 0 }); gsap.set(lamps, { opacity: 0 }); img.style.webkitMaskImage = img.style.maskImage = 'linear-gradient(transparent, transparent)';
-    if (first) {
-      var mark = $('.intro__mark'), brand = $('.brand svg');
-      tl.to('.intro__s', { strokeDashoffset: 0, duration: 1.15, ease: 'power2.inOut' }, .1)
-        .to('.intro__light', { strokeDashoffset: -1.02, duration: 1.15, ease: 'power2.inOut' }, .1)
-        .to('.intro__a', { strokeDashoffset: 0, duration: .85, ease: 'power2.inOut' }, .62)
-        .add(function () {
-          var a = mark.getBoundingClientRect(), b = brand.getBoundingClientRect();
-          gsap.to(mark, { x: b.left + b.width / 2 - a.left - a.width / 2, y: b.top + b.height / 2 - a.top - a.height / 2, scale: Math.min(b.height / a.height, b.width / a.width), duration: .95, ease: 'expo.inOut', onComplete: function () { gsap.set('.head', { opacity: 1 }); $('.intro').remove(); } });
-        }, 1.62)
-        .to('.head', { opacity: 1, duration: .3 }, 2.5);
-      t = 1.75;
-      try { sessionStorage.setItem('as-intro', '1'); } catch (e) {}
-    } else tl.to('.head', { opacity: 1, duration: .5 }, .1);
-    light(tl, t, !first);
-    tl.to('.hero__title .ln > span', { y: 0, yPercent: 0, startAt: { y: 0, yPercent: 112 }, duration: 1.15, stagger: .1, ease: 'expo.out' }, t + (first ? .62 : .2))
-      .fromTo('.hero__text', { y: 22 }, { y: 0, opacity: 1, duration: .9, ease: 'power3.out' }, t + (first ? 1 : .6));
-  }
   if (!calm) {
-    var ready = img.decode ? img.decode().catch(function () {}) : Promise.resolve();
-    Promise.race([Promise.all([ready, d.fonts ? d.fonts.ready : 0]), new Promise(function (r) { setTimeout(r, 1400); })]).then(openScene);
     if (location.hash.length > 1 && $(location.hash)) setTimeout(function () { goTo($(location.hash)); }, 300);
     gsap.to(carBox, { xPercent: -9, scale: 1.09, ease: 'none', transformOrigin: '30% 80%', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
     gsap.to('.hero__title', { yPercent: -26, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
