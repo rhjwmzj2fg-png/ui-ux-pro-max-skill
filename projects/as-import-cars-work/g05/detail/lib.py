@@ -108,6 +108,14 @@ def revolve(prof, n=64, sharp=30., a0=0., a1=360., out=True):
     D = soup(np.concatenate([np.stack([A0, B0, B1], 2).reshape(-1, 3, 3), np.stack([A0, B1, A1], 2).reshape(-1, 3, 3)]), np.concatenate([np.stack([n0, m0, m1], 2).reshape(-1, 3, 3), np.stack([n0, m1, n1], 2).reshape(-1, 3, 3)]), np.concatenate([np.stack([uv(u0, l0), uv(u0, l1), uv(u1, l1)], 2).reshape(-1, 3, 2), np.stack([uv(u0, l0), uv(u1, l1), uv(u1, l0)], 2).reshape(-1, 3, 2)])); z0 = np.asarray(prof, float)[:, 1].min()-.02*R
     if out is not None: D = facing(D, lambda P: (P-np.array([0, 0, z0]))*(1 if out else -1))
     return clean(fixwind(D))
+def subdiv(D, k):
+    """каждый треугольник на k*k плоских: чтобы warp изгибал и большие грани"""
+    T = []
+    for i in range(k):
+        for j in range(k-i):
+            T.append([(i, j), (i+1, j), (i, j+1)])
+            if i+j < k-1: T.append([(i+1, j), (i+1, j+1), (i, j+1)])
+    B = np.array([[(1-(a+b)/k, a/k, b/k) for a, b in t] for t in T]); return {n: np.einsum('tvc,fcx->ftvx', B, v).reshape(-1, 3, v.shape[-1]) for n, v in D.items() if v is not None and n in ('P', 'N', 'uv')}
 def clean(D, tol=1e-12):
     P = D['P']; k = np.linalg.norm(np.cross(P[:, 1]-P[:, 0], P[:, 2]-P[:, 0]), axis=1) > tol; return {a: b[k] for a, b in D.items() if b is not None}
 def surf(X, cu=False, cv=False, uv=None, flip=False):
@@ -238,6 +246,14 @@ def drape(D, g, e=1e-4):
     """положить плоскую деталь (x,y,h) на поверхность z = g(x,y) по нормали"""
     def F_(P): x, y, h = P.T; z = g(x, y); n = unit(np.stack([-(g(x+e, y)-g(x-e, y))/(2*e), -(g(x, y+e)-g(x, y-e))/(2*e), np.ones(len(x))], -1)); return np.c_[x, y, z]+n*h[:, None]
     return warp(D, F_)
+def stick(D, f, sk, lift=.00008, far=.05):
+    """наклейка D (в плоскости рамки f) спроецирована вдоль -w на поверхность sk"""
+    P = D['P']@f[1]+f[0]; w = f[1][2]; Q, inv = np.unique(P.reshape(-1, 3).round(7), axis=0, return_inverse=True); X, N = np.empty_like(Q), np.empty_like(Q); hit = np.ones(len(Q), bool)
+    for i, q in enumerate(Q):
+        h, n = sk.ray(q+w*far, -w)
+        if h is None: hit[i] = False; X[i] = q; N[i] = w
+        else: X[i] = h+n*lift; N[i] = n
+    inv = inv.ravel(); ok = hit[inv].reshape(-1, 3).all(1); return dict(P=X[inv].reshape(-1, 3, 3)[ok], N=N[inv].reshape(-1, 3, 3)[ok], uv=D['uv'][ok])
 def ondisplay(sk, f, w, h, n=(48, 20), lift=.0003, far=.05):
     """картинка w x h в рамке f, посаженная на стекло sk лучами вдоль нормали рамки; мимо стекла ячеек нет"""
     a, b = np.meshgrid(np.linspace(-.5, .5, n[0]+1), np.linspace(-.5, .5, n[1]+1), indexing='ij'); X = np.full(a.shape+(3,), np.nan); 

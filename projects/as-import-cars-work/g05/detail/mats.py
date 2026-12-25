@@ -35,7 +35,7 @@ def make(name, col='#808080', rough=.5, metal=0., tex=None, tile=.06, nor=1., co
 def cabin(leather='#4a2b20', stitch='#c9b08f', decor='tetragon', dash='#17171a', roof='#1b1b1d'):
     M = {}; a = lambda k, *p, **q: M.__setitem__(k, make('X5_'+k, *p, **q))
     a('leather', leather, tex='leather', tile=.064, nor=1.); a('leather_perf', leather, tex='perf', tile=.0512, nor=1., ctex=True)
-    a('leather_rim', '#131315', tex='nappa', tile=.05, nor=.55, rough=.42); a('dash_top', dash, tex='nappa', tile=.07, nor=.75); a('dash_low', dash, tex='nappa', tile=.07, nor=.75); a('plastic', '#141416', rough=.55, tex='grain', tile=.05, nor=.35); a('plastic_smooth', '#101012', rough=.42)
+    a('leather_smooth', leather, tex='grain', tile=.05, nor=.3, rough=.5); a('leather_rim', '#131315', tex='nappa', tile=.05, nor=.55, rough=.42); a('dash_top', dash, tex='nappa', tile=.07, nor=.75); a('dash_low', dash, tex='nappa', tile=.07, nor=.75); a('plastic', '#141416', rough=.55, tex='grain', tile=.05, nor=.35); a('plastic_smooth', '#101012', rough=.42)
     a('piano', '#050506', rough=.045, coat=1., coat_rough=.02, spec=.6); a('button', '#0b0b0d', rough=.34, spec=.45); a('alu', '#c9c8c4', rough=.27, metal=1.); a('alu_dark', '#6e6e70', rough=.33, metal=1.); a('chrome', '#e9eaec', rough=.06, metal=1.)
     if decor == 'tetragon': a('decor', '#ffffff', tex='tetragon', tile=(.0315, .03036), ctex=True, nor=1., coat=.3, coat_rough=.1)
     else: a('decor', '#ffffff', tex=decor, tile=.24, ctex=True, nor=.8, coat=.25, coat_rough=.25)

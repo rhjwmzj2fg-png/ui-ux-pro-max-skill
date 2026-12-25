@@ -21,12 +21,21 @@ def speaker(car, O, ic):
     B = [(.6162, -.1649, 1.1956), (.5834, -.1010, 1.1944), (.5808, .0002, 1.1950), (.5823, .0828, 1.1950), (.5893, .1642, 1.1945), (.6977, .1298, 1.1894), (.7459, .1052, 1.1832), (.7667, .0835, 1.1802), (.7738, .0327, 1.1793), (.7752, .0024, 1.1792), (.7725, -.0483, 1.1796), (.7666, -.0729, 1.1805), (.7507, -.0944, 1.1829), (.7099, -.1246, 1.1882)]; B = np.array(B); q = lambda x, y: np.stack([np.ones_like(x), x, x*x, x**3, y*y], -1); k = np.linalg.lstsq(q(B[:, 0], B[:, 1]), B[:, 2], rcond=None)[0]; print('динамик: отклонение поверхности, мм', (np.abs(q(B[:, 0], B[:, 1])@k-B[:, 2]).max()*1e3).round(2)); surf = lambda x, y: q(x, y)@k
     o = L.rnd(np.array([(586, -164), (612, -168.5), (735, -111), (775.5, -62), (775.5, 62), (735, 111), (612, 168.5), (586, 164)])*m, [10*m, 6*m, 60*m, 34*m, 34*m, 60*m, 6*m, 10*m], 10); o = L.ccw(o); i = L.inset(o, .0042); fan = lambda P: np.c_[P[:, 0], P[:, 1]*(1-.42*np.exp(-(P[:, 1]/.075)**2)*np.clip((.76-P[:, 0])/.17, 0, 1.1)**1.2)]; r = lambda c: .00098+.00074*np.exp(-((np.abs(c[:, 1])-.082)/.036)**2-((c[:, 0]-.675)/.05)**2)+.0002*np.exp(-(c[:, 1]/.05)**2-((c[:, 0]-.72)/.05)**2)
     pl = L.perf(i, .0043, r, .0009, .0016, fan, (np.array([.58, -.30]), np.array([.78, .30]))); pl['P'] = pl['P']+[0, 0, .0004]; rim = L.slab(o, .0007, -.004, .0006, 4, [i]); O.add('Speaker_Center', 'speaker', L.drape(pl, surf), L.drape(rim, surf)); O.add('Speaker_Center', 'black', L.drape(dict(L.flat(L.inset(o, .001)), uv=None), lambda x, y: surf(x, y)-.0035), L.drape(L.flat(L.inset(o, -.0007), 0, [L.inset(o, .0002)]), lambda x, y: surf(x, y)+.00012))
+def edge(car, mine, others, guide, E, reach=.03, n=260, step=.0004):
+    """линия, где глаз из точки E видит переход от соседей к детали mine; идём снаружи внутрь поперёк guide"""
+    from mathutils.bvhtree import BVHTree; from scipy.ndimage import gaussian_filter1d; Q = [car.smooth(i, k=3) for i in list(mine)+list(others)]; P = np.concatenate([d['P'] for d in Q]); N = np.concatenate([d['N'] for d in Q]); K = np.concatenate([np.full(len(d['P']), j < len(mine)) for j, d in enumerate(Q)]); t = BVHTree.FromPolygons(P.reshape(-1, 3).tolist(), np.arange(len(P)*3).reshape(-1, 3).tolist(), all_triangles=True); E = np.asarray(E, float); g = L.spline(guide, n); T = L.tangents(g); X, M, ok = [], [], []
+    for p, q in zip(g, T):
+        d = L.unit(p-E); s = L.unit(np.cross(q, d)); was = False; hit = None
+        for a in np.arange(reach, -reach, -step):
+            r = L.unit(p+s*a-E); h, _, i, _ = t.ray_cast(E.tolist(), r.tolist())
+            if h is None: was = True; continue
+            if not K[i]: was = True
+            elif was: hit = (np.array(h), N[i].mean(0)); break
+        ok.append(hit is not None); X.append(hit[0] if hit else p); M.append(hit[1] if hit else -d)
+    ok = np.array(ok); X, M = np.array(X), np.array(M); k = np.arange(n); X = np.stack([np.interp(k, k[ok], X[ok, i]) for i in range(3)], 1); print('кромка: найдено %d из %d' % (ok.sum(), n)); return gaussian_filter1d(X, 2., axis=0, mode='nearest'), L.unit(gaussian_filter1d(M, 4., axis=0, mode='nearest'))
 def light(car, O, ic):
-    """синяя линия под верхней кромкой декора"""
-    P, N, cl = L.borders(car.raw(595))[0]; 
-    a, b = (int(np.argmin(np.linalg.norm(P-q_, axis=1))) for q_ in ([.963, .591, 1.005], [.912, -.184, 1.056])); run = lambda a, b: np.arange(a, b+1) if a < b else np.r_[np.arange(a, len(P)), np.arange(0, b+1)]; i = max((run(a, b), run(b, a)[::-1]), key=lambda j: P[j, 2].mean()); p = L.spline(P[i], 260); sk = L.Skin(car.smooth(581, 583, 595, k=3)); n = L.unit(L.Skin(car.smooth(595, k=3)).near(p)[1]+np.array([.75, 0, .5])); t = L.tangents(p); s = L.unit(np.cross(n, t)); s = s*np.sign(s[:, 2])[:, None]; q = []
-    for x, y, z in zip(p, n, s): h, _ = sk.ray(x+z*.0012+y*.012, -y); q.append(x+z*.0012 if h is None or np.linalg.norm(h-x) > .006 else h)
-    from scipy.ndimage import gaussian_filter1d; q = gaussian_filter1d(np.array(q), 1.6, axis=0, mode='nearest'); O.add('Ambient_Dash', 'ambient', L.sweep(q+n*.0003, L.rect(.0024, .0018, .0007), n))
+    """синие световоды: видимая линия над декором и скрытая лента под нижней кромкой"""
+    P, N, cl = L.borders(car.raw(595))[0]; near = lambda q: int(np.argmin(np.linalg.norm(P-q, axis=1))); run = lambda a, b: np.arange(a, b+1) if a < b else np.r_[np.arange(a, len(P)), np.arange(0, b+1)]; a, b = near([.912, -.184, 1.056]), near([.963, .591, 1.005]); r1, r2 = run(a, b), run(b, a)[::-1]; up = max((r1, r2), key=lambda j: P[j, 2].mean()); E = np.array([1.95, -.1, 1.40]); q, n = edge(car, [595], [581, 583, 580, 584, 590, 592, 599], P[up], E); v = L.unit(E-q); O.add('Ambient_Dash', 'ambient', L.sweep(q+v*.0005, L.rect(.0019, .0012, .0004), v)); O.piv['Ambient_Dash'] = (0, 0, 0)
 def main(car, O, ic):
     sk = L.Skin(car.smooth(579, 580, k=4)); sew(O, 'Dash_Top', sk, HOOD); sew(O, 'Dash_Top', sk, ARC); screens(car, O, ic); speaker(car, O, ic); light(car, O, ic)
     for P in ([(.5311, 0, 1.1965), (.5795, 0, 1.1958)], [(.7770, 0, 1.1788), (.7950, 0, 1.1735), (.8080, 0, 1.1680)]): c, N = L.onskin(P, sk, .004); O.add('Dash_Top', 'black', L.sweep(c+N*.0001, L.rect(.0009, .0004), N))
