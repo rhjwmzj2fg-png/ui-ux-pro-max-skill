@@ -17,15 +17,26 @@
     gsap.registerPlugin(ScrollTrigger);
     ScrollTrigger.config({ ignoreMobileResize: true });
     if (w.Lenis && fine) {
-      lenis = w.__lenis = new Lenis({ lerp: .09 });
+      lenis = w.__lenis = new Lenis({ lerp: .09, virtualScroll: heavy });
       lenis.on('scroll', ScrollTrigger.update);
       gsap.ticker.add(function (t) { lenis.raf(t * 1000); });
       gsap.ticker.lagSmoothing(0);
     }
   }
+  /* карта не успевает за колесом: прокрутка становится тяжелее, но не останавливается */
+  function heavy(e) {
+    if (!onRoad || !road || going) return true;
+    var ahead = road.lag() * (e.deltaY > 0 ? 1 : -1);
+    if (ahead > 3) e.deltaY *= Math.max(.22, 1 - (ahead - 3) / 5);
+    return true;
+  }
+  /* пока страница сама едет к разделу, остановки карты на пути не действуют */
+  var going = 0;
+  function arrived() { clearTimeout(going); going = 0; root.classList.remove('is-going'); }
   function goTo(el) {
-    var y = el.id === 'main' ? 0 : el.getBoundingClientRect().top + w.pageYOffset ;
-    if (lenis) lenis.scrollTo(y, { duration: 1.3 }); else w.scrollTo({ top: y, behavior: calm ? 'auto' : 'smooth' });
+    var y = el.id === 'main' ? 0 : el.getBoundingClientRect().top + w.pageYOffset;
+    clearTimeout(going); going = setTimeout(arrived, 1800); root.classList.add('is-going');
+    if (lenis) lenis.scrollTo(y, { duration: 1.3, onComplete: arrived }); else w.scrollTo({ top: y, behavior: calm ? 'auto' : 'smooth' });
   }
 
   /* ---------- Шапка и меню ---------- */
@@ -168,30 +179,39 @@
   /* загрузить остальные машины заранее, когда шоурум рядом */
   new IntersectionObserver(function (es, o) { if (es[0].isIntersecting) { o.disconnect(); $$('.car img').forEach(function (i) { i.loading = 'eager'; }); if (!calm) glint(current(), .5); } }, { rootMargin: '10px', threshold: .3 }).observe(stage);
 
-  /* ---------- Путь автомобиля ---------- */
-  var from = $('#road-from'), to = $('#road-to'), odo = $('[data-odo]'), stages = $$('.stage'), map = $('.road__map'), road = null, prog = 0;
+  /* ---------- Путь автомобиля: прокрутка задаёт цель, карта догоняет её сама (см. road.js) ---------- */
+  var from = $('#road-from'), to = $('#road-to'), odo = $('[data-odo]'), stages = $$('.stage'), steps = $$('.road__steps b'), skip = $('[data-road-skip]'), route = $('.road'), road = null, onRoad = false;
   var fmt = function (n) { return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0'); };
   function caseOf(sel) { return sel.selectedOptions[0].dataset.case; }
   function labels() { $('[data-from-label]').textContent = caseOf(from); $('[data-to-label]').textContent = caseOf(to); }
-  function travel(p) {
-    prog = p; if (!road) return;
-    road.progress(p); odo.textContent = fmt(road.km * (calm ? 1 : road.ridden(p)));
-    odo.parentNode.classList.toggle('is-on', calm || p > .74);
-    var s = road.stage(p); stages.forEach(function (li, i) { li.classList.toggle('is-on', calm || i === s); });
+  function pickFrom(m) { from.value = m; labels(); road.set({ from: m }); }
+  function roadState(s) {
+    stages.forEach(function (li, i) { li.classList.toggle('is-on', calm || i === s.stage); });
+    steps.forEach(function (b, i) { b.style.transform = 'scaleX(' + s.parts[i].toFixed(3) + ')'; });
+    odo.textContent = fmt(s.km * s.gone); odo.parentNode.classList.toggle('is-on', s.odo); skip.classList.toggle('is-off', s.parts[3] > .995);
   }
-  function pickFrom(m) { from.value = m; labels(); road.set({ from: m }); travel(prog); }
-  if (w.ASRoad) {
-    road = w.ASRoad(map);
-    if (road) {
-      from.value = 'europe'; road.set({ from: 'europe' }); labels();
-      from.addEventListener('change', function () { labels(); road.set({ from: from.value }); travel(prog); setMood(from.value, { fromRoad: true }); });
-      to.addEventListener('change', function () { labels(); road.set({ to: to.value }); travel(prog); w.ASForm && ASForm.setCity(to.selectedOptions[0].textContent); });
-      if (calm) travel(.64);
-      else { travel(0); ScrollTrigger.create({ trigger: '.road', start: 'top top', end: 'bottom bottom', scrub: .5, onUpdate: function (s) { travel(s.progress); } }); }
-      w.addEventListener('resize', function () { travel(prog); });
-      if (d.fonts) d.fonts.ready.then(function () { travel(prog); });
-      $('[data-road-cta]').addEventListener('click', function () { if (w.ASForm) { ASForm.setCountry(from.selectedOptions[0].textContent); ASForm.setCity(to.selectedOptions[0].textContent); } });
+  /* часть экрана, свободная от текста: здесь живут города, прямая и подписи карты */
+  function roadZone(wide) {
+    var pin = $('.road__pin').getBoundingClientRect(), text = $('.stages').getBoundingClientRect();
+    if (wide) return [Math.max(text.right - pin.left + 36, pin.width * .44), pin.height * .07, pin.width - 24, w.innerHeight * .95];
+    return [0, $('.road__title').getBoundingClientRect().bottom - pin.top + 6, pin.width, (calm ? text : $('.road__bar').getBoundingClientRect()).top - pin.top - 4];
+  }
+  if (w.ASRoad) road = w.ASRoad({ ink: $('.road__ink'), map: $('.road__map'), calm: calm, zone: roadZone, onstate: roadState });
+  if (road) {
+    from.value = 'europe'; labels();
+    from.addEventListener('change', function () { labels(); road.set({ from: from.value }); setMood(from.value, { fromRoad: true }); });
+    to.addEventListener('change', function () { labels(); road.set({ to: to.value }); w.ASForm && ASForm.setCity(to.selectedOptions[0].textContent); });
+    /* данные карты нужны только здесь: грузим их заранее, на подходе к разделу */
+    new IntersectionObserver(function (es, o) { if (es[0].isIntersecting) { o.disconnect(); road.load(); } }, { rootMargin: '160% 0px' }).observe(route);
+    if (!calm) {
+      var aim = function (s) { road.want(s.progress); };
+      ScrollTrigger.create({ trigger: route, start: 'top top', end: 'bottom bottom', onUpdate: aim, onRefresh: aim });
+      /* отступ в 2 px: раздел, который только касается края экрана, уже не виден */
+      new IntersectionObserver(function (es) { onRoad = es[es.length - 1].isIntersecting; if (onRoad) road.start(); else { road.stop(); road.hold(false); } }, { rootMargin: '-2px 0px' }).observe(route);
+      skip.addEventListener('click', function () { road.hold(true); goTo($('#about')); });
     }
+    if (d.fonts) d.fonts.ready.then(road.fonts);
+    $('[data-road-cta]').addEventListener('click', function () { if (w.ASForm) { ASForm.setCountry(from.selectedOptions[0].textContent); ASForm.setCity(to.selectedOptions[0].textContent); } });
   }
 
   /* ---------- Вопросы ---------- */

@@ -42,7 +42,6 @@
 <script src="assets/vendor/gsap.min.js" defer></script>
 <script src="assets/vendor/ScrollTrigger.min.js" defer></script>
 <script src="assets/vendor/lenis.min.js" defer></script>
-<script src="assets/js/map-data.js" defer></script>
 <script src="assets/js/air.js" defer></script>
 <script src="assets/js/road.js" defer></script>
 <script src="assets/js/form.js" defer></script>
@@ -212,13 +211,19 @@
 
   <!-- ===== Путь автомобиля ===== -->
   <section class="road" id="process" aria-labelledby="road-title">
+    <i class="road__stop" style="--at:0"></i><i class="road__stop" style="--at:.25"></i><i class="road__stop" style="--at:.5"></i><i class="road__stop" style="--at:.92"></i>
     <div class="road__pin">
       <canvas class="road__map" aria-hidden="true"></canvas>
+      <canvas class="road__ink" aria-hidden="true"></canvas>
       <div class="road__in">
         <h2 class="road__title" id="road-title">Путь вашего автомобиля
           <span class="road__pick">из <label><span data-from-label>Кореи</span><select id="road-from" aria-label="Откуда"><option value="europe" data-case="Европы">Европа</option><option value="korea" data-case="Кореи" selected>Корея</option><option value="china" data-case="Китая">Китай</option></select><svg aria-hidden="true"><use href="#i-down"/></svg></label></span>
           <span class="road__pick">в <label><span data-to-label>Москву</span><select id="road-to" aria-label="Куда"><option value="msk" data-case="Москву" selected>Москва</option><option value="spb" data-case="Санкт-Петербург">Санкт-Петербург</option><option value="krd" data-case="Краснодар">Краснодар</option><option value="kazan" data-case="Казань">Казань</option><option value="ekb" data-case="Екатеринбург">Екатеринбург</option><option value="nsk" data-case="Новосибирск">Новосибирск</option><option value="vlad" data-case="Владивосток">Владивосток</option></select><svg aria-hidden="true"><use href="#i-down"/></svg></label></span>
         </h2>
+        <div class="road__bar">
+          <span class="road__steps" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></span>
+          <button class="road__skip" type="button" data-road-skip>Пропустить<svg aria-hidden="true"><use href="#i-down"/></svg></button>
+        </div>
         <ol class="stages">
           <li class="stage is-on"><h3>Модель, бюджет и&nbsp;город</h3><p>Вы рассказываете, какой автомобиль ищете: модель или кузов, бюджет, оснащение и&nbsp;город получения.</p></li>
           <li class="stage"><h3>Поиск и&nbsp;проверка</h3><p>Показываем подходящие варианты, изучаем историю и&nbsp;техническое состояние до&nbsp;покупки.</p></li>
