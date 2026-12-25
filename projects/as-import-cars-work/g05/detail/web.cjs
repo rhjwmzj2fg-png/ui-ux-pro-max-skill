@@ -1,0 +1,2 @@
+// страница -> PNG с прозрачным фоном: node web.cjs <html> <png> <ширина> <высота> [масштаб]
+const {chromium}=require('playwright'),path=require('path');(async()=>{const [,,h,o,w,H,k]=process.argv,b=await chromium.launch(),p=await b.newPage({viewport:{width:+w,height:+H},deviceScaleFactor:+(k||1)});p.on('console',m=>console.log(m.text()));await p.goto('file://'+path.resolve(h));await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(200);await p.screenshot({path:o,omitBackground:true});await b.close()})()

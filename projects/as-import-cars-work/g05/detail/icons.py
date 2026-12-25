@@ -1,0 +1,41 @@
+# Значки и надписи на кнопках: свои векторные рисунки по знакам ISO, шрифт Barlow (OFL). python icons.py <папка> -> icons.png + icons.json
+import json, sys, os, subprocess
+W = '#eceae6'; S = f'fill="none" stroke="{W}" stroke-linecap="round" stroke-linejoin="round"'; K = 40  # px на мм
+def t(s, h, w=600, c=W, x=None, y=None, sp=0, a='middle', f='bsc'): return f'<text x="{x if x is not None else "50%"}" y="{y}" text-anchor="{a}" font-family="{f}" font-weight="{w}" font-size="{h/.7:.3f}" letter-spacing="{sp}" fill="{c}">{s}</text>'
+def text(s, h, w, weight=600, c=W, sp=.02): return (w, h*1.5, t(s, h, weight, c, y=h*1.25, sp=sp))
+def two(a, b, h, w, gap=.55, weight=600, c=W): return (w, h*2+gap+h*.5, t(a, h, weight, c, y=h*1.25, sp=.02)+t(b, h, weight, c, y=h*2.25+gap, sp=.02))
+wave = lambda x, y, h, a=.38: f'M{x} {y}c{a} {-h*.17} {a} {-h*.33} 0 {-h*.5}s{-a} {-h*.33} 0 {-h*.5}'
+arrow = lambda x, y, dx, dy, s=.55: (lambda n, ux, uy: f'M{x} {y}l{dx} {dy}m{-ux*s-uy*s*.8} {-uy*s+ux*s*.8}L{x+dx} {y+dy}l{-ux*s+uy*s*.8} {-uy*s-ux*s*.8}')((dx*dx+dy*dy)**.5, dx/(dx*dx+dy*dy)**.5, dy/(dx*dx+dy*dy)**.5)
+tri_up = lambda x, y, s, c: f'<path d="M{x-s} {y+s*.75}L{x} {y-s*.75}L{x+s} {y+s*.75}Z" fill="{c}"/>'
+tri_dn = lambda x, y, s, c: f'<path d="M{x-s} {y-s*.75}L{x} {y+s*.75}L{x+s} {y-s*.75}Z" fill="{c}"/>'
+seat = f'<path d="M2.0 1.0c.75-.3 1.45 0 1.7.8l1.35 4.1 2.5.35c.75.1 1.15.6 1.05 1.2-.1.5-.5.8-1.1.8H4.6c-.8 0-1.35-.4-1.6-1.15L1.35 2.3c-.2-.65.1-1.1.65-1.3z" fill="{W}"/>'
+fan = lambda x, y, r, c: f'<g transform="translate({x} {y}) scale({r})">'+''.join(f'<path transform="rotate({a})" d="M0-.12C-.55-.3-.6-1 0-1c.5 0 .55.5.12.88z" fill="{c}"/>' for a in (0, 90, 180, 270))+f'<circle r=".16" fill="{c}"/></g>'
+person = f'<circle cx="2.1" cy="1.1" r=".85" fill="{W}"/><path d="M1.1 2.5c.7-.35 1.5-.1 1.75.6l.75 2 1.9.1c.4 0 .7.2.8.6l.55 2.1-.9.25-.55-1.7-2.5-.05c-.5 0-.85-.25-1.05-.7L.8 3.6c-.15-.5 0-.9.3-1.1z" fill="{W}"/>'
+D = '#2b2c2e'  # тёмный знак на серебристых клавишах
+I = {
+ 'seatheat': (9, 9, seat+f'<path d="{wave(5.6, 5.2, 3.6)}{wave(6.9, 5.2, 3.6)}{wave(8.2, 5.2, 3.6)}" {S} stroke-width=".5"/>'),
+ 'defrost': (8, 6, f'<path d="M.6 1.7C2.7.5 5.3.5 7.4 1.7L6.2 4.9C4.7 4.3 3.3 4.3 1.8 4.9Z" {S} stroke-width=".5"/><path d="{wave(2.7, 5.7, 3.3, .3)}{wave(4, 5.7, 3.5, .3)}{wave(5.3, 5.7, 3.3, .3)}" {S} stroke-width=".42"/>'),
+ 'reardef': (8, 6, f'<rect x="1" y=".6" width="6" height="4.3" rx=".7" {S} stroke-width=".5"/><path d="{wave(2.7, 5.7, 3.7, .3)}{wave(4, 5.7, 3.7, .3)}{wave(5.3, 5.7, 3.7, .3)}" {S} stroke-width=".42"/>'),
+ 'airflow': (9.4, 8.4, person+f'<path d="{arrow(8.8, 1.4, -4.3, .2)}{arrow(8.8, 5.6, -2.1, 1.7)}" {S} stroke-width=".55"/>'),
+ 'recirc': (11, 5.4, f'<path d="M.7 4.1c-.2-1 .2-1.6 1.2-1.8l1.5-.25C4.4 1.1 5.2.7 6.2.7h.7c1 0 1.7.5 2.4 1.4.7.15 1 .55 1 1.2v.8" {S} stroke-width=".5"/><circle cx="2.7" cy="4.2" r=".75" {S} stroke-width=".5"/><circle cx="8.3" cy="4.2" r=".75" {S} stroke-width=".5"/><path d="M3.9 4.1h2.9M7.2 2.9c0-.7-.5-1.1-1.2-1.1h-.6M6.1 1.1l-.8.7.8.7" {S} stroke-width=".42"/>'),
+ 'hazard': (11, 10, '<path d="M5.5.9L10.1 9H.9Z" fill="none" stroke="#ff2a22" stroke-width="1" stroke-linejoin="round"/><path d="M5.5 4.1L7.6 7.6H3.4Z" fill="none" stroke="#ff2a22" stroke-width=".85" stroke-linejoin="round"/>'),
+ 'safety': (11, 11, f'<circle cx="5.5" cy="5.5" r="4.9" fill="none" stroke="#dff3c8" stroke-width=".65"/><path d="M4.1 3.0c.15-.75.6-1 1.4-1s1.25.25 1.4 1l.15 1.6-.1 3.2c-.05.8-.5 1.1-1.45 1.1s-1.4-.3-1.45-1.1l-.1-3.2z" fill="{W}"/><path d="M4.4 4.3c.7-.3 1.5-.3 2.2 0l-.2.85c-.6-.2-1.2-.2-1.8 0zM4.55 7.2c.6.2 1.3.2 1.9 0l.1.7c-.7.25-1.4.25-2.1 0z" fill="#101012"/>'),
+ 'temp': (4, 7.4, tri_up(2, 1.3, 1.25, '#c96a1e')+tri_dn(2, 6.1, 1.25, '#2f63a8')),
+ 'fanl': (11, 7.6, fan(3.4, 2.4, 1.9, D)+t('OFF', 1.7, 600, D, x=3.4, y=7.2)+tri_up(8.9, 1.5, 1.2, D)+tri_dn(8.9, 6.1, 1.2, D)), 'fanr': (11, 7.6, fan(7.6, 2.4, 1.9, D)+t('OFF', 1.7, 600, D, x=7.6, y=7.2)+tri_up(2.1, 1.5, 1.2, D)+tri_dn(2.1, 6.1, 1.2, D)),
+ 'max': text('MAX', 2.7, 9), 'rear': text('REAR', 2.7, 10), 'auto': text('AUTO', 2.9, 11), 'maxac': two('MAX', 'A/C', 2.7, 9), 'menuac': two('MENU', 'A/C', 2.35, 12, weight=500, c=D),
+ 'mode': text('MODE', 2.2, 10, 500), 'band': text('BAND', 2.2, 10, 500), 'vol': (6, 6, t('VOL', 1.45, 600, y=2.0)+f'<circle cx="3" cy="4.35" r="1.0" {S} stroke-width=".3" stroke-dasharray="4.9 1.4" stroke-dashoffset="-5.4"/><path d="M3 3.0v1.2" {S} stroke-width=".3"/>'),
+ 'prev': (8, 4, f'<path d="M1.2.7v2.6M4.1.7L1.6 2l2.5 1.3zM6.9.7L4.4 2l2.5 1.3z" {S} stroke-width=".45"/>'), 'next': (8, 4, f'<path d="M6.8.7v2.6M3.9.7L6.4 2 3.9 3.3zM1.1.7L3.6 2 1.1 3.3z" {S} stroke-width=".45"/>'),
+}
+for i in range(1, 9): I['n%d' % i] = text(str(i), 2.9, 4, 500)
+EXTRA = {}
+def build(out):
+    from importlib import import_module
+    L = dict(I); L.update(EXTRA); n = 4096; pad = .35; x = y = rowh = 0; pos = {}; H = 0
+    for k, (w, h, s) in sorted(L.items(), key=lambda q: -q[1][1]):
+        pw, ph = int((w+2*pad)*K), int((h+2*pad)*K)
+        if x+pw > n: x = 0; y += rowh; rowh = 0
+        pos[k] = (x+pad*K, y+pad*K, w*K, h*K, w, h); x += pw; rowh = max(rowh, ph); H = max(H, y+ph)
+    N = next(q for q in (512, 1024, 2048, 4096) if q >= H); here = os.path.dirname(os.path.abspath(__file__)); css = ''.join(f"@font-face{{font-family:{f};font-weight:{w};src:url('file://{here}/fonts/barlow-{'semi-condensed-' if f == 'bsc' else ''}latin-{w}-normal.woff2')}}" for f in ('bsc', 'bar') for w in (400, 500, 600, 700))
+    h = f'<!doctype html><meta charset=utf-8><style>{css}body{{margin:0}}svg{{position:absolute;overflow:visible}}</style>'+''.join(f'<svg style="left:{p[0]}px;top:{p[1]}px" width="{p[2]}" height="{p[3]}" viewBox="0 0 {p[4]} {p[5]}">{L[k][2]}</svg>' for k, p in pos.items()); f = os.path.join(out, 'icons.html'); open(f, 'w').write(h); subprocess.run(['node', os.path.join(here, 'web.cjs'), f, os.path.join(out, 'icons.png'), str(n), str(N)], check=True)
+    json.dump({k: dict(uv=(p[0]/n, 1-(p[1]+p[3])/N, (p[0]+p[2])/n, 1-p[1]/N), mm=(p[4], p[5])) for k, p in pos.items()}, open(os.path.join(out, 'icons.json'), 'w')); print('значков', len(pos), 'атлас', n, N)
+if __name__ == '__main__': build(sys.argv[1])

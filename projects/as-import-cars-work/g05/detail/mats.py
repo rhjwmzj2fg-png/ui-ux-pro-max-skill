@@ -1,0 +1,46 @@
+# Материалы: только то, что понимает glTF (картинки + числа), поэтому в браузере будет то же самое.
+import bpy, os
+TEX = os.environ.get('X5TEX', 'tex')
+def srgb(h):
+    if not isinstance(h, str): return tuple(h)+((1,) if len(h) == 3 else ())
+    c = [int(h[i:i+2], 16)/255 for i in (1, 3, 5)]; return tuple(x/12.92 if x <= .04045 else ((x+.055)/1.055)**2.4 for x in c)+(1,)
+def img(f, data):
+    p = os.path.join(TEX, f); i = bpy.data.images.get(f) or bpy.data.images.load(p); i.name = f; i.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; return i
+def make(name, col='#808080', rough=.5, metal=0., tex=None, tile=.06, nor=1., coat=0., coat_rough=.03, trans=0., ior=1.5, emit=None, power=0., sheen=0., alpha=1., ctex=False, rot=0., spec=.5, colmap=None, ormap=True, uv='UVMap', emap=None, amap=None, blend=None, coat_nor=None, aniso=0.):
+    """tex: имя набора (_n, _orm, _c); tile: сторона плитки в метрах; colmap/emap: готовые картинки на развёртке 0..1"""
+    m = bpy.data.materials.get(name)
+    if m: return m
+    m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; I = b.inputs; c = srgb(col); I['Base Color'].default_value = c; I['Roughness'].default_value = rough; I['Metallic'].default_value = metal; I['IOR'].default_value = ior; I['Specular IOR Level'].default_value = spec
+    I['Coat Weight'].default_value = coat; I['Coat Roughness'].default_value = coat_rough; I['Transmission Weight'].default_value = trans; I['Sheen Weight'].default_value = sheen; I['Alpha'].default_value = alpha; I['Anisotropic'].default_value = aniso
+    if sheen: I['Sheen Roughness'].default_value = .4
+    if emit is not None: I['Emission Color'].default_value = srgb(emit); I['Emission Strength'].default_value = power
+    L = t.links.new
+    def node(f, data, scale):
+        n = t.nodes.new('ShaderNodeTexImage'); n.image = img(f, data); u = t.nodes.new('ShaderNodeUVMap'); u.uv_map = uv
+        if scale: p = t.nodes.new('ShaderNodeMapping'); p.inputs['Scale'].default_value = (scale if isinstance(scale, tuple) else (scale, scale))+(1,); p.inputs['Rotation'].default_value = (0, 0, rot); L(u.outputs[0], p.inputs[0]); L(p.outputs[0], n.inputs[0])
+        else: L(u.outputs[0], n.inputs[0])
+        return n
+    if tex:
+        s = (1/tile[0], 1/tile[1]) if isinstance(tile, tuple) else 1/tile; n = node(tex+'_n.png', True, s); q = t.nodes.new('ShaderNodeNormalMap'); q.inputs['Strength'].default_value = nor; L(n.outputs[0], q.inputs['Color']); L(q.outputs[0], I['Normal'])
+        if ormap: n = node(tex+'_orm.png', True, s); q = t.nodes.new('ShaderNodeSeparateColor'); L(n.outputs[0], q.inputs[0]); L(q.outputs[1], I['Roughness']); L(q.outputs[2], I['Metallic'])
+        if ctex:
+            n = node(tex+'_c.png', False, s); q = t.nodes.new('ShaderNodeMix'); q.data_type = 'RGBA'; q.blend_type = 'MULTIPLY'; q.inputs['Factor'].default_value = 1; q.inputs[7].default_value = c; L(n.outputs[0], q.inputs[6]); L(q.outputs[2], I['Base Color'])
+    if colmap: n = node(colmap, False, None); L(n.outputs[0], I['Base Color']); 
+    if amap: n = node(amap, False, None) if amap != colmap else n; L(n.outputs[1], I['Alpha'])
+    if emap: n = node(emap, False, None); L(n.outputs[0], I['Emission Color']); I['Emission Strength'].default_value = power
+    if blend: m.surface_render_method = 'BLENDED' if blend == 'BLEND' else 'DITHERED'
+    m.diffuse_color = c; return m
+
+# палитра салона: цвет кожи и вставки меняет конфигуратор
+def cabin(leather='#4a2b20', stitch='#c9b08f', decor='tetragon', dash='#17171a', roof='#1b1b1d'):
+    M = {}; a = lambda k, *p, **q: M.__setitem__(k, make('X5_'+k, *p, **q))
+    a('leather', leather, tex='leather', tile=.064, nor=1.); a('leather_perf', leather, tex='perf', tile=.0512, nor=1., ctex=True)
+    a('dash_top', dash, tex='nappa', tile=.07, nor=.75); a('dash_low', dash, tex='nappa', tile=.07, nor=.75); a('plastic', '#141416', rough=.55, tex='grain', tile=.05, nor=.35); a('plastic_smooth', '#101012', rough=.42)
+    a('piano', '#050506', rough=.045, coat=1., coat_rough=.02, spec=.6); a('button', '#0b0b0d', rough=.34, spec=.45); a('alu', '#c9c8c4', rough=.27, metal=1.); a('alu_dark', '#6e6e70', rough=.33, metal=1.); a('chrome', '#e9eaec', rough=.06, metal=1.)
+    if decor == 'tetragon': a('decor', '#ffffff', tex='tetragon', tile=(.0315, .03036), ctex=True, nor=1., coat=.3, coat_rough=.1)
+    else: a('decor', '#ffffff', tex=decor, tile=.24, ctex=True, nor=.8, coat=.25, coat_rough=.25)
+    a('stitch', stitch, rough=.62, sheen=.3); a('stitch_dark', '#5d5b58', rough=.65); a('stitch_dash', '#8d8e91', rough=.6); a('speaker', '#1d1e20', rough=.5); a('roof', roof, tex='knit', tile=.024, ctex=True, nor=.8, sheen=.15); a('carpet', '#26262a', tex='carpet', tile=.06, ctex=True, nor=1., sheen=.25); a('belt', '#0c0c0d', tex='belt', tile=.012)
+    a('rubber', '#0c0c0d', rough=.72); a('black', '#020202', rough=.8); a('glass_black', '#030304', rough=.03, coat=1., coat_rough=.01, spec=.6); a('crystal', '#ffffff', rough=.0, trans=1., ior=1.52); a('steel', '#b9b9b6', rough=.3, metal=1., tex='brushed', tile=.05, ormap=False)
+    a('ambient', '#1420c8', rough=.4, emit='#1c2bff', power=9.); a('red', '#b01212', rough=.3, coat=.6)
+    for k, p in (('cluster', 1.5), ('center', 1.5), ('climate', 1.2)): a('scr_'+k, '#010102', rough=.16, spec=.5, coat=1., coat_rough=.02, emap='scr_%s.png' % k, power=p)
+    a('icons', '#ffffff', rough=.5, colmap='icons.png', amap='icons.png', emap='icons.png', power=.12, blend='BLEND'); return M
