@@ -5,7 +5,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from PIL import Image, ImageDraw, ImageFont
 from multiprocessing import Pool
-eye,tgt,f=np.array(eval(sys.argv[1]),float),np.array(eval(sys.argv[2]),float),float(sys.argv[3]); W=int(sys.argv[6]) if len(sys.argv)>6 else 1100; H=int(sys.argv[7]) if len(sys.argv)>7 else 750; hide=set(int(q) for q in sys.argv[8].split(',')) if len(sys.argv)>8 and sys.argv[8] not in('','-') else set(); mn=int(sys.argv[9]) if len(sys.argv)>9 else 60
+eye,tgt,f=np.array(eval(sys.argv[1]),float),np.array(eval(sys.argv[2]),float),float(sys.argv[3]); W=int(sys.argv[6]) if len(sys.argv)>6 else 1100; H=int(sys.argv[7]) if len(sys.argv)>7 else 750; hide=set(j for q in sys.argv[8].split(',') for j in range(int(q.split('-')[0]),int(q.split('-')[-1])+1)) if len(sys.argv)>8 and sys.argv[8] not in('','-') else set(); mn=int(sys.argv[9]) if len(sys.argv)>9 else 60
 def ids(s,I):
     r=[]
     for q in s.split(','):
