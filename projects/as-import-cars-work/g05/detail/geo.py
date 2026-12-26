@@ -125,7 +125,7 @@ def holes(D, wide=4e-3, nmax=16, tol=1e-5, info=None):
     for k in D:
         if k not in R and D[k] is not None and len(D[k]) == len(P): R[k] = np.concatenate([D[k], np.zeros((len(out),)+D[k].shape[1:], D[k].dtype)])
     return R
-REV = 2          # номер правил починки: входит в имя кеша сглаженных деталей
+REV = 4          # номер правил починки: входит в имя кеша сглаженных деталей
 def twins(D, tol=2e-5):
     """сдвоенные грани (те же три вершины, часто лицом в разные стороны) дают тёмные пятна: из каждой группы остаётся одна, обход которой согласован с соседями"""
     P = D['P']; w, V = weld(P, tol); w = np.asarray(w).reshape(-1, 3); ok = (w[:, 0] != w[:, 1]) & (w[:, 1] != w[:, 2]) & (w[:, 0] != w[:, 2]); s = np.sort(w, 1); key = (s[:, 0].astype(np.int64)*len(V)+s[:, 1])*len(V)+s[:, 2]; key = np.where(ok, key, -1-np.arange(len(w))); u, inv, c = np.unique(key, return_inverse=True, return_counts=True); inv = inv.ravel(); dup = c[inv] > 1
@@ -195,6 +195,11 @@ def tess(D, n=3, crease=10., corner=42., tol=2e-5, clampdeg=55.):
     # защита: опорная точка не должна уводить ребро слишком круто
     for cx, p, d in ((c1, Pl, ch), (c2, Ph, -ch)):
         v = cx-p; cs = (v*d).sum(1)/(np.linalg.norm(v, axis=1)*L_+1e-20); bad = cs < lim; cx[bad] = p[bad]+d[bad]/3
+    # защита от испорченных нормалей файла: у настоящей дуги стрелка по обоим концам ребра близка, у узких полос и длинных граней она мала
+    Lm = np.linalg.norm(np.roll(P, -1, 1)-P, axis=2).max(1); hm = np.linalg.norm(np.cross(P[:, 1]-P[:, 0], P[:, 2]-P[:, 0]), axis=1)/(Lm+1e-20); thin = np.zeros(E, bool); np.logical_or.at(thin, inv, np.repeat((hm < .004) & (Lm > .04), 3))
+    d1, d2 = c1-Pl-ch/3, c2-Ph+ch/3; u_ = ch/(L_[:, None]+1e-20); m1, m2 = (np.linalg.norm(q-(q*u_).sum(1, keepdims=True)*u_, axis=1)*.75 for q in (d1, d2)); mn = np.minimum(m1, m2); same = (d1*d2).sum(1) > 0
+    cap = np.where(same & (np.maximum(m1, m2) <= 2.2*mn), np.minimum(.16*L_, .003), np.where(same, 2.2*mn, 0)+.00025+.002*L_); cap = np.where(thin, np.minimum(cap, np.minimum(.0003+.006*L_, .0015)), np.minimum(cap, .003))
+    c1 = Pl+ch/3+d1*np.minimum(1, cap/(m1+1e-20))[:, None]; c2 = Ph-ch/3+d2*np.minimum(1, cap/(m2+1e-20))[:, None]
     # опорные точки треугольников
     fl = (a == lo)[:, None]; near = np.where(fl, c1[inv], c2[inv]).reshape(T, 3, 3); far = np.where(fl, c2[inv], c1[inv]).reshape(T, 3, 3)  # near[k] у вершины k на ребре k->k+1; far[k] у вершины k+1
     S = P.sum(1)/3; Em = (near.sum(1)+far.sum(1))/6; mid = Em+(Em-S)/2
@@ -254,8 +259,9 @@ def fair(D, lines, r=.012, fall=.004, tol=2e-5, far=None):
     F = X[w]; fn = np.cross(F[:, 1]-F[:, 0], F[:, 2]-F[:, 0]); vn = np.stack([np.bincount(w.ravel(), np.repeat(fn[:, k], 3), n) for k in range(3)], 1); vn = unit(vn); N = np.asarray(D['N'], float).copy(); sg = np.sign((vn[w]*N).sum(2)); sg = np.where(np.abs(sg.sum(1)) > 0, np.sign(sg.sum(1)), 1)[:, None, None]
     k = np.clip((1.25-dist[w])/.25, 0, 1)[..., None]*(~rim[w])[..., None]; N = unit(N*(1-k)+vn[w]*sg*k); return dict(D, P=F, N=N)
 SLEEK = (1.3, 9., .035)   # сила, угол ребра, наибольший шаг
-def sleek(D, k, c=.9, crease=9., lmax=.030, wn=1.):
-    """Спокойные блики на лаке: нормали сглаживаются тонкой пластиной с шагом, пропорциональным высоте треугольников BMW (мелкие скругления и рёбра остаются)."""
+def sleek(D, k, c=.9, crease=9., lmax=.030, wn=1., bend=22., turn=8.):
+    """Спокойные блики на лаке: нормали сглаживаются тонкой пластиной с шагом, пропорциональным высоте треугольников BMW (мелкие скругления и рёбра остаются).
+    Тугие скругления (кривизна больше bend рад/м, поворот больше turn градусов: загибы кромок, рёбра) в сглаживании не участвуют: иначе у края панели отражения закручиваются."""
     import scipy.sparse as S; from scipy.sparse.csgraph import connected_components as cc
     try: from pypardiso import spsolve
     except ImportError: from scipy.sparse.linalg import spsolve
@@ -264,8 +270,12 @@ def sleek(D, k, c=.9, crease=9., lmax=.030, wn=1.):
     n, v = cc(S.coo_matrix((np.ones(2*len(e1)), (np.r_[ca[e1], cb[e1]], np.r_[ca[e2], cb[e2]])), (3*T, 3*T)), directed=False); F = v.reshape(T, 3)
     inner = np.zeros(3*T, bool); inner[e1] = inner[e2] = True; bd = np.zeros(n, bool); bd[v[ca[~inner]]] = bd[v[cb[~inner]]] = True
     E = [P[:, (i+2) % 3]-P[:, (i+1) % 3] for i in range(3)]; A2 = np.linalg.norm(np.cross(E[0], E[1]), axis=1)+1e-16; A = A2/2; L_ = np.stack([np.linalg.norm(e, axis=1) for e in E], 1); h = A2/L_.max(1)*k
+    kv = np.stack([np.linalg.norm(N[:, (i+2) % 3]-N[:, (i+1) % 3], axis=1)/np.maximum(L_[:, i], 1e-6) for i in range(3)], 1).max(1); sh = kv > bend
+    if sh.any():   # сгустки тугих граней: шум без заметного поворота сглаживается, настоящие скругления закрепляются
+        q = np.nonzero(sh)[0]; g = F[q]; nc, lb = cc(S.coo_matrix((np.ones(2*len(q)), (np.r_[g[:, 0], g[:, 1]], np.r_[g[:, 1], g[:, 2]])), (n, n)), directed=False); lb = lb[g[:, 0]]; mn = np.stack([np.bincount(lb, A[q]*N[q].mean(1)[:, i], nc) for i in range(3)], 1); mn = unit(mn); ang = np.arccos(np.clip((N[q]*mn[lb][:, None]).sum(2), -1, 1)).max(1); top = np.zeros(nc); np.maximum.at(top, lb, ang); sh[q] = top[lb] > np.radians(turn)
+    fix = np.zeros(n, bool); fix[F[sh].ravel()] = True; bd |= fix; soft = ~sh
     I, J, V = [], [], []
-    for i in range(3): ct = np.clip(-(E[(i+1) % 3]*E[(i+2) % 3]).sum(1)/A2, 1e-3, 15.)/2; p, r = F[:, (i+1) % 3], F[:, (i+2) % 3]; I += [p, r, p, r]; J += [r, p, p, r]; V += [ct, ct, -ct, -ct]
+    for i in range(3): ct = soft*np.clip(-(E[(i+1) % 3]*E[(i+2) % 3]).sum(1)/A2, 1e-3, 15.)/2; p, r = F[:, (i+1) % 3], F[:, (i+2) % 3]; I += [p, r, p, r]; J += [r, p, p, r]; V += [ct, ct, -ct, -ct]
     Lp = S.csr_matrix((np.concatenate(V), (np.concatenate(I), np.concatenate(J))), (n, n)); m = np.bincount(F.ravel(), np.repeat(A/3, 3), n)+1e-12; hv = np.bincount(F.ravel(), np.repeat(A*h/3, 3), n)/m; G = abs(Lp-S.diags(Lp.diagonal())); g = np.array(G.sum(1)).ravel()+1e-12; hs = hv.copy()
     for _ in range(6): hs = np.minimum(hs, .5*hs+.5*(G@hs)/g)
-    l4 = np.where(bd, 0., np.minimum(c*hs, lmax)**4); n0 = np.stack([np.bincount(F.ravel(), np.repeat(A, 3)*Nf[:, i], n) for i in range(3)], 1); n0 = unit(n0); K = (S.diags(m*wn)+Lp.T@S.diags(l4/m)@Lp).tocsr(); X = np.stack([spsolve(K, m*wn*n0[:, i]) for i in range(3)], 1); X = unit(X); R = dict(D); R['N'] = X[F].astype(np.float32); return R
+    l4 = np.where(bd, 0., np.minimum(c*hs, lmax)**4); n0 = np.stack([np.bincount(F.ravel(), np.repeat(A, 3)*Nf[:, i], n) for i in range(3)], 1); n0 = unit(n0); wd = m*wn*np.where(fix, 1e4, 1.); K = (S.diags(wd)+Lp.T@S.diags(l4/m)@Lp).tocsr(); X = np.stack([spsolve(K, wd*n0[:, i]) for i in range(3)], 1); X = unit(X); R = dict(D); R['N'] = X[F].astype(np.float32); return R

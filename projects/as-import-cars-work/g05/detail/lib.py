@@ -5,7 +5,7 @@ from geo import unit, weld, build, tess, pick, read
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
 MM = .001
-VERSION = 2      # увеличить, если меняется поведение готовых функций: сбрасывает кэш узлов
+VERSION = 3      # увеличить, если меняется поведение готовых функций: сбрасывает кэш узлов
 def F(o, u, v): o = np.array(o, float); u = unit(np.array(u, float)); v = np.array(v, float); v = unit(v-u*(u@v)); return o, np.stack([u, v, np.cross(u, v)])
 def shift(f, d): return f[0]+np.asarray(d, float)@f[1], f[1]
 def turn(f, axis, deg):
