@@ -88,7 +88,7 @@ def t_reflex(n=512):
     F = F*np.where(best > .62, .55, 1.); save('reflex_n', nrm(g(H, 1.5), 1., 5.2)); orm('reflex_orm', np.full((n, n), .16)); save('reflex_c', np.stack([g(F, 1.)]*3, -1))
 def t_glow(n=256):
     """свечение световода поперёк: край тёмно-красный, сердцевина оранжево-красная"""
-    t = np.linspace(1, 0, n)[:, None]*np.ones((1, 8)); q = np.array([0, .12, .3, .55, .8, 1.]); C = np.array([(.03, 0, 0), (.16, .001, .003), (.40, .012, .012), (.72, .055, .028), (.95, .11, .045), (1., .135, .05)]); c = np.stack([np.interp(t, q, C[:, i]) for i in range(3)], -1); save('glow_c', np.where(c <= .0031308, c*12.92, 1.055*np.maximum(c, 1e-6)**(1/2.4)-.055))
+    t = np.linspace(1, 0, n)[:, None]*np.ones((1, 8)); q = np.array([0, .12, .3, .55, .8, 1.]); C = np.array([(.03, 0, .001), (.16, 0, .004), (.42, .003, .014), (.74, .012, .028), (.96, .045, .042), (1., .08, .048)]); c = np.stack([np.interp(t, q, C[:, i]) for i in range(3)], -1); save('glow_c', np.where(c <= .0031308, c*12.92, 1.055*np.maximum(c, 1e-6)**(1/2.4)-.055))
 def t_lathe(n=1024, tile=12.):
     """точёный металл: тонкие риски резца вдоль u, шаг подачи .25 мм"""
     x, y = grid(n); r = np.random.default_rng(311); k = 48; a = r.uniform(.6, 1.2, k); i = (y*k).astype(int) % k; h = a[i]*(1-(((y*k) % 1)*2-1)**2); q = np.fft.rfft(r.normal(0, 1, n)); q *= np.exp(-(np.arange(len(q))/150.)**2); w = np.fft.irfft(q, n); w /= w.std(); h = h*.0016+(w[(y*n).astype(int) % n])*.0007; save('lathe_n', nrm(h, 1., tile)); orm('lathe_orm', np.clip(.80+.10*w[(y*n).astype(int) % n], .5, 1))
