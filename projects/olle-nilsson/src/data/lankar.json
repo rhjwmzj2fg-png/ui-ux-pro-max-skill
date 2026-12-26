@@ -1,0 +1,12 @@
+{
+  "musik": [
+    { "id": "applemusic", "namn": "Apple Music", "url": "https://music.apple.com/se/artist/olle-nilsson/266747404" },
+    { "id": "spotify", "namn": "Spotify", "url": "https://open.spotify.com/artist/7Gotp5wpmgmLtMgoaES4M5" },
+    { "id": "amazonmusic", "namn": "Amazon Music", "url": "https://music.amazon.it/artists/B008PTKA44/olle-nilsson" }
+  ],
+  "sociala": [
+    { "id": "instagram", "namn": "Instagram", "url": "https://www.instagram.com/ollennon/" },
+    { "id": "facebook", "namn": "Facebook", "url": "https://www.facebook.com/ollennon/" },
+    { "id": "youtube", "namn": "YouTube", "url": "https://www.youtube.com/@ollennon/" }
+  ]
+}

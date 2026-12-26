@@ -1,0 +1,46 @@
+---
+import Bas from '../layouts/Bas.astro';
+import kallor from '../data/kallor.json';
+import { bilder } from '../lib/bilder';
+const perioder = [...new Set(bilder.map((b) => b.period))];
+---
+<Bas titel="Källor och bildkrediter" beskrivning="Källor till berättelsen om Olle Nilsson och uppgifter om bilderna på webbplatsen.">
+  <div class="yta sida">
+    <h1>Källor och bildkrediter</h1>
+    <section>
+      <h2>Berättelsen</h2>
+      <p>Olles egna ord kommer från hans korta självbiografi, här på svenska. Övriga uppgifter är hämtade härifrån:</p>
+      <ul class="kallor">
+        {kallor.map((k) => <li><span>{k.titel}</span><span class="dov">{k.var}</span><span class="dov">{k.om}</span></li>)}
+      </ul>
+    </section>
+    <section>
+      <h2>Bilden på startsidan</h2>
+      <p>Bilden är ett ögonblick ur Sikta mot stjärnorna i TV4, 1994. Originalfilen är liten, så den har förstorats digitalt och kanterna övergår i mörker och rök för att fylla skärmen. Även flera andra äldre bilder är digitalt förstorade.</p>
+    </section>
+    <section>
+      <h2>Bilderna</h2>
+      {perioder.map((p) => (
+        <>
+          <h3>{p}</h3>
+          <ul class="kallor">
+            {bilder.filter((b) => b.period === p).map((b) => <li><span>{b.bildtext}</span><span class="dov">{b.kredit}</span><span class="dov">{b.kalla}</span></li>)}
+          </ul>
+        </>
+      ))}
+    </section>
+    <section>
+      <h2>Skivomslagen</h2>
+      <p>Omslagen tillhör respektive skivbolag och upphovspersoner och visas för att identifiera skivorna. Porträttet på soloskivan från 1995 är taget av Stefan Ek.</p>
+    </section>
+  </div>
+</Bas>
+<style>
+  .sida { padding-block: clamp(2rem, 6vw, 5rem) var(--luft); }
+  section { margin-top: clamp(3rem, 6vw, 5rem); }
+  section > p { margin-top: 1rem; max-width: 40rem; }
+  h3 { margin-top: 2.5rem; }
+  .kallor { margin-top: 1.25rem; border-top: 1px solid var(--linje); font-family: var(--typ-granssnitt); font-size: 1rem; line-height: 1.4; }
+  .kallor li { display: grid; gap: .15rem 2rem; padding: .8rem 0; border-bottom: 1px solid var(--linje); overflow-wrap: anywhere; }
+  @media (min-width: 64rem) { .kallor li { grid-template-columns: 6fr 4fr 4fr; } }
+</style>

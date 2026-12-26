@@ -1,0 +1,43 @@
+---
+import webb from '../data/webbplats.json';
+import lankar from '../data/lankar.json';
+import Ikon from './Ikon.astro';
+const ar = new Date().getFullYear();
+---
+<footer class="fot scen">
+  <div class="yta innehall">
+    <section aria-labelledby="folj" class="folj" id="folj-olle">
+      <h2 id="folj">Följ Olle</h2>
+      <ul class="konton">
+        {[...lankar.sociala, ...lankar.musik].map((l) => (
+          <li><a class="lank" href={l.url} rel="me noopener"><Ikon id={l.id} />{l.namn}</a></li>
+        ))}
+      </ul>
+    </section>
+    <nav class="fot-meny" id="fotmeny" aria-label="Sidfot">
+      <ul>
+        {webb.menyn.map((m) => <li><a href={m.till}>{m.text}</a></li>)}
+        <li><a href="/kallor/">Källor och bildkrediter</a></li>
+      </ul>
+      <p class="dov">© {ar} {webb.namn}</p>
+    </nav>
+  </div>
+</footer>
+<style>
+  .fot { flex: none; font-family: var(--typ-granssnitt); }
+  .innehall { padding-block: clamp(3.5rem, 8vw, 6.5rem) 2.5rem; }
+  .folj { display: grid; gap: 1.5rem 3rem; }
+  .konton { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; row-gap: .5rem; }
+  .konton .lank { font-size: 1.125rem; text-decoration: none; gap: .8rem; }
+  .konton .lank:hover { text-decoration: underline; }
+  .konton :global(svg) { width: 1.5rem; height: 1.5rem; }
+  .fot-meny { margin-top: clamp(3rem, 7vw, 5.5rem); padding-top: 1.5rem; border-top: 1px solid var(--scen-linje); display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2.5rem; }
+  .fot-meny ul { display: flex; flex-wrap: wrap; column-gap: 1.75rem; }
+  .fot-meny a { display: inline-block; padding: .6rem 0; text-decoration: none; }
+  .fot-meny a:hover { text-decoration: underline; }
+  .fot-meny p { padding: .6rem 0; }
+  @media (min-width: 48rem) {
+    .folj { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
+    .konton { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+</style>

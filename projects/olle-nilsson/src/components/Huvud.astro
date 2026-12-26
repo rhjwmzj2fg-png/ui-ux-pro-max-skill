@@ -1,0 +1,69 @@
+---
+import webb from '../data/webbplats.json';
+interface Props { overBild?: boolean; morkt?: boolean }
+const { overBild = false, morkt = false } = Astro.props;
+const har = Astro.url.pathname.replace(/\/?$/, '/');
+---
+<header class:list={['huvud', overBild && 'huvud--over', morkt && 'scen']}>
+  <div class="yta rad">
+    {overBild ? <span></span> : <a class="namn" href="/">{webb.namn}</a>}
+    <nav class="bred-meny" aria-label="Huvudmeny">
+      <ul>
+        {webb.menyn.map((m) => <li><a href={m.till} aria-current={har === m.till ? 'page' : undefined}>{m.text}</a></li>)}
+      </ul>
+    </nav>
+    <a class="menyknapp" href="#fotmeny" data-meny-oppna>Meny</a>
+  </div>
+</header>
+<dialog class="mobilmeny" id="mobilmeny" aria-label="Meny">
+  <div class="mobil-rad"><button type="button" data-meny-stang>Stäng</button></div>
+  <nav aria-label="Mobilmeny">
+    <ul>
+      {webb.menyn.map((m) => <li><a href={m.till} aria-current={har === m.till ? 'page' : undefined}>{m.text}</a></li>)}
+    </ul>
+  </nav>
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('#mobilmeny');
+  const oppna = document.querySelector<HTMLAnchorElement>('[data-meny-oppna]');
+  if (dialog && oppna) {
+    oppna.setAttribute('role', 'button');
+    oppna.setAttribute('aria-haspopup', 'dialog');
+    const visa = (e: Event) => { e.preventDefault(); dialog.showModal(); document.documentElement.style.overflow = 'hidden'; };
+    oppna.addEventListener('click', visa);
+    oppna.addEventListener('keydown', (e) => { if (e.key === ' ') visa(e); });
+    dialog.addEventListener('close', () => { document.documentElement.style.overflow = ''; });
+    dialog.querySelector('[data-meny-stang]')?.addEventListener('click', () => dialog.close());
+    dialog.querySelectorAll('nav a').forEach((a) => a.addEventListener('click', () => dialog.close()));
+    matchMedia('(min-width: 48rem)').addEventListener('change', (m) => { if (m.matches && dialog.open) dialog.close(); });
+  }
+</script>
+
+<style>
+  .huvud { font-family: var(--typ-granssnitt); position: relative; z-index: 10; }
+  .huvud--over { position: absolute; inset: 0 0 auto; color: var(--elfenben); }
+  .rad { display: flex; align-items: center; justify-content: space-between; min-height: 5rem; gap: 1.5rem; }
+  .namn { font-family: var(--typ-rubrik); font-size: 1.5rem; text-decoration: none; line-height: 2.75rem; white-space: nowrap; }
+  .bred-meny { display: none; }
+  .bred-meny ul { display: flex; gap: clamp(1.25rem, 2.6vw, 2.5rem); }
+  .bred-meny a { display: inline-block; padding: .65rem 0; text-decoration: none; font-size: 1.0625rem; }
+  .bred-meny a:hover, .bred-meny a[aria-current] { text-decoration: underline; text-underline-offset: .45em; }
+  .menyknapp { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 .25rem; margin-right: -.25rem; text-decoration: none; font-size: 1.125rem; }
+  @media (min-width: 48rem) {
+    .bred-meny { display: block; }
+    .menyknapp { display: none; }
+  }
+  .mobilmeny {
+    position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+    margin: 0; border: 0; padding: 0; background: var(--scen); color: var(--elfenben); overflow-y: auto;
+  }
+  .mobilmeny[open] { animation: fram .25s ease-out; }
+  .mobilmeny::backdrop { background: var(--scen); }
+  @keyframes fram { from { opacity: 0; } }
+  .mobil-rad { display: flex; justify-content: flex-end; align-items: center; min-height: 5rem; padding-inline: var(--kant); font-family: var(--typ-granssnitt); font-size: 1.125rem; }
+  .mobil-rad button { min-height: 2.75rem; padding: 0 .25rem; margin-right: -.25rem; }
+  .mobilmeny ul { padding: 2vh var(--kant) 3rem; }
+  .mobilmeny li a { display: block; padding: .7rem 0; font-family: var(--typ-rubrik); font-size: clamp(2.1rem, 10vw, 3rem); line-height: 1.2; text-decoration: none; }
+  .mobilmeny li a[aria-current] { color: var(--gran-ljus); }
+</style>

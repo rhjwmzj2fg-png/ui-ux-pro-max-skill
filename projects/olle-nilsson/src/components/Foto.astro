@@ -1,0 +1,44 @@
+---
+import { Image, getImage } from 'astro:assets';
+import { bild } from '../lib/bilder';
+interface Props {
+  id: string;
+  /** full = hela bredden, text = textspalten, hoger = från texten till kanten, marginal = liten i marginalen */
+  plats?: 'full' | 'text' | 'hoger' | 'marginal' | 'fri';
+  text?: string | false;
+  sizes?: string;
+  direkt?: boolean;
+  klickbar?: boolean;
+}
+const { id, plats = 'text', text, sizes, direkt = false, klickbar = true } = Astro.props;
+const b = bild(id);
+const max = b.src.width;
+const bredder = [320, 480, 640, 828, 1080, 1400, 1800].filter((w) => w < max).concat(Math.min(max, 1920));
+const std: Record<string, string> = {
+  full: '(min-width: 90rem) 84rem, 92vw',
+  hoger: '(min-width: 64rem) 62vw, 92vw',
+  text: '(min-width: 64rem) 42rem, 92vw',
+  marginal: '(min-width: 64rem) 20rem, 60vw',
+  fri: '92vw',
+};
+const stor = await getImage({ src: b.src, width: Math.min(max, 1920), format: 'webp', quality: 84 });
+const undertext = text === undefined ? b.bildtext : text;
+---
+<figure class:list={['foto', `foto--${plats}`]} style={`--max:${max}px`}>
+  {klickbar ? (
+    <a href={stor.src} data-ljusbord data-text={b.bildtext} data-kredit={b.kredit} data-b={stor.attributes.width} data-h={stor.attributes.height}>
+      <Image src={b.src} alt={b.alt} widths={bredder} sizes={sizes ?? std[plats]} format="webp" quality={80} loading={direkt ? 'eager' : 'lazy'} fetchpriority={direkt ? 'high' : undefined} />
+      <span class="enbart-uppl">Visa bilden i stort format</span>
+    </a>
+  ) : (
+    <Image src={b.src} alt={b.alt} widths={bredder} sizes={sizes ?? std[plats]} format="webp" quality={80} loading={direkt ? 'eager' : 'lazy'} fetchpriority={direkt ? 'high' : undefined} />
+  )}
+  {undertext && <figcaption>{undertext}</figcaption>}
+</figure>
+<style>
+  .foto { width: 100%; max-width: var(--max); }
+  .foto--full { max-width: calc(var(--max) * 1.15); }
+  .foto a { display: block; cursor: zoom-in; }
+  .foto :global(img) { width: 100%; background: var(--papper-morkt); }
+  figcaption { margin-top: .7rem; max-width: 34rem; text-wrap: pretty; }
+</style>

@@ -1,0 +1,81 @@
+---
+import { getImage } from 'astro:assets';
+import Bas from '../layouts/Bas.astro';
+import Foto from '../components/Foto.astro';
+import Video from '../components/Video.astro';
+import Ikon from '../components/Ikon.astro';
+import Ljusbord from '../components/Ljusbord.astro';
+import live from '../data/live.json';
+import { bild } from '../lib/bilder';
+const lista = await Promise.all(live.framtradanden.map(async (f) => ({
+  ...f,
+  staende: bild(f.bild).src.height > bild(f.bild).src.width,
+  affisch: f.videofil ? (await getImage({ src: bild(f.bild).src, width: 1200, format: 'webp' })).src : undefined,
+})));
+---
+<Bas morktHuvud titel="Live" beskrivning="Fem ögonblick på scen: Sikta mot stjärnorna 1994, Melodifestivalen 2003, Cavern Club 2005, Moskva 2019 och Watching the Wheels 2023." delningsbild={bild('moskva-gitarr').src} delningsalt={bild('moskva-gitarr').alt}>
+  <div class="scen">
+    <div class="yta ingang">
+      <h1>Live</h1>
+      <p>Fem framträdanden, från finalen i Sikta mot stjärnorna 1994 till Watching the Wheels 2023.</p>
+    </div>
+    <div class="yta lista">
+      {lista.map((f, i) => (
+        <article id={f.id} class:list={['spelning', f.staende && 'staende', i % 2 === 1 && 'vand']}>
+          <div class="bild">
+            {f.videofil ? <Video fil={f.videofil} titel={`${f.titel}, ${f.plats}`} affisch={f.affisch} /> : <Foto id={f.bild} plats="fri" sizes={f.staende ? '(min-width: 64rem) 34rem, 92vw' : '(min-width: 64rem) 56rem, 92vw'} direkt={i === 0} />}
+          </div>
+          <div class="text">
+            <p class="ar">{f.ar}</p>
+            <h2>{f.titel}</h2>
+            <p class="granssnitt plats">{f.plats}</p>
+            <p class="granssnitt dov">{f.datum}</p>
+            <p class="beskrivning">{f.text}</p>
+            {f.url && <a class="lank" href={f.url} rel="noopener">{f.url.includes('youtube') && <Ikon id="youtube" />}{f.knapp}</a>}
+            {f.bilder && <a class="lank" href={`/bilder/#${f.bilder}`}>Se alla bilder från kvällen</a>}
+          </div>
+        </article>
+      ))}
+    </div>
+    <section class="yta mer" aria-labelledby="mer">
+      <h2 id="mer">Mer att se</h2>
+      <ul>
+        {live.merAttSe.map((m) => (
+          <li><a href={m.url} rel="noopener"><span class="t">{m.titel}</span><span class="dov">{m.not}</span><span class="g">Se på YouTube</span></a></li>
+        ))}
+      </ul>
+    </section>
+  </div>
+  <Ljusbord />
+</Bas>
+<style>
+  .ingang { padding-block: clamp(2rem, 6vw, 5rem) clamp(2.5rem, 5vw, 4rem); display: grid; gap: 1rem 4rem; }
+  .ingang p { max-width: 30rem; }
+  @media (min-width: 64rem) { .ingang { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: end; } }
+  .lista { display: grid; gap: var(--luft); }
+  .spelning { display: grid; gap: 1.75rem clamp(2rem, 4vw, 4rem); scroll-margin-top: 2rem; }
+  .spelning .bild :global(.foto) { max-width: none; }
+  .ar { font-family: var(--typ-rubrik); font-size: var(--st-2); line-height: 1.1; color: var(--elfenben-dov); }
+  h2 { margin-top: .1em; }
+  .plats { margin-top: 1rem; font-size: 1.125rem; }
+  .beskrivning { margin: 1.1rem 0 .75rem; max-width: 34rem; }
+  @media (min-width: 64rem) {
+    .spelning { grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); align-items: end; }
+    .spelning.vand { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
+    .spelning.vand .bild { order: 2; }
+    .spelning.staende { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+    .spelning.staende .bild { order: 0; }
+  }
+  .mer { padding-block: calc(var(--luft) * 1.2) var(--luft); }
+  .mer ul { margin-top: 1.75rem; border-top: 1px solid var(--scen-linje); font-family: var(--typ-granssnitt); font-size: 1.125rem; line-height: 1.35; }
+  .mer a { display: grid; grid-template-columns: 1fr auto; column-gap: 1.5rem; padding: 1rem 0; border-bottom: 1px solid var(--scen-linje); text-decoration: none; }
+  .mer a .dov { grid-row: 2; font-size: 1rem; }
+  .mer .g { grid-row: 1 / 3; grid-column: 2; align-self: center; font-size: 1rem; text-decoration: underline; text-underline-offset: .22em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+  .mer a:hover { color: var(--gran-ljus); }
+  @media (min-width: 64rem) {
+    .mer a { grid-template-columns: 4fr 5fr auto; align-items: baseline; }
+    .mer a .t { grid-row: 1; grid-column: 1; }
+    .mer a .dov { grid-row: 1; grid-column: 2; }
+    .mer .g { grid-row: 1; grid-column: 3; }
+  }
+</style>

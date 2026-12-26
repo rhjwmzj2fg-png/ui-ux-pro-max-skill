@@ -1,0 +1,6 @@
+---
+interface Props { lankar: { text: string; till: string }[] }
+---
+<p class="lankar vidare foto--text">
+  {Astro.props.lankar.map((l) => <a class="lank" href={l.till} rel={l.till.startsWith('http') ? 'noopener' : undefined}>{l.text}</a>)}
+</p>

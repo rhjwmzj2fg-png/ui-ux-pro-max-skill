@@ -1,0 +1,721 @@
+{
+  "grupper": [
+    {
+      "id": "solo",
+      "namn": "Solo",
+      "ar": "1995–",
+      "ingress": "Egna låtar, från skivan som kom 1995 till singlarna från 2024 och 2026.",
+      "skivor": [
+        {
+          "titel": "Olle Nilsson",
+          "ar": 1995,
+          "typ": "Album",
+          "omslag": "olle-nilsson-1995.jpg",
+          "omslagAlt": "Skivomslag: svartvitt porträtt av Olle Nilsson",
+          "text": "Tretton låtar, nästan alla skrivna av Olle. Skivan spelades in på KMH i Stockholm med Rutger Gunnarsson som producent och basist, Lasse Wellander på gitarr, Peter Ljung på klaviatur och Klas Anderhell på trummor.",
+          "uppgifter": "Lollipop, LOLCD 1804. Foto Stefan Ek, formgivning Madeleine Gröndahl.",
+          "apple": "https://music.apple.com/se/album/olle-nilsson/1435932550",
+          "spotify": "https://open.spotify.com/album/2rZ1K0uBpc7HJHpu4dPFZn",
+          "spar": [
+            {
+              "titel": "Lovers And Friends",
+              "tid": "4:09",
+              "apple": "https://music.apple.com/se/song/lovers-and-friends/1435932653",
+              "spotify": "https://open.spotify.com/track/7qikxojQ5FLsDbN2BJZ3iF",
+              "ljudfil": ""
+            },
+            {
+              "titel": "Take Me Home",
+              "tid": "3:43",
+              "apple": "https://music.apple.com/se/song/take-me-home/1435932654",
+              "spotify": "https://open.spotify.com/track/2Pw00NsSl69seX9JlejYTs",
+              "ljudfil": ""
+            },
+            {
+              "titel": "Julia (You)",
+              "tid": "2:51",
+              "apple": "https://music.apple.com/se/song/julia-you/1435932655",
+              "spotify": "https://open.spotify.com/track/5mtibZSeodkXmpulsEnGmX",
+              "ljudfil": ""
+            },
+            {
+              "titel": "Neutral",
+              "tid": "2:56",
+              "apple": "https://music.apple.com/se/song/neutral/1435932656",
+              "spotify": "https://open.spotify.com/track/1iPSpKACsKSxXn26qdVr1Q",
+              "ljudfil": ""
+            },
+            {
+              "titel": "Letter (Stay With Me)",
+              "tid": "3:31",
+              "apple": "https://music.apple.com/se/song/letter-stay-with-me/1435932657",
+              "spotify": "https://open.spotify.com/track/6szSTZsL9FXrKE6WKj5IjD",
+              "ljudfil": ""
+            },
+            {
+              "titel": "Hey Girl (Can We Not Have Before)",
+              "tid": "4:14",
+              "apple": "https://music.apple.com/se/song/hey-girl-can-we-not-have-before/1435932658",
+              "spotify": "https://open.spotify.com/track/11Wtmmz8z0EXMNrsdrhqEw",
+              "ljudfil": ""
+            },
+            {
+              "titel": "When",
+              "tid": "2:19",
+              "not": "Musik Per-Erik Swaerd, text Staffan Nelson",
+              "apple": "https://music.apple.com/se/song/when/1435932659",
+              "spotify": "https://open.spotify.com/track/5HouCix0wICYqGgKhZfUb4",
+              "ljudfil": ""
+            },
+            {
+              "titel": "Give You",
+              "tid": "2:32",
+              "not": "Text Birgitta Bäck",
+              "apple": "https://music.apple.com/se/song/give-you/1435932660",
+              "spotify": "https://open.spotify.com/track/6Snp7QrCsweOjnv7VRqysl",
+              "ljudfil": ""
+            },
+            {
+              "titel": "Wellspoken Man",
+              "tid": "3:13",
+              "not": "Text Birgitta Bäck",
+              "apple": "https://music.apple.com/se/song/wellspoken-man/1435932661",
+              "spotify": "https://open.spotify.com/track/7pfCMvlElIPXOV2HG4xCKy",
+              "ljudfil": ""
+            },
+            {
+              "titel": "Frosty Stars",
+              "tid": "2:55",
+              "not": "Text Birgitta Bäck",
+              "apple": "https://music.apple.com/se/song/frosty-stars/1435932662",
+              "spotify": "https://open.spotify.com/track/5VSb1yWEFCcygEqPu1w6p2",
+              "ljudfil": ""
+            },
+            {
+              "titel": "The Vase",
+              "tid": "1:40",
+              "apple": "https://music.apple.com/se/song/the-vase/1435932663",
+              "spotify": "https://open.spotify.com/track/7GWtyfSOme61DGhC6TLtbK",
+              "ljudfil": ""
+            },
+            {
+              "titel": "Nightmare",
+              "tid": "3:34",
+              "not": "Text Boo Cassel",
+              "apple": "https://music.apple.com/se/song/nightmare/1435932664",
+              "spotify": "https://open.spotify.com/track/7vMHPN2TFUgxOKQ1Cl3cXM",
+              "ljudfil": ""
+            },
+            {
+              "titel": "Zum Zumarum",
+              "tid": "4:47",
+              "apple": "https://music.apple.com/se/song/zum-zumarum/1435932665",
+              "spotify": "https://open.spotify.com/track/260vZLfx9aYEXDflzxntdV",
+              "ljudfil": ""
+            }
+          ]
+        }
+      ],
+      "singlar": [
+        {
+          "titel": "Episod På Stranden",
+          "ar": 2026,
+          "omslag": "episod-pa-stranden.jpg",
+          "apple": "https://music.apple.com/se/album/episod-p%C3%A5-stranden-single/6831820016",
+          "spotify": ""
+        },
+        {
+          "titel": "Pripps Export",
+          "ar": 2026,
+          "omslag": "pripps-export.jpg",
+          "apple": "https://music.apple.com/se/album/pripps-export-single/6831787141",
+          "spotify": ""
+        },
+        {
+          "titel": "Ensam som en råtta",
+          "ar": 2026,
+          "omslag": "ensam-som-en-ratta.jpg",
+          "apple": "https://music.apple.com/se/album/ensam-som-en-r%C3%A5tta-single/6831828492",
+          "spotify": "https://open.spotify.com/track/0gKUveOOCC0GCtdjAdr23Y"
+        },
+        {
+          "titel": "Det är nå’n som har sagt",
+          "ar": 2026,
+          "omslag": "det-ar-nan-som-har-sagt.jpg",
+          "apple": "https://music.apple.com/se/album/det-%C3%A4r-n%C3%A5n-som-har-sagt-single/6831759836",
+          "spotify": "https://open.spotify.com/track/6tO8osrw8pCvUjaDZkwqwh"
+        },
+        {
+          "titel": "Who is like You",
+          "ar": 2026,
+          "omslag": "who-is-like-you.jpg",
+          "apple": "https://music.apple.com/se/album/who-is-like-you-single/6831752533",
+          "spotify": "https://open.spotify.com/track/38Cuzw6EQXzLwVGth8q7xq"
+        },
+        {
+          "titel": "Our Days",
+          "ar": 2026,
+          "omslag": "our-days.jpg",
+          "apple": "https://music.apple.com/se/album/our-days-single/6816354759",
+          "spotify": ""
+        },
+        {
+          "titel": "LIES",
+          "ar": 2026,
+          "omslag": "lies.jpg",
+          "apple": "https://music.apple.com/se/album/lies-single/6785704059",
+          "spotify": "https://open.spotify.com/track/2PwThlifHvZbXw4g76Cnce"
+        },
+        {
+          "titel": "Valentine’s Day",
+          "ar": 2024,
+          "omslag": "valentines-day.jpg",
+          "apple": "https://music.apple.com/se/album/valentines-day-single/1875694437",
+          "spotify": ""
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "namn": "14",
+      "ar": "1965–1968",
+      "ingress": "Popbandet från Finspång där Olle sjöng, spelade gitarr och skrev låtarna.",
+      "medlemmar": "Olle Nilsson, sång och gitarr. Kenneth Larsson, gitarr och piano. Conny Larsson, bas. Thomas Palmqvist, senare Torgny Lind, trummor. Pete Brandall var med på sista singeln.",
+      "skivor": [
+        {
+          "titel": "14 In a Bunch",
+          "ar": 1966,
+          "typ": "LP",
+          "omslag": "14-in-a-bunch.jpg",
+          "omslagAlt": "Skivomslag: tecknade porträtt av de fyra medlemmarna i 14",
+          "text": "Bara egna låtar, alla skrivna av Olle, några tillsammans med Birgitta Bäck och Conny Larsson. Omslaget tecknade han själv. LP:n spelades in av Gert Palmcrantz och finns i dag på samlingen In a Bunch …And More från 1998, med alla 25 inspelningar.",
+          "uppgifter": "Olga Records, LPO 03. Omslaget på bilden är från samlingen.",
+          "apple": "https://music.apple.com/se/album/14-in-a-bunch-and-more/892753246",
+          "appleText": "Öppna samlingen i Apple Music",
+          "spar": [
+            {
+              "titel": "Little Down-Hearted Arthur",
+              "tid": "3:28",
+              "apple": "https://music.apple.com/se/album/little-down-hearted-arthur/892753246?i=892753277"
+            },
+            {
+              "titel": "Im Krankenhaus",
+              "tid": "1:52",
+              "apple": "https://music.apple.com/se/album/im-krankenhaus/892753246?i=892753278"
+            },
+            {
+              "titel": "Please Girl Put Me On Your List",
+              "tid": "2:16",
+              "apple": "https://music.apple.com/se/album/please-girl-put-me-on-your-list/892753246?i=892753281",
+              "not": "Olle Nilsson och Conny Larsson"
+            },
+            {
+              "titel": "Suit-Men Crowd",
+              "tid": "1:39",
+              "apple": "https://music.apple.com/se/album/suit-men-crowd/892753246?i=892753286",
+              "not": "Olle Nilsson och Birgitta Bäck"
+            },
+            {
+              "titel": "He's a Friend of Mine",
+              "tid": "2:26",
+              "apple": "https://music.apple.com/se/album/hes-a-friend-of-mine/892753246?i=892753288",
+              "not": "Olle Nilsson och Birgitta Bäck"
+            },
+            {
+              "titel": "I Can't Catch Them",
+              "tid": "1:55",
+              "apple": "https://music.apple.com/se/album/i-cant-catch-them/892753246?i=892753291"
+            },
+            {
+              "titel": "Mr Great Blues",
+              "tid": "3:06",
+              "apple": "https://music.apple.com/se/album/mr-great-blues/892753246?i=892753294"
+            },
+            {
+              "titel": "Restless Feeling One Hour After Dinner",
+              "tid": "2:35",
+              "apple": "https://music.apple.com/se/album/restless-feeling-one-hour-after-dinner/892753246?i=892753296"
+            },
+            {
+              "titel": "The Taperecorder",
+              "tid": "1:41",
+              "apple": "https://music.apple.com/se/album/the-taperecorder/892753246?i=892753297",
+              "not": "Olle Nilsson och Birgitta Bäck"
+            },
+            {
+              "titel": "The Leaves of the Summer",
+              "tid": "2:47",
+              "apple": "https://music.apple.com/se/album/the-leaves-of-the-summer/892753246?i=892753302",
+              "not": "Olle Nilsson och Birgitta Bäck"
+            },
+            {
+              "titel": "Frosty Stars On a Window-Pane",
+              "tid": "2:26",
+              "apple": "https://music.apple.com/se/album/frosty-stars-on-a-window-pane/892753246?i=892753304",
+              "not": "Olle Nilsson och Birgitta Bäck"
+            },
+            {
+              "titel": "Meet Mr Edgar",
+              "tid": "1:41",
+              "apple": "https://music.apple.com/se/album/meet-mr-edgar/892753246?i=892753305",
+              "not": "Olle Nilsson och Birgitta Bäck"
+            },
+            {
+              "titel": "Through My Door",
+              "tid": "4:02",
+              "apple": "https://music.apple.com/se/album/through-my-door/892753246?i=892753307",
+              "not": "Olle Nilsson och Conny Larsson"
+            },
+            {
+              "titel": "Displeasing Message",
+              "tid": "3:29",
+              "apple": "https://music.apple.com/se/album/displeasing-message/892753246?i=892753310"
+            }
+          ],
+          "extraRubrik": "Singlar och tidigare outgivna inspelningar på samlingen",
+          "extraSpar": [
+            {
+              "titel": "Wondering",
+              "tid": "2:13",
+              "apple": "https://music.apple.com/se/album/wondering/892753246?i=892753272"
+            },
+            {
+              "titel": "Nothing But Moan",
+              "tid": "2:12",
+              "apple": "https://music.apple.com/se/album/nothing-but-moan/892753246?i=892753275"
+            },
+            {
+              "titel": "One Way Ticket (To the Blues)",
+              "tid": "2:13",
+              "apple": "https://music.apple.com/se/album/one-way-ticket-to-the-blues/892753246?i=892753313"
+            },
+            {
+              "titel": "Take My Suzy",
+              "tid": "2:15",
+              "apple": "https://music.apple.com/se/album/take-my-suzy/892753246?i=892753316"
+            },
+            {
+              "titel": "Wrong Side",
+              "tid": "2:05",
+              "apple": "https://music.apple.com/se/album/wrong-side/892753246?i=892753318"
+            },
+            {
+              "titel": "Easy To Fool",
+              "tid": "2:24",
+              "apple": "https://music.apple.com/se/album/easy-to-fool/892753246?i=892753320"
+            },
+            {
+              "titel": "Umbrella",
+              "tid": "2:49",
+              "apple": "https://music.apple.com/se/album/umbrella/892753246?i=892753323"
+            },
+            {
+              "titel": "Drizzle",
+              "tid": "2:19",
+              "apple": "https://music.apple.com/se/album/drizzle/892753246?i=892753325"
+            },
+            {
+              "titel": "Puzzled",
+              "tid": "3:02",
+              "apple": "https://music.apple.com/se/album/puzzled/892753246?i=892753327"
+            },
+            {
+              "titel": "I Can't Sleep",
+              "tid": "2:46",
+              "apple": "https://music.apple.com/se/album/i-cant-sleep/892753246?i=892753330"
+            },
+            {
+              "titel": "Only Love",
+              "tid": "3:00",
+              "apple": "https://music.apple.com/se/album/only-love/892753246?i=892753332"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vildkaktus",
+      "namn": "Vildkaktus",
+      "ar": "1970–1972",
+      "ingress": "Progressiv rock på svenska, med jazzen och beatmusiken sida vid sida.",
+      "medlemmar": "Olle Nilsson, gitarr och sång. Gösta Nilsson, piano, orgel, vibrafon och sång. Håkan Thanger, senare Tommy Johnsson, bas. Ali Lundbohm, senare Dave Spann, trummor. Leif Rundqvist, saxofon, flöjt och sång.",
+      "skivor": [
+        {
+          "titel": "Tidsmaskinen",
+          "ar": 1970,
+          "typ": "LP",
+          "omslag": "tidsmaskinen.jpg",
+          "omslagAlt": "Skivomslag: fyra mörka scenbilder av medlemmarna i Vildkaktus",
+          "text": "Bandets första LP, utgiven av skivbolaget MNW.",
+          "uppgifter": "MNW, 11P.",
+          "spotify": "https://open.spotify.com/album/6lEkaEumRdat5HKrPoOx95",
+          "spar": [
+            {
+              "titel": "Tidsmaskinen"
+            },
+            {
+              "titel": "Dagen som kommer"
+            },
+            {
+              "titel": "Men jag har sett"
+            },
+            {
+              "titel": "Beatvisa"
+            },
+            {
+              "titel": "Utesovaren"
+            },
+            {
+              "titel": "Prylar"
+            },
+            {
+              "titel": "Rikedomens berg"
+            },
+            {
+              "titel": "La Rotta / Bilen"
+            }
+          ]
+        },
+        {
+          "titel": "Vindarnas vägar",
+          "ar": 1971,
+          "typ": "LP",
+          "omslag": "vindarnas-vagar.jpg",
+          "omslagAlt": "Skivomslag till Vindarnas vägar med Vildkaktus",
+          "text": "Inspelad i september och oktober 1971. Flera av låtarna är skrivna tillsammans med Boo Cassel. Samma två namn, Olle Nilsson och Boo Cassel, står på tre av singlarna från 2026.",
+          "uppgifter": "Polydor, 2379 024.",
+          "apple": "https://music.apple.com/se/album/vindarnas-v%C3%A4gar/1442540163",
+          "spar": [
+            {
+              "titel": "Moralens mjuka möbler",
+              "tid": "3:38",
+              "apple": "https://music.apple.com/se/album/moralens-mjuka-m%C3%B6bler/1442540163?i=1442540170",
+              "not": "Boo Cassel och Olle Nilsson"
+            },
+            {
+              "titel": "Släck ljuset",
+              "tid": "6:52",
+              "apple": "https://music.apple.com/se/album/sl%C3%A4ck-ljuset/1442540163?i=1442540332"
+            },
+            {
+              "titel": "Vindarnas vägar",
+              "tid": "2:57",
+              "apple": "https://music.apple.com/se/album/vindarnas-v%C3%A4gar/1442540163?i=1442540334",
+              "not": "Boo Cassel och Olle Nilsson"
+            },
+            {
+              "titel": "Gångstig från Uppland",
+              "tid": "4:16",
+              "apple": "https://music.apple.com/se/album/g%C3%A5ngstig-fr%C3%A5n-uppland/1442540163?i=1442540339",
+              "not": "Gösta Nilsson och Olle Nilsson"
+            },
+            {
+              "titel": "En från februaribaksidan",
+              "tid": "3:32",
+              "apple": "https://music.apple.com/se/album/en-fr%C3%A5n-februaribaksidan/1442540163?i=1442540342"
+            },
+            {
+              "titel": "Ryck aldrig upp en blomma",
+              "tid": "4:40",
+              "apple": "https://music.apple.com/se/album/ryck-aldrig-upp-en-blomma/1442540163?i=1442540344"
+            },
+            {
+              "titel": "Skrynkliga kläder",
+              "tid": "3:56",
+              "apple": "https://music.apple.com/se/album/skrynkliga-kl%C3%A4der/1442540163?i=1442540346",
+              "not": "Boo Cassel och Olle Nilsson"
+            },
+            {
+              "titel": "Våra cyklar",
+              "tid": "7:24",
+              "apple": "https://music.apple.com/se/album/v%C3%A5ra-cyklar/1442540163?i=1442540349",
+              "not": "Gösta Nilsson och Olle Nilsson"
+            }
+          ]
+        },
+        {
+          "titel": "Natten",
+          "ar": 1972,
+          "typ": "LP",
+          "text": "Den tredje och sista LP:n under namnet Vildkaktus.",
+          "uppgifter": "Ljudspår, EFG 7218. Finns inte på streamingtjänsterna."
+        },
+        {
+          "titel": "Vildkaktus (Live)",
+          "ar": 1971,
+          "typ": "Radioinspelning",
+          "omslag": "vildkaktus-live.jpg",
+          "omslagAlt": "Skivomslag till Vildkaktus (Live)",
+          "text": "Inspelad 1971 för programmet Midnight Hour i radions studio 4.",
+          "apple": "https://music.apple.com/se/album/vildkaktus-live-ep/1786212435",
+          "spar": [
+            {
+              "titel": "Vindarnas vägar",
+              "tid": "2:47",
+              "apple": "https://music.apple.com/se/album/vindarnas-va-gar-inspelat-1971-f%C3%B6r-midnight-hour-i/1786212435?i=1786212438"
+            },
+            {
+              "titel": "Gångstig från Uppland",
+              "tid": "3:58",
+              "apple": "https://music.apple.com/se/album/ga-ngstig-fra-n-uppland-inspelat-1971-f%C3%B6r-midnight/1786212435?i=1786212594"
+            },
+            {
+              "titel": "40-10 Släck ljuset",
+              "tid": "6:57",
+              "apple": "https://music.apple.com/se/album/40-10-sla-ck-ljuset-inspelat-1971-f%C3%B6r-midnight-hour/1786212435?i=1786212596"
+            },
+            {
+              "titel": "Moralens mjuka möbler",
+              "tid": "4:24",
+              "apple": "https://music.apple.com/se/album/moralens-mjuka-mo-bler-inspelat-1971-f%C3%B6r-midnight-hour/1786212435?i=1786212598"
+            },
+            {
+              "titel": "Skrynkliga kläder",
+              "tid": "4:29",
+              "apple": "https://music.apple.com/se/album/skrynkliga-kla-der-inspelat-1971-f%C3%B6r-midnight-hour/1786212435?i=1786212599"
+            },
+            {
+              "titel": "Limu Limu Lima",
+              "tid": "5:01",
+              "apple": "https://music.apple.com/se/album/limu-limu-lima-inspelat-1971-f%C3%B6r-midnight-hour-i-radions/1786212435?i=1786212603"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ibis",
+      "namn": "Ibis",
+      "ar": "1974",
+      "ingress": "Vildkaktus bytte namn och blev ett instrumentalt jazzrockband.",
+      "medlemmar": "Olle Nilsson, gitarr. Gösta Nilsson, klaviatur. Tommy Johnsson, bas. Pétur ”Island” Östlund, trummor.",
+      "skivor": [
+        {
+          "titel": "Ibis",
+          "ar": 1974,
+          "typ": "LP",
+          "omslag": "ibis.jpg",
+          "omslagAlt": "Skivomslag: Ibis",
+          "text": "Helt instrumental. Olle skrev Maneten, Fransk pump och elektriskt vatten, Öster och väster, =60 och, tillsammans med Olle Ramm, Horisonter.",
+          "uppgifter": "Grammofonverket, EFG-5015108. Inspelad i Europa Films studio. Finns inte på streamingtjänsterna.",
+          "spar": [
+            {
+              "titel": "Maneten",
+              "tid": "1:20"
+            },
+            {
+              "titel": "Fransk pump och elektriskt vatten",
+              "tid": "5:00"
+            },
+            {
+              "titel": "Remrus Selegra",
+              "tid": "12:00"
+            },
+            {
+              "titel": "Anja’s klocka",
+              "tid": "2:05"
+            },
+            {
+              "titel": "Öster och väster",
+              "tid": "11:30"
+            },
+            {
+              "titel": "Älvan",
+              "tid": "2:50"
+            },
+            {
+              "titel": "=60",
+              "tid": "0:55"
+            },
+            {
+              "titel": "Blixtens gamla buss",
+              "tid": "2:00"
+            },
+            {
+              "titel": "Horisonter",
+              "tid": "4:10"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "liverpool",
+      "namn": "Liverpool",
+      "ar": "från 1988",
+      "ingress": "Tributebandet från Norrköping. Olle kom med 1988 och var med i trettio år. Bandet spelar inte längre, men två album finns kvar.",
+      "medlemmar": "På skivorna: Olle Nilsson, Ronnie Roos och Kent Szwonder, med Peter Malmberg 1997 och Sebastian Roos 2003.",
+      "skivor": [
+        {
+          "titel": "Love Is All",
+          "ar": 2003,
+          "typ": "Album",
+          "omslag": "love-is-all.jpg",
+          "omslagAlt": "Skivomslag till Love Is All med Liverpool",
+          "text": "Bara nyskriven musik. Titellåten tävlade i Melodifestivalen 2003 och Humans spelades in i Abbey Road Studios i London. Olle sjunger, spelar gitarr, klaviatur och bas, och har formgett omslaget.",
+          "uppgifter": "SKRCD-87. Foto Leif Hallberg.",
+          "apple": "https://music.apple.com/se/album/love-is-all/1517167334",
+          "spar": [
+            {
+              "titel": "Love Is All",
+              "tid": "3:04",
+              "apple": "https://music.apple.com/se/album/love-is-all/1517167334?i=1517167336"
+            },
+            {
+              "titel": "Free",
+              "tid": "3:30",
+              "apple": "https://music.apple.com/se/album/free/1517167334?i=1517167338"
+            },
+            {
+              "titel": "I Am Here",
+              "tid": "3:05",
+              "apple": "https://music.apple.com/se/album/i-am-here/1517167334?i=1517167341"
+            },
+            {
+              "titel": "Evelyn",
+              "tid": "3:02",
+              "apple": "https://music.apple.com/se/album/evelyn/1517167334?i=1517167342"
+            },
+            {
+              "titel": "Neighbours",
+              "tid": "2:51",
+              "apple": "https://music.apple.com/se/album/neighbours/1517167334?i=1517167344"
+            },
+            {
+              "titel": "On and On",
+              "tid": "2:26",
+              "apple": "https://music.apple.com/se/album/on-and-on/1517167334?i=1517167345"
+            },
+            {
+              "titel": "You Took My Woman",
+              "tid": "3:56",
+              "apple": "https://music.apple.com/se/album/you-took-my-woman/1517167334?i=1517167347"
+            },
+            {
+              "titel": "I Got Life",
+              "tid": "2:49",
+              "apple": "https://music.apple.com/se/album/i-got-life/1517167334?i=1517167351"
+            },
+            {
+              "titel": "It's Ok",
+              "tid": "3:36",
+              "apple": "https://music.apple.com/se/album/its-ok/1517167334?i=1517167353"
+            },
+            {
+              "titel": "The Fat Lady Sings",
+              "tid": "3:22",
+              "apple": "https://music.apple.com/se/album/the-fat-lady-sings/1517167334?i=1517167506"
+            },
+            {
+              "titel": "Multi Colour Dream",
+              "tid": "4:02",
+              "apple": "https://music.apple.com/se/album/multi-colour-dream/1517167334?i=1517167510"
+            },
+            {
+              "titel": "Humans",
+              "tid": "5:22",
+              "apple": "https://music.apple.com/se/album/humans/1517167334?i=1517167512"
+            }
+          ]
+        },
+        {
+          "titel": "In Our Own Way",
+          "ar": 1997,
+          "typ": "Album",
+          "omslag": "in-our-own-way.jpg",
+          "omslagAlt": "Skivomslag till In Our Own Way med Liverpool",
+          "text": "Beatleslåtar på eget sätt och två egna, She’s My Little Girl och I Don’t Mind. Symphony Orchestra Norrköping medverkar.",
+          "uppgifter": "Solna Records, SRCD 505.",
+          "apple": "https://music.apple.com/se/album/in-our-own-way/1502942950",
+          "spar": [
+            {
+              "titel": "Magical Mystery Tour",
+              "tid": "2:27",
+              "apple": "https://music.apple.com/se/album/magical-mystery-tour/1502942950?i=1502942951"
+            },
+            {
+              "titel": "She's My Little Girl",
+              "tid": "3:16",
+              "apple": "https://music.apple.com/se/album/shes-my-little-girl/1502942950?i=1502942952",
+              "not": "Olle Nilsson och Peter Malmberg"
+            },
+            {
+              "titel": "Glass Onion",
+              "tid": "3:40",
+              "apple": "https://music.apple.com/se/album/glass-onion/1502942950?i=1502942953"
+            },
+            {
+              "titel": "Yesterday / Here There and Everywhere",
+              "tid": "3:25",
+              "apple": "https://music.apple.com/se/album/yesterday-here-there-and-everywhere/1502942950?i=1502942954"
+            },
+            {
+              "titel": "Bad to Me",
+              "tid": "3:22",
+              "apple": "https://music.apple.com/se/album/bad-to-me/1502942950?i=1502942955"
+            },
+            {
+              "titel": "Revolution",
+              "tid": "3:28",
+              "apple": "https://music.apple.com/se/album/revolution/1502942950?i=1502942956"
+            },
+            {
+              "titel": "Unplugged Medley",
+              "tid": "5:20",
+              "apple": "https://music.apple.com/se/album/unplugged-medley/1502942950?i=1502942957"
+            },
+            {
+              "titel": "Helter Skelter",
+              "tid": "3:51",
+              "apple": "https://music.apple.com/se/album/helter-skelter/1502942950?i=1502942958"
+            },
+            {
+              "titel": "Imagine",
+              "tid": "3:03",
+              "apple": "https://music.apple.com/se/album/imagine/1502942950?i=1502942959"
+            },
+            {
+              "titel": "Sgt. Pepper Special",
+              "tid": "3:25",
+              "apple": "https://music.apple.com/se/album/sgt-pepper-special/1502942950?i=1502942960"
+            },
+            {
+              "titel": "I Don't Mind",
+              "tid": "3:56",
+              "apple": "https://music.apple.com/se/album/i-dont-mind/1502942950?i=1502942961",
+              "not": "Olle Nilsson, Per-Erik Swaerd och Peter Malmberg"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "samarbeten",
+      "namn": "Fler samarbeten",
+      "ar": "",
+      "ingress": "Låtar och inspelningar utanför de egna banden.",
+      "poster": [
+        {
+          "titel": "I Don’t Mind",
+          "ar": 1993,
+          "roll": "Låtskrivare",
+          "text": "Skriven av Olle Nilsson, Per-Erik Swaerd och Peter Malmberg. The Boppers spelade in den på albumet Tempted. Den finns också på singel med Sweet Lemon och på Liverpools In Our Own Way.",
+          "apple": "https://music.apple.com/se/album/i-dont-mind/1443377377?i=1443377661",
+          "appleText": "Öppna The Boppers version i Apple Music"
+        },
+        {
+          "titel": "Sikta mot stjärnorna",
+          "ar": 1994,
+          "roll": "Sångare",
+          "text": "Skivan från tv-programmets första säsong, där Olle sjunger Imagine. CMMCD 106."
+        },
+        {
+          "titel": "Golden Hockey Night",
+          "ar": 1995,
+          "roll": "Artist",
+          "text": "Samlingsalbum med Lovers And Friends och Revolution. Rival, BMG 74321 26464 2."
+        }
+      ]
+    }
+  ]
+}

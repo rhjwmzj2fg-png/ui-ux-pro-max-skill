@@ -1,0 +1,98 @@
+---
+import { getCollection, render } from 'astro:content';
+import Bas from '../layouts/Bas.astro';
+import Ljusbord from '../components/Ljusbord.astro';
+import Egen from '../components/Egen.astro';
+import Citat from '../components/Citat.astro';
+import Foto from '../components/Foto.astro';
+import Bildrad from '../components/Bildrad.astro';
+import Skivor from '../components/Skivor.astro';
+import Omslag from '../components/Omslag.astro';
+import Vidare from '../components/Vidare.astro';
+
+const poster = (await getCollection('historia')).sort((a, b) => (a.filePath ?? a.id).localeCompare(b.filePath ?? b.id));
+const kapitel = await Promise.all(poster.map(async (p) => ({ ...p.data, Innehall: (await render(p)).Content })));
+const delar = { Egen, Citat, Foto, Bildrad, Skivor, Omslag, Vidare };
+---
+<Bas titel="Min historia" beskrivning="Olle Nilssons egen berättelse, från dragspelet han fick som sexåring till popbandet 14, Vildkaktus, Liverpool, segern i Sikta mot stjärnorna 1994 och de nya låtarna.">
+  <div class="yta ingang">
+    <h1>Min historia</h1>
+    <p>Texten i stor stil är Olles egen. Den mindre bygger på tidningsartiklar, skivomslag och arkiv, som finns samlade under <a href="/kallor/">Källor och bildkrediter</a>.</p>
+  </div>
+
+  <nav class="tidslinje" aria-label="Kapitel">
+    <ol class="yta">
+      {kapitel.map((k) => <li><a href={`#${k.id}`} aria-label={`${k.ar}: ${k.titel}`}>{k.ar}</a></li>)}
+    </ol>
+  </nav>
+
+  {kapitel.map(({ id, ar, titel, scen, Innehall }) => (
+    <section id={id} class:list={['kapitel', scen && 'scen']} aria-labelledby={`${id}-rubrik`}>
+      <div class="yta rutnat">
+        <header>
+          <p class="ar">{ar}</p>
+          <h2 id={`${id}-rubrik`}>{titel}</h2>
+        </header>
+        <Innehall components={delar} />
+      </div>
+    </section>
+  ))}
+
+  <section class="yta slut" id="och-livet-gar-vidare">
+    <p>Och livet går vidare …</p>
+  </section>
+  <Ljusbord />
+</Bas>
+
+<script>
+  const lankar = new Map([...document.querySelectorAll<HTMLAnchorElement>('.tidslinje a')].map((a) => [a.hash.slice(1), a]));
+  const list = document.querySelector<HTMLElement>('.tidslinje ol');
+  const se = new IntersectionObserver((poster) => {
+    for (const p of poster) if (!p.isIntersecting) lankar.get(p.target.id)?.removeAttribute('aria-current');
+    for (const p of poster) {
+      if (!p.isIntersecting) continue;
+      const a = lankar.get(p.target.id);
+      if (!a || !list) continue;
+      a.setAttribute('aria-current', 'true');
+      list.scrollTo({ left: a.offsetLeft - list.clientWidth / 2 + a.offsetWidth / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+  }, { rootMargin: '-30% 0px -65% 0px' });
+  document.querySelectorAll('.kapitel').forEach((k) => se.observe(k));
+</script>
+
+<style is:global>
+  .rutnat { display: grid; row-gap: clamp(1.5rem, 2.6vw, 2.25rem); grid-template-columns: [full-start text-start] minmax(0, 1fr) [text-end full-end]; }
+  .rutnat > * { grid-column: text; min-width: 0; }
+  .rutnat > p { max-width: 40rem; }
+  .rutnat > .foto, .rutnat > .bildrad, .rutnat > .citat, .rutnat > .skivor, .rutnat > .omslag { margin-block: clamp(.75rem, 1.6vw, 1.5rem); }
+  .rutnat > .foto--marginal { width: min(19rem, 78%); }
+  @media (min-width: 64rem) {
+    .rutnat { grid-template-columns: [full-start marg-start] minmax(0, 3fr) [marg-end text-start] minmax(0, 6fr) [text-end] minmax(0, 3fr) [full-end]; column-gap: clamp(2rem, 4vw, 4rem); }
+    .rutnat > header { grid-column: full; }
+    .rutnat > .egen, .rutnat > .foto--hoger, .rutnat > .bildrad.foto--hoger { grid-column: text-start / full-end; }
+    .rutnat > .foto--full, .rutnat > .bildrad.foto--full { grid-column: full; }
+    .rutnat > .foto--marginal { grid-column: marg; grid-row-end: span 3; width: 100%; align-self: start; margin-top: .5rem; }
+  }
+</style>
+<style>
+  .ingang { padding-block: clamp(2rem, 6vw, 5rem) clamp(2.5rem, 5vw, 4rem); display: grid; gap: 1.5rem 4rem; }
+  .ingang p { max-width: 34rem; }
+  @media (min-width: 64rem) { .ingang { grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); align-items: end; } }
+
+  .tidslinje { position: sticky; top: 0; z-index: 5; background: var(--papper); border-block: 1px solid var(--linje); font-family: var(--typ-granssnitt); }
+  .tidslinje ol { display: flex; justify-content: space-between; gap: .25rem; overflow-x: auto; scrollbar-width: none; position: relative; }
+  .tidslinje ol::-webkit-scrollbar { display: none; }
+  .tidslinje a { display: block; padding: .75rem .6rem; min-width: 3.5rem; text-align: center; text-decoration: none; color: var(--dov); font-variant-numeric: tabular-nums; border-bottom: 2px solid transparent; }
+  .tidslinje li:first-child a { margin-left: -.6rem; }
+  .tidslinje li:last-child a { margin-right: -.6rem; }
+  .tidslinje a:hover { color: var(--black); }
+  .tidslinje a[aria-current] { color: var(--black); border-bottom-color: var(--black); }
+
+  .kapitel { padding-block: var(--luft) 0; scroll-margin-top: calc(3rem - var(--luft) * .35); }
+  .kapitel header { margin-bottom: clamp(.5rem, 1.5vw, 1.25rem); display: grid; gap: .25rem clamp(2rem, 4vw, 4rem); }
+  .kapitel .ar { font-family: var(--typ-rubrik); font-size: var(--st-2); line-height: 1.1; color: var(--dov); letter-spacing: -.012em; }
+  @media (min-width: 64rem) { .kapitel header { grid-template-columns: minmax(0, 3fr) minmax(0, 6fr) minmax(0, 3fr); } .kapitel header h2 { grid-column: 2 / 4; } }
+  .kapitel.scen .ar { color: var(--elfenben-dov); }
+  .kapitel.scen { margin-top: var(--luft); padding-block: var(--luft); scroll-margin-top: 3rem; }
+  .slut { padding-block: calc(var(--luft) * 1.4); font-family: var(--typ-rubrik); font-size: var(--st-1); line-height: 1.1; letter-spacing: -.02em; }
+</style>

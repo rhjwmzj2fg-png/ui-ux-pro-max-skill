@@ -1,0 +1,180 @@
+---
+import { Image } from 'astro:assets';
+import Bas from '../layouts/Bas.astro';
+import Ikon from '../components/Ikon.astro';
+import Skiva from '../components/Skiva.astro';
+import musik from '../data/musik.json';
+import diskografi from '../data/diskografi.json';
+import lankar from '../data/lankar.json';
+import { omslag } from '../lib/bilder';
+const plattformar = [...lankar.musik, lankar.sociala.find((l) => l.id === 'youtube')!];
+---
+<Bas titel="Musik" beskrivning="Lyssna på Olle Nilssons soloalbum och nya singlar, och på musiken med 14, Vildkaktus, Ibis och Liverpool. Hela diskografin från 1965 till i dag." delningsbild={omslag('olle-nilsson-1995.jpg')} delningsalt="Svartvitt porträtt av Olle Nilsson på omslaget till soloalbumet från 1995">
+  <div class="yta ingang">
+    <h1>Musik</h1>
+    <ul class="lankar" aria-label="Olle på musiktjänsterna">
+      {plattformar.map((l) => <li><a class="lank" href={l.url} rel="noopener"><Ikon id={l.id} />{l.namn}</a></li>)}
+    </ul>
+  </div>
+
+  <div class="flikrad">
+    <div class="yta flikar" data-flikar aria-label="Välj grupp">
+      {musik.grupper.map((g) => <a href={`#${g.id}`} id={`flik-${g.id}`} data-flik={g.id}>{g.namn}</a>)}
+    </div>
+  </div>
+
+  {musik.grupper.map((g) => (
+    <section class="yta grupp" id={g.id} data-panel={g.id} aria-labelledby={`${g.id}-rubrik`}>
+      <header>
+        <h2 id={`${g.id}-rubrik`}>{g.namn}{g.ar && <span class="dov"> {g.ar}</span>}</h2>
+        <p>{g.ingress}</p>
+        {g.medlemmar && <p class="granssnitt dov">{g.medlemmar}</p>}
+      </header>
+
+      {g.skivor?.map((s) => <Skiva skiva={s} />)}
+
+      {g.singlar && (
+        <div>
+        <h3 class="singelrubrik">Singlar</h3>
+        <ul class="singlar">
+          {g.singlar.map((s) => (
+            <li>
+              <Image src={omslag(s.omslag)} alt={`Omslaget till ${s.titel}`} widths={[240, 400, 640]} sizes="(min-width: 64rem) 19rem, 44vw" format="webp" quality={80} />
+              <h4>{s.titel}</h4>
+              <p class="granssnitt dov">{s.ar}</p>
+              <a class="lank" href={s.apple} rel="noopener"><Ikon id="applemusic" /><span>Öppna i Apple Music<span class="enbart-uppl">: {s.titel}</span></span></a>
+              {s.spotify && <a class="lank" href={s.spotify} rel="noopener"><Ikon id="spotify" /><span>Öppna i Spotify<span class="enbart-uppl">: {s.titel}</span></span></a>}
+            </li>
+          ))}
+        </ul>
+        </div>
+      )}
+
+      {g.poster && (
+        <ul class="poster">
+          {g.poster.map((p) => (
+            <li>
+              <h3>{p.titel}</h3>
+              <p class="granssnitt dov">{p.roll}, {p.ar}</p>
+              <p>{p.text}</p>
+              {p.apple && <a class="lank" href={p.apple} rel="noopener"><Ikon id="applemusic" />{p.appleText ?? 'Öppna i Apple Music'}</a>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  ))}
+
+  <section class="hela" aria-labelledby="diskografi">
+    <div class="yta">
+      <h2 id="diskografi">Hela diskografin</h2>
+      <table>
+        <thead><tr><th scope="col">År</th><th scope="col">Titel</th><th scope="col">Artist</th><th scope="col">Format</th><th scope="col">Skivbolag och nummer</th></tr></thead>
+        <tbody>
+          {diskografi.map((d, i) => (
+            <tr>
+              <td class:list={['ar', i > 0 && diskografi[i - 1].ar === d.ar && 'samma']}>{d.ar}</td>
+              <td class="t"><a href={`#${d.grupp}`}>{d.titel}</a></td>
+              <td>{d.artist}</td><td>{d.typ}</td><td>{d.skivnummer}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</Bas>
+
+<script>
+  const rad = document.querySelector<HTMLElement>('[data-flikar]');
+  const flikar = [...document.querySelectorAll<HTMLAnchorElement>('[data-flik]')];
+  const paneler = [...document.querySelectorAll<HTMLElement>('[data-panel]')];
+  if (rad && flikar.length) {
+    rad.setAttribute('role', 'tablist');
+    flikar.forEach((f) => { f.setAttribute('role', 'tab'); f.setAttribute('aria-controls', f.dataset.flik!); });
+    paneler.forEach((p) => { p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', `flik-${p.id}`); p.tabIndex = -1; });
+    const valj = (id: string) => {
+      const vald = flikar.some((f) => f.dataset.flik === id) ? id : flikar[0].dataset.flik!;
+      flikar.forEach((f) => {
+        const pa = f.dataset.flik === vald;
+        f.setAttribute('aria-selected', String(pa));
+        f.tabIndex = pa ? 0 : -1;
+        if (pa) rad.scrollTo({ left: f.offsetLeft - rad.clientWidth / 2 + f.offsetWidth / 2 });
+      });
+      paneler.forEach((p) => { p.hidden = p.id !== vald; });
+      document.querySelectorAll<HTMLAudioElement>('[data-panel][hidden] audio').forEach((a) => a.pause());
+      return vald;
+    };
+    const topp = () => rad.parentElement!.offsetTop;
+    const byt = (id: string, lyft: boolean) => {
+      const vald = valj(id);
+      history.replaceState(null, '', `#${vald}`);
+      if (lyft && scrollY > topp()) scrollTo({ top: topp(), behavior: 'instant' });
+    };
+    flikar.forEach((f, i) => {
+      f.addEventListener('click', (e) => { e.preventDefault(); byt(f.dataset.flik!, true); });
+      f.addEventListener('keydown', (e) => {
+        const n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: flikar.length - 1 }[e.key];
+        if (e.key === ' ') { e.preventDefault(); f.click(); }
+        if (n === undefined) return;
+        e.preventDefault();
+        const m = flikar[(n + flikar.length) % flikar.length];
+        byt(m.dataset.flik!, true); m.focus({ preventScroll: true });
+      });
+    });
+    document.querySelectorAll<HTMLAnchorElement>('.hela a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
+      e.preventDefault(); byt(a.hash.slice(1), true); document.getElementById(`flik-${a.hash.slice(1)}`)?.focus({ preventScroll: true });
+    }));
+    const start = location.hash.slice(1);
+    valj(start);
+    const till = () => { if (flikar.some((f) => f.dataset.flik === location.hash.slice(1))) scrollTo({ top: topp(), behavior: 'instant' }); };
+    if (start) requestAnimationFrame(till);
+    addEventListener('hashchange', () => { valj(location.hash.slice(1)); till(); });
+  }
+</script>
+
+<style>
+  .ingang { padding-block: clamp(2rem, 6vw, 5rem) clamp(2rem, 4vw, 3rem); display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.5rem 3rem; }
+  .flikrad { position: sticky; top: 0; z-index: 5; background: var(--papper); border-block: 1px solid var(--linje); }
+  .flikar { display: flex; gap: clamp(1.5rem, 3vw, 2.75rem); overflow-x: auto; scrollbar-width: none; font-family: var(--typ-granssnitt); font-size: 1.125rem; position: relative; }
+  .flikar::-webkit-scrollbar { display: none; }
+  .flikar a { flex: none; padding: .85rem 0 calc(.85rem - 2px); text-decoration: none; color: var(--dov); border-bottom: 2px solid transparent; }
+  .flikar a:hover { color: var(--black); }
+  .flikar a[aria-selected='true'] { color: var(--black); border-bottom-color: var(--black); }
+
+  .grupp { padding-block: clamp(3rem, 6vw, 5rem) var(--luft); display: grid; gap: clamp(3.5rem, 8vw, 6.5rem); scroll-margin-top: 4rem; }
+  .grupp:focus { outline: none; }
+  .grupp > header { display: grid; gap: .9rem; }
+  .grupp > header p { max-width: 42rem; }
+  .singlar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem 1rem; }
+  .singlar :global(img) { width: 100%; }
+  .singelrubrik { font-size: var(--st-2); margin-bottom: 1.75rem; }
+  .singlar h4 { margin-top: .9rem; font-family: var(--typ-rubrik); font-weight: 400; line-height: 1.2; font-size: clamp(1.2rem, 1.1rem + .4vw, 1.45rem); }
+  .singlar p { margin-top: .15rem; }
+  .singlar .lank { display: flex; font-size: 1rem; }
+  @media (max-width: 63.99rem) { .singlar .lank { font-size: .875rem; gap: .4rem; } .singlar .lank :global(svg) { width: 1.1rem; height: 1.1rem; } }
+  @media (min-width: 48rem) { .singlar { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3rem 1.5rem; } }
+
+  .poster { display: grid; gap: 3rem 4rem; }
+  .poster li > p:not(.granssnitt) { margin-top: .9rem; max-width: 34rem; }
+  @media (min-width: 64rem) { .poster { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+  .hela { background: var(--papper-morkt); padding-block: var(--luft); }
+  table { width: 100%; border-collapse: collapse; margin-top: 2rem; font-family: var(--typ-granssnitt); font-size: 1.0625rem; line-height: 1.35; text-align: left; }
+  th { font-weight: 400; color: var(--dov); font-size: 1rem; }
+  th, td { padding: .7rem 1.5rem .7rem 0; vertical-align: top; border-bottom: 1px solid var(--linje); }
+  .ar { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .t a { text-decoration: none; }
+  .t a:hover { text-decoration: underline; }
+  td:last-child { color: var(--dov); padding-right: 0; }
+  @media (min-width: 48rem) { .samma { color: transparent; } }
+  @media (max-width: 47.99rem) {
+    thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    table, tbody, tr { display: block; }
+    tr { position: relative; padding: .8rem 0 .8rem 4.75rem; border-bottom: 1px solid var(--linje); }
+    td { display: inline; border: 0; padding: 0; color: var(--dov); font-size: 1rem; }
+    td.ar { position: absolute; left: 0; top: .8rem; }
+    td.t { display: block; color: var(--black); font-size: 1.0625rem; }
+    .t a::after { content: ''; position: absolute; inset: 0; }
+    td.t ~ td ~ td:not(:empty)::before { content: ', '; }
+  }
+</style>

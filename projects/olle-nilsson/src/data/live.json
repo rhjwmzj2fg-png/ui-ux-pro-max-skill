@@ -1,0 +1,73 @@
+{
+  "framtradanden": [
+    {
+      "id": "sikta-mot-stjarnorna",
+      "ar": "1994",
+      "titel": "Imagine",
+      "plats": "Sikta mot stjärnorna, TV4",
+      "datum": "Final den 25 november 1994",
+      "text": "Programmets första säsong. Olle uppträder som John Lennon, sjunger Imagine vid en vit flygel och vinner finalen.",
+      "bild": "sikta-mot-stjarnorna",
+      "url": "https://www.youtube.com/watch?v=29AHHWP4Ivg",
+      "knapp": "Se finalen på YouTube",
+      "videofil": ""
+    },
+    {
+      "id": "melodifestivalen",
+      "ar": "2003",
+      "titel": "Love Is All",
+      "plats": "Melodifestivalen, Luleå",
+      "datum": "Deltävling i Arcushallen den 1 mars 2003",
+      "text": "Liverpool slutade fyra i Luleå och gick vidare till Tittarnas val. Låten är skriven av Larry Forsberg, Sven-Inge Sjöberg och Lennart Wastesson.",
+      "bild": "melodifestivalen",
+      "url": "https://eurovisionworld.com/national/sweden/melodifestivalen-2003/liverpool-love-is-all",
+      "knapp": "Se bidraget på Eurovisionworld",
+      "videofil": ""
+    },
+    {
+      "id": "cavern-club",
+      "ar": "2005",
+      "titel": "Albumet Imagine",
+      "plats": "Cavern Club, Liverpool",
+      "datum": "2005",
+      "text": "Bandet Liverpool i staden Liverpool, på klubben där Beatles spelade i början av sextiotalet. Den här kvällen stod låtarna från Lennons Imagine på programmet.",
+      "bild": "cavern-olle",
+      "url": "https://www.youtube.com/watch?v=tBEhxaM-gaI",
+      "knapp": "Se konserten på YouTube",
+      "videofil": ""
+    },
+    {
+      "id": "moskva",
+      "ar": "2019",
+      "titel": "Beatles med symfoniorkester",
+      "plats": "Plechanovs kongresscenter, Moskva",
+      "datum": "25 januari 2019",
+      "text": "En utsåld kväll med Jurij Silantjevs akademiska stora konsertorkester och dirigenten Ulf Wadenbrandt.",
+      "bild": "moskva-gitarr",
+      "url": "",
+      "knapp": "",
+      "bilder": "moskva-2019",
+      "videofil": ""
+    },
+    {
+      "id": "watching-the-wheels",
+      "ar": "2023",
+      "titel": "Watching the Wheels",
+      "plats": "Livetagning",
+      "datum": "7 november 2023",
+      "text": "Olle sjunger John Lennons Watching the Wheels.",
+      "bild": "watching-the-wheels",
+      "url": "https://www.youtube.com/watch?v=xLisr1abIho",
+      "knapp": "Se framträdandet på YouTube",
+      "videofil": ""
+    }
+  ],
+  "merAttSe": [
+    { "titel": "Mother", "not": "Av John Lennon", "url": "https://www.youtube.com/watch?v=TARvmLkLJng" },
+    { "titel": "Woman", "not": "Av John Lennon", "url": "https://www.youtube.com/watch?v=h7jt9aRi-28" },
+    { "titel": "Any Time At All", "not": "Av Lennon och McCartney", "url": "https://www.youtube.com/watch?v=Zbj_tziLbTA" },
+    { "titel": "Humans", "not": "Liverpool, inspelad i Abbey Road Studios", "url": "https://www.youtube.com/watch?v=uTcYO2UU9mw" },
+    { "titel": "Through My Door", "not": "Olles låt från åren med 14, på hans egen kanal", "url": "https://www.youtube.com/watch?v=l8-EdcSmXM8" },
+    { "titel": "On My Piano", "not": "Text och musik av Olle", "url": "https://www.youtube.com/watch?v=3b3ILaG3KRg" }
+  ]
+}

@@ -1,0 +1,60 @@
+---
+/** Ljudspelare för egna ljudfiler. Visas bara när en låt har "ljudfil" i musik.json. */
+interface Props { fil: string; titel: string }
+const { fil, titel } = Astro.props;
+const src = fil.startsWith('/') || fil.startsWith('http') ? fil : `/ljud/${fil}`;
+---
+<div class="spelare" data-spelare data-titel={titel}>
+  <audio src={src} preload="none" controls></audio>
+  <div class="kontroller" hidden>
+    <button type="button" data-spela aria-label={`Spela ${titel}`}>
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="i-spela" d="M8 5.2v13.6L19 12z" /><path class="i-pausa" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>
+    </button>
+    <input type="range" min="0" max="100" step="0.1" value="0" aria-label={`Position i ${titel}`} />
+    <span class="tid" data-tid>0:00</span>
+  </div>
+  <p class="fel" role="status" hidden>Ljudfilen kunde inte spelas upp just nu.</p>
+</div>
+<script>
+  const f = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  document.querySelectorAll<HTMLElement>('[data-spelare]').forEach((rot) => {
+    const ljud = rot.querySelector('audio')!;
+    const knapp = rot.querySelector<HTMLButtonElement>('[data-spela]')!;
+    const rad = rot.querySelector('input')!;
+    const tid = rot.querySelector('[data-tid]')!;
+    const fel = rot.querySelector<HTMLElement>('.fel')!;
+    ljud.controls = false;
+    rot.querySelector<HTMLElement>('.kontroller')!.hidden = false;
+    let drar = false;
+    const rita = () => {
+      const l = ljud.duration || 0;
+      if (!drar) rad.value = l ? String((ljud.currentTime / l) * 100) : '0';
+      rad.setAttribute('aria-valuetext', `${f(ljud.currentTime)} av ${f(l)}`);
+      tid.textContent = l ? `${f(ljud.currentTime)} / ${f(l)}` : f(ljud.currentTime);
+      rot.classList.toggle('spelar', !ljud.paused);
+      knapp.setAttribute('aria-label', `${ljud.paused ? 'Spela' : 'Pausa'} ${rot.dataset.titel}`);
+    };
+    knapp.addEventListener('click', () => {
+      if (ljud.paused) {
+        document.querySelectorAll('audio').forEach((a) => a !== ljud && a.pause());
+        ljud.play().catch(() => { fel.hidden = false; });
+      } else ljud.pause();
+    });
+    rad.addEventListener('input', () => { drar = true; if (ljud.duration) ljud.currentTime = (Number(rad.value) / 100) * ljud.duration; });
+    rad.addEventListener('change', () => { drar = false; });
+    for (const h of ['play', 'pause', 'timeupdate', 'loadedmetadata', 'ended']) ljud.addEventListener(h, rita);
+    ljud.addEventListener('error', () => { fel.hidden = false; });
+  });
+</script>
+<style>
+  .kontroller { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) auto; align-items: center; gap: .75rem; font-family: var(--typ-granssnitt); }
+  audio { width: 100%; }
+  audio:not([controls]) { display: none; }
+  button { width: 2.75rem; height: 2.75rem; border: 1px solid currentColor; border-radius: 50%; display: grid; place-items: center; }
+  svg { width: 1.35rem; height: 1.35rem; }
+  .i-pausa, .spelar .i-spela { display: none; }
+  .spelar .i-pausa { display: inline; }
+  input { width: 100%; height: 2.75rem; margin: 0; accent-color: var(--gran); }
+  .tid { font-size: .9375rem; color: var(--dov); font-variant-numeric: tabular-nums; }
+  .fel { font-family: var(--typ-granssnitt); font-size: 1rem; }
+</style>

@@ -1,0 +1,54 @@
+{
+  "underrubrik": "Musiker, sångare och låtskrivare sedan sextiotalet",
+  "bildnot": "Imagine i Sikta mot stjärnorna, TV4, 1994",
+  "citat": "När jag var sex år gav min far mig ett dragspel och visade hur man spelar.",
+  "inledning": "Sedan kom gitarren, popbandet 14 i Finspång, åren i Stockholm med Vildkaktus och Ibis och tre decennier med Beatles musik i bandet Liverpool. Hela vägen har Olle Nilsson skrivit egna låtar, och han ger fortfarande ut nya.",
+  "genomAren": [
+    {
+      "bild": "14-gruppen-1966",
+      "ar": "1966",
+      "text": "Med popbandet 14",
+      "till": "/min-historia/#fjorton"
+    },
+    {
+      "bild": "sikta-lasse-holm",
+      "ar": "1994",
+      "text": "Med Lasse Holm i TV4",
+      "till": "/min-historia/#sikta-mot-stjarnorna"
+    },
+    {
+      "bild": "melodifestivalen",
+      "ar": "2003",
+      "text": "Melodifestivalen med Liverpool",
+      "till": "/min-historia/#love-is-all"
+    },
+    {
+      "bild": "abbey-road-skylten",
+      "ar": "",
+      "text": "Abbey Road, när Humans spelades in",
+      "till": "/min-historia/#love-is-all"
+    },
+    {
+      "bild": "cavern-olle",
+      "ar": "",
+      "text": "Cavern Club, Liverpool",
+      "till": "/min-historia/#cavern"
+    },
+    {
+      "bild": "grand-old-softies",
+      "ar": "2018",
+      "text": "Med Grand Old Softies",
+      "till": "/min-historia/#symfoniorkester"
+    },
+    {
+      "omslag": "valentines-day.jpg",
+      "alt": "Svartvit bild av Olle Nilsson på omslaget till singeln Valentine’s Day",
+      "ar": "2024",
+      "text": "Valentine’s Day",
+      "till": "/min-historia/#nya-latar"
+    }
+  ],
+  "musiktext": "Soloskivan från 1995 finns att lyssna på i sin helhet, tillsammans med singlarna från 2024 och 2026.",
+  "livebild": "moskva-vid-klaviaturen",
+  "livetext": "Från en tv-studio full av rök till en utsåld kväll med symfoniorkester."
+}

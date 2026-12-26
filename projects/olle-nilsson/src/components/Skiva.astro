@@ -1,0 +1,78 @@
+---
+import { Image } from 'astro:assets';
+import { omslag } from '../lib/bilder';
+import Ikon from './Ikon.astro';
+import Spelare from './Spelare.astro';
+interface Spar { titel: string; tid?: string; not?: string; apple?: string; spotify?: string; ljudfil?: string }
+interface Props { skiva: {
+  titel: string; ar: number | string; typ: string; omslag?: string; omslagAlt?: string; text?: string; uppgifter?: string;
+  apple?: string; appleText?: string; spotify?: string; spar?: Spar[]; extraRubrik?: string; extraSpar?: Spar[];
+} }
+const { skiva: s } = Astro.props;
+const listor = [
+  { rubrik: '', spar: s.spar ?? [], start: 1 },
+  { rubrik: s.extraRubrik ?? '', spar: s.extraSpar ?? [], start: (s.spar?.length ?? 0) + 1 },
+].filter((l) => l.spar.length);
+---
+<article class:list={['skiva', !s.omslag && 'utan-omslag']}>
+  <div class="om">
+    {s.omslag && <Image src={omslag(s.omslag)} alt={s.omslagAlt ?? `Omslaget till ${s.titel}`} widths={[400, 640, 960, 1200]} sizes="(min-width: 64rem) 30rem, (min-width: 40rem) 40vw, 92vw" format="webp" quality={82} />}
+  </div>
+  <div class="text">
+    <h3>{s.titel}</h3>
+    <p class="granssnitt dov">{s.typ}, {s.ar}</p>
+    {s.text && <p class="beskrivning">{s.text}</p>}
+    {(s.apple || s.spotify) && (
+      <p class="lankar">
+        {s.apple && <a class="lank" href={s.apple} rel="noopener"><Ikon id="applemusic" />{s.appleText ?? 'Öppna i Apple Music'}</a>}
+        {s.spotify && <a class="lank" href={s.spotify} rel="noopener"><Ikon id="spotify" />Öppna i Spotify</a>}
+      </p>
+    )}
+    {listor.map((l) => (
+      <>
+        {l.rubrik && <h4>{l.rubrik}</h4>}
+        <ol start={l.start} class="spar">
+          {l.spar.map((x, i) => (
+            <li>
+              <span class="nr" aria-hidden="true">{l.start + i}</span>
+              <span class="titel">{x.titel}{x.not && <span class="dov not">{x.not}</span>}</span>
+              {x.tid && <span class="tid">{x.tid}</span>}
+              <span class="ut">
+                {x.apple && <a href={x.apple} rel="noopener" aria-label={`Öppna ${x.titel} i Apple Music`} title="Öppna i Apple Music"><Ikon id="applemusic" /></a>}
+                {x.spotify && <a href={x.spotify} rel="noopener" aria-label={`Öppna ${x.titel} i Spotify`} title="Öppna i Spotify"><Ikon id="spotify" /></a>}
+              </span>
+              {x.ljudfil && <div class="spela"><Spelare fil={x.ljudfil} titel={x.titel} /></div>}
+            </li>
+          ))}
+        </ol>
+      </>
+    ))}
+    {s.uppgifter && <p class="granssnitt dov uppgifter">{s.uppgifter}</p>}
+  </div>
+</article>
+<style>
+  .skiva { display: grid; gap: 1.75rem clamp(2rem, 5vw, 5rem); }
+  .om :global(img) { width: 100%; }
+  h3 { font-size: var(--st-2); }
+  h3 + p { margin-top: .5rem; }
+  .beskrivning { margin-top: 1.25rem; max-width: 38rem; }
+  .lankar { margin-top: 1rem; }
+  h4 { font-family: var(--typ-granssnitt); font-size: 1.0625rem; font-weight: 600; margin-top: 2.5rem; line-height: 1.35; }
+  .spar { margin-top: 1.25rem; border-top: 1px solid var(--linje); font-family: var(--typ-granssnitt); font-size: 1.0625rem; line-height: 1.35; }
+  .spar li { display: grid; grid-template-columns: 2.1rem minmax(0, 1fr) auto auto; align-items: center; column-gap: .5rem; min-height: 3rem; border-bottom: 1px solid var(--linje); }
+  .nr, .tid { color: var(--dov); font-variant-numeric: tabular-nums; }
+  .titel { padding-block: .55rem; }
+  .not { display: block; font-size: .9375rem; }
+  .ut { display: flex; margin-right: -.6rem; }
+  .ut a { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; }
+  .ut a + a { margin-left: -.25rem; }
+  .ut :global(svg) { width: 1.3rem; height: 1.3rem; }
+  .ut a:hover { color: var(--gran); }
+  .spela { grid-column: 2 / -1; padding-bottom: .5rem; }
+  .uppgifter { margin-top: 1.25rem; max-width: 38rem; }
+  @media (min-width: 40rem) {
+    .skiva { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+    .om :global(img) { position: sticky; top: 2rem; }
+  }
+  @media (max-width: 39.99rem) { .utan-omslag .om { display: none; } }
+</style>

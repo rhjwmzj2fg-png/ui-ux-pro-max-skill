@@ -1,0 +1,91 @@
+---
+import '../styles/global.css';
+import { Font } from 'astro:assets';
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import webb from '../data/webbplats.json';
+import lankar from '../data/lankar.json';
+import Huvud from '../components/Huvud.astro';
+import Fot from '../components/Fot.astro';
+import { bild } from '../lib/bilder';
+
+interface Props {
+  titel?: string;
+  beskrivning?: string;
+  delningsbild?: ImageMetadata;
+  delningsalt?: string;
+  huvudOverBild?: boolean;
+  morktHuvud?: boolean;
+  dolj?: boolean;
+}
+const std = bild('sikta-mot-stjarnorna');
+const {
+  titel,
+  beskrivning = webb.beskrivning,
+  delningsbild = std.src,
+  delningsalt = std.alt,
+  huvudOverBild = false,
+  morktHuvud = false,
+  dolj = false,
+} = Astro.props;
+
+const helTitel = titel ? `${titel} – ${webb.namn}` : webb.titel;
+const og = await getImage({ src: delningsbild, width: 1200, height: 630, fit: 'cover', position: 'top', format: 'jpeg', quality: 84 });
+const kanonisk = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+const absolut = (s: string) => (Astro.site ? new URL(s, Astro.site).href : s);
+const start = Astro.url.pathname === '/';
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: webb.namn,
+  jobTitle: ['Musiker', 'Sångare', 'Låtskrivare'],
+  birthDate: '1946',
+  birthPlace: { '@type': 'Place', name: 'Söderköping' },
+  nationality: 'SE',
+  ...(Astro.site ? { url: Astro.site.href } : {}),
+  sameAs: [...lankar.sociala, ...lankar.musik].map((l) => l.url),
+};
+---
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <title>{helTitel}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={beskrivning} />
+    <meta name="theme-color" content={start || morktHuvud ? '#120a05' : '#eceae4'} />
+    <meta name="format-detection" content="telephone=no" />
+    {(dolj || !Astro.site) && <meta name="robots" content="noindex" />}
+    {kanonisk && !dolj && <link rel="canonical" href={kanonisk} />}
+    <meta property="og:type" content={start ? 'profile' : 'website'} />
+    <meta property="og:locale" content="sv_SE" />
+    <meta property="og:site_name" content={webb.namn} />
+    <meta property="og:title" content={helTitel} />
+    <meta property="og:description" content={beskrivning} />
+    {kanonisk && <meta property="og:url" content={kanonisk} />}
+    <meta property="og:image" content={absolut(og.src)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={delningsalt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <Font cssVariable="--typ-rubrik" preload />
+    <Font cssVariable="--typ-text" preload={[{ style: 'normal' }]} />
+    <Font cssVariable="--typ-granssnitt" preload />
+    <slot name="huvud" />
+    {start && <script type="application/ld+json" set:html={JSON.stringify(person)} />}
+  </head>
+  <body>
+    <a class="hoppa" href="#innehall">Hoppa till innehållet</a>
+    <Huvud overBild={huvudOverBild} morkt={morktHuvud} />
+    <main id="innehall" tabindex="-1">
+      <slot />
+    </main>
+    <Fot />
+  </body>
+</html>
+<style is:global>
+  main:focus { outline: none; }
+</style>

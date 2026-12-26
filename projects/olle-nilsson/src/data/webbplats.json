@@ -1,0 +1,13 @@
+{
+  "namn": "Olle Nilsson",
+  "adress": "",
+  "titel": "Olle Nilsson – musiker, sångare och låtskrivare",
+  "beskrivning": "Olle Nilssons egen webbplats. Från popbandet 14 på sextiotalet, via Vildkaktus, Ibis och Liverpool, till egna låtar och nya skivor. Berättelsen, musiken, bilderna och framträdandena.",
+  "menyn": [
+    { "text": "Hem", "till": "/" },
+    { "text": "Min historia", "till": "/min-historia/" },
+    { "text": "Musik", "till": "/musik/" },
+    { "text": "Live", "till": "/live/" },
+    { "text": "Bilder", "till": "/bilder/" }
+  ]
+}

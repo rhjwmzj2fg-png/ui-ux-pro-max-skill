@@ -1,0 +1,14 @@
+---
+interface Props { kalla: string }
+---
+<figure class="citat">
+  <blockquote><slot /></blockquote>
+  <figcaption>{Astro.props.kalla}</figcaption>
+</figure>
+<style>
+  blockquote { font-family: var(--typ-rubrik); font-size: var(--st-3); line-height: 1.35; }
+  blockquote :global(p + p) { margin-top: .6em; }
+  blockquote :global(p:first-child)::before { content: '”'; margin-left: -.42em; }
+  blockquote :global(p:last-child)::after { content: '”'; }
+  figcaption { margin-top: .8rem; }
+</style>

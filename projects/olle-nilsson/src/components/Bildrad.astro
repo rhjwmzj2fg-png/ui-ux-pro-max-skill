@@ -1,0 +1,29 @@
+---
+import Foto from './Foto.astro';
+import { bild } from '../lib/bilder';
+interface Props { bilder: string[]; plats?: 'full' | 'hoger' | 'text' }
+/** Två till fyra bilder i rad med samma höjd. */
+const { bilder, plats = 'full' } = Astro.props;
+const lista = bilder.map((id) => { const b = bild(id); return { id, kvot: b.src.width / b.src.height }; });
+const bredast = lista.reduce((m, b, i) => (b.kvot > lista[m].kvot ? i : m), 0);
+const summa = lista.reduce((s, b) => s + b.kvot, 0);
+---
+<div class:list={['bildrad', `foto--${plats}`]} data-antal={lista.length}>
+  {lista.map((b, i) => (
+    <div class:list={[i === bredast && 'bredast']} style={`--kvot:${b.kvot.toFixed(3)}`}>
+      <Foto id={b.id} plats="fri" sizes={`(min-width: 40rem) ${Math.round((b.kvot / summa) * (plats === 'text' ? 50 : 88))}vw, 92vw`} />
+    </div>
+  ))}
+</div>
+<style>
+  .bildrad { display: grid; gap: 1.75rem clamp(.75rem, 1.5vw, 1.25rem); }
+  .bildrad :global(.foto) { max-width: none; }
+  @media (max-width: 39.99rem) {
+    .bildrad[data-antal='3'], .bildrad[data-antal='4'] { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    .bildrad[data-antal='3'] > .bredast { grid-column: 1 / -1; order: -1; }
+  }
+  @media (min-width: 40rem) {
+    .bildrad { display: flex; }
+    .bildrad > div { flex: var(--kvot) 1 0; min-width: 0; }
+  }
+</style>

@@ -1,0 +1,11 @@
+---
+/** Videospelare för egna filmer. Visas bara när "videofil" är ifylld i live.json. */
+interface Props { fil: string; titel: string; affisch?: string }
+const { fil, titel, affisch } = Astro.props;
+const src = fil.startsWith('/') || fil.startsWith('http') ? fil : `/video/${fil}`;
+---
+<video controls playsinline preload="none" poster={affisch} aria-label={titel}>
+  <source src={src} />
+  <a href={src}>Öppna filmen</a>
+</video>
+<style>video { width: 100%; background: var(--scen); }</style>

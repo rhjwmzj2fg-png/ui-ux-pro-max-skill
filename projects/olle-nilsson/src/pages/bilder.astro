@@ -1,0 +1,52 @@
+---
+import { Image, getImage } from 'astro:assets';
+import Bas from '../layouts/Bas.astro';
+import Ljusbord from '../components/Ljusbord.astro';
+import { bilder, ankare, bild } from '../lib/bilder';
+const perioder = [...new Set(bilder.map((b) => b.period))];
+const grupper = await Promise.all(perioder.map(async (p) => ({
+  namn: p, id: ankare(p),
+  bilder: await Promise.all(bilder.filter((b) => b.period === p).map(async (b) => ({
+    ...b, kvot: b.src.width / b.src.height,
+    stor: await getImage({ src: b.src, width: Math.min(b.src.width, 1920), format: 'webp', quality: 84 }),
+  }))),
+})));
+---
+<Bas titel="Bilder" beskrivning="Fotografier, skivomslag och löpsedlar från Olle Nilssons liv i musiken, från 14 år 1966 till Moskva 2019." delningsbild={bild('abbey-road-skylten').src} delningsalt={bild('abbey-road-skylten').alt}>
+  <div class="yta ingang">
+    <h1>Bilder</h1>
+    <ul class="genvagar granssnitt">{grupper.map((g) => <li><a href={`#${g.id}`}>{g.namn}</a></li>)}</ul>
+  </div>
+  {grupper.map((g) => (
+    <section class="yta period" id={g.id} aria-labelledby={`${g.id}-rubrik`}>
+      <h2 id={`${g.id}-rubrik`}>{g.namn}</h2>
+      <ul class="vagg">
+        {g.bilder.map((b) => (
+          <li style={`--kvot:${b.kvot.toFixed(3)}`}>
+            <a href={b.stor.src} data-ljusbord data-text={b.bildtext} data-kredit={b.kredit} data-b={b.stor.attributes.width} data-h={b.stor.attributes.height}>
+              <Image src={b.src} alt={b.alt} widths={[320, 480, 720, 1080].filter((w) => w <= b.src.width)} sizes={`(min-width: 40rem) ${Math.round(b.kvot * 22)}rem, 92vw`} format="webp" quality={78} />
+            </a>
+            <p class="granssnitt dov">{b.bildtext}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+  <p class="yta granssnitt dov slutrad">Vet du vem som tog någon av bilderna? Uppgifterna finns under <a href="/kallor/">Källor och bildkrediter</a>.</p>
+  <Ljusbord />
+</Bas>
+<style>
+  .ingang { padding-block: clamp(2rem, 6vw, 5rem) 0; display: grid; gap: 1.5rem 4rem; }
+  .genvagar { display: flex; flex-wrap: wrap; column-gap: 1.75rem; }
+  .genvagar a { display: inline-block; padding: .55rem 0; text-decoration-color: color-mix(in srgb, currentColor 38%, transparent); }
+  .period { padding-top: clamp(4rem, 8vw, 7rem); scroll-margin-top: 0; }
+  .vagg { display: grid; gap: 2rem; margin-top: 1.75rem; }
+  .vagg :global(img) { width: 100%; background: var(--papper-morkt); }
+  .vagg a { display: block; cursor: zoom-in; }
+  .vagg p { margin-top: .6rem; text-wrap: pretty; max-width: 34rem; }
+  @media (min-width: 40rem) {
+    .vagg { display: flex; flex-wrap: wrap; gap: 2.25rem 1.25rem; }
+    .vagg li { flex: var(--kvot) 1 calc(var(--kvot) * 17rem); max-width: calc(var(--kvot) * 25rem); }
+  }
+  .slutrad { padding-block: var(--luft); }
+</style>

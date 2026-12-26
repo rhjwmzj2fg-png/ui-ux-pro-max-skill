@@ -1,0 +1,21 @@
+---
+import { Image } from 'astro:assets';
+import { omslag } from '../lib/bilder';
+interface Props { skivor: { omslag: string; titel: string; ar: string; till: string }[] }
+---
+<ul class="skivor foto--text" data-antal={Astro.props.skivor.length}>
+  {Astro.props.skivor.map((s) => (
+    <li><a href={s.till}>
+      <Image src={omslag(s.omslag)} alt={`Omslaget till ${s.titel}`} widths={[240, 400, 640]} sizes="(min-width: 64rem) 14rem, 44vw" format="webp" quality={80} />
+      <span class="granssnitt"><span class="dov">{s.ar}</span> {s.titel}</span>
+    </a></li>
+  ))}
+</ul>
+<style>
+  .skivor { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 42%), 1fr)); gap: 1.5rem 1rem; }
+  .skivor[data-antal='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  a { text-decoration: none; display: block; }
+  a:hover .granssnitt { text-decoration: underline; text-underline-offset: .22em; }
+  .skivor :global(img) { width: 100%; }
+  .granssnitt { display: block; margin-top: .6rem; }
+</style>

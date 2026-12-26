@@ -1,0 +1,14 @@
+---
+import { Image } from 'astro:assets';
+import { omslag } from '../lib/bilder';
+interface Props { fil: string; alt: string; text?: string; till: string }
+const { fil, alt, text, till } = Astro.props;
+---
+<figure class="foto--text omslag">
+  <a href={till}><Image src={omslag(fil)} alt={alt} widths={[480, 720, 960, 1200]} sizes="(min-width: 64rem) 42rem, 92vw" format="webp" quality={82} /></a>
+  {text && <figcaption>{text}</figcaption>}
+</figure>
+<style>
+  .omslag :global(img) { width: 100%; }
+  figcaption { margin-top: .7rem; }
+</style>

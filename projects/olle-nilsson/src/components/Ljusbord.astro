@@ -1,0 +1,88 @@
+---
+---
+<dialog class="ljusbord" id="ljusbord" aria-label="Bildvisning">
+  <figure>
+    <img alt="" />
+    <figcaption aria-live="polite"><span data-text></span> <span class="kredit" data-kredit></span></figcaption>
+  </figure>
+  <div class="knappar">
+    <button type="button" data-fore>Föregående</button>
+    <span data-rakna></span>
+    <button type="button" data-nasta>Nästa</button>
+    <button type="button" data-stang>Stäng</button>
+  </div>
+</dialog>
+<script>
+  const d = document.querySelector<HTMLDialogElement>('#ljusbord');
+  const lista = [...document.querySelectorAll<HTMLAnchorElement>('a[data-ljusbord]')];
+  if (d && lista.length) {
+    const img = d.querySelector('img')!;
+    const text = d.querySelector('[data-text]')!;
+    const kredit = d.querySelector('[data-kredit]')!;
+    const rakna = d.querySelector('[data-rakna]')!;
+    let nu = 0;
+    const visa = (i: number) => {
+      nu = (i + lista.length) % lista.length;
+      const a = lista[nu];
+      const liten = a.querySelector('img');
+      img.width = Number(a.dataset.b);
+      img.height = Number(a.dataset.h);
+      img.style.setProperty('--b', a.dataset.b ?? '1');
+      img.style.setProperty('--h', a.dataset.h ?? '1');
+      img.src = a.href;
+      img.alt = liten?.alt ?? '';
+      text.textContent = a.dataset.text ?? '';
+      kredit.textContent = a.dataset.kredit ?? '';
+      rakna.textContent = `${nu + 1} av ${lista.length}`;
+      for (const steg of [1, -1]) new Image().src = lista[(nu + steg + lista.length) % lista.length].href;
+    };
+    const stang = () => d.close();
+    lista.forEach((a, i) => a.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      visa(i);
+      d.showModal();
+      document.documentElement.style.overflow = 'hidden';
+    }));
+    d.querySelector('[data-fore]')!.addEventListener('click', () => visa(nu - 1));
+    d.querySelector('[data-nasta]')!.addEventListener('click', () => visa(nu + 1));
+    d.querySelector('[data-stang]')!.addEventListener('click', stang);
+    d.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') visa(nu - 1);
+      if (e.key === 'ArrowRight') visa(nu + 1);
+    });
+    d.addEventListener('close', () => {
+      document.documentElement.style.overflow = '';
+      img.removeAttribute('src');
+      const a = lista[nu];
+      a.focus({ preventScroll: true });
+      a.scrollIntoView({ block: 'nearest' });
+    });
+    d.addEventListener('click', (e) => { if (e.target === d || (e.target as HTMLElement).tagName === 'FIGURE') stang(); });
+    let x0 = 0, y0 = 0, fingrar = 0;
+    d.addEventListener('touchstart', (e) => { fingrar = e.touches.length; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    d.addEventListener('touchend', (e) => {
+      if (fingrar !== 1 || (window.visualViewport?.scale ?? 1) > 1.05) return;
+      const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) visa(nu + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+  }
+</script>
+<style>
+  .ljusbord {
+    position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0;
+    padding: clamp(1rem, 3vw, 2.5rem) clamp(1rem, 3vw, 2.5rem) .5rem; background: var(--scen); color: var(--elfenben); font-family: var(--typ-granssnitt); font-size: 1rem;
+    touch-action: pan-y pinch-zoom;
+  }
+  .ljusbord[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; animation: fram .2s ease-out; }
+  .ljusbord::backdrop { background: var(--scen); }
+  @keyframes fram { from { opacity: 0; } }
+  figure { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; justify-items: center; gap: 1rem; }
+  img { width: auto; height: auto; max-width: 100%; max-height: 100%; align-self: center; object-fit: contain; min-height: 0; }
+  figcaption { color: var(--elfenben); text-align: center; max-width: 44rem; line-height: 1.45; }
+  .kredit { color: var(--elfenben-dov); }
+  .knappar { display: flex; justify-content: center; align-items: center; gap: clamp(1rem, 4vw, 2.25rem); padding-top: .5rem; }
+  .knappar button { min-height: 3rem; padding: 0 .25rem; }
+  .knappar button:hover { text-decoration: underline; text-underline-offset: .3em; }
+  .knappar span { color: var(--elfenben-dov); font-variant-numeric: tabular-nums; min-width: 4.5rem; text-align: center; }
+</style>
