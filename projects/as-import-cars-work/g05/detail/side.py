@@ -153,7 +153,7 @@ def gaps(c, O):
     from front import ruled; up = np.array([0, 0, 1.])
     Q = seams(c)
     for k, (xa, ha, xb, hb, (z0, z1)) in Q.items():
-        z = np.linspace(z0-(8 if k != 'C' else 0), z1+4, 140); d = GAPA if k == 'A' else 0; w = 2.2; X = np.stack([np.c_[xa(z)-5., z, ha(z)-w-.6], np.c_[xa(z)+d+.2, z, ha(z)-w], np.c_[xb(z)+.6, z, hb(z)-w]]); two(O, {'A': 'Gap_Fender', 'B': 'Gap_Door', 'C': 'Gap_Quarter'}[k], 'lamp_seal', out(L.facing(ruled(X, np.gradient(X, axis=0)), up)))
+        z = np.linspace(z0-(8 if k != 'C' else 0), z1+4, 140); d = GAPA if k == 'A' else 0; w = 2.2; X = np.stack([np.c_[xa(z)-5., z, ha(z)-w-.6], np.c_[xa(z)+d+.2, z, ha(z)-w], np.c_[xb(z)+.6, z, hb(z)-w]]); two(O, {'A': 'Gap_Fender', 'B': 'Gap_Door', 'C': 'Gap_Quarter'}[k], 'gap', out(L.facing(ruled(X, np.gradient(X, axis=0)), up)))
     # кромка крыла: последние 6 мм панели и её загиб сдвигаются к двери
     import asm; xa, _, _, _, (z0, z1) = Q['A']; D = asm.smooth(c, (410,), 4, True); P = loc(D['P']); z = P[..., 1]; e = xa(np.clip(z, z0, z1)); t = np.clip((P[..., 0]-(e-6.5))/6., 0, 1)*np.clip((1078-z)/24, 0, 1)*(P[..., 2] > 860); P[..., 0] += GAPA*t*(P[..., 0] < e+3); two(O, 'Body', 'paint', out(dict(P=P, N=np.stack([D['N'][..., 0], D['N'][..., 2], -D['N'][..., 1]], -1), uv=P[..., :2])), one=True)
 def main(c, O, ic): sill(c, O); breather(c, O); gaps(c, O)
