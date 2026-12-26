@@ -34,7 +34,12 @@ def surface(car):
     k = hashlib.sha1((open(__file__).read().split('def surface')[0]).encode()).hexdigest()[:10]; f = os.path.join(C.X, 'cache', 'roofz-%s.npz' % k)
     if os.path.exists(f): z = np.load(f); a = z['x'], z['y'], z['z']
     else: a = field(car); np.savez(f, x=a[0], y=a[1], z=a[2])
-    S = RectBivariateSpline(*a, kx=3, ky=3); return lambda u, v: -S.ev(-np.asarray(v, float)*m, -np.asarray(u, float)*m)     # h(u, v), мм
+    S = RectBivariateSpline(*a, kx=3, ky=3); h = lambda u, v: -S.ev(-np.asarray(v, float)*m, -np.asarray(u, float)*m); f = lambda t: np.clip(t, 0, 1)**2*(3-2*np.clip(t, 0, 1))
+    def G(u, v):                                   # h(u, v), мм; вдоль люка две складки с полочкой между ними (фото 10)
+        u, v = np.broadcast_arrays(np.asarray(u, float), np.asarray(v, float)); a, q, r = np.abs(u), np.sign(u), h(u, v); w = f((a-435)/5)*f((465-a)/5)*f((-v-1462)/50)*f((2960+v)/80)
+        if not np.any(w > 0): return r
+        b, c = h(437*q, v), h(463*q, v); return r+w*(b+(c-b)*(.5*f((a-440)/8)+.5*f((a-452.5)/8.5))-r)
+    return G
 
 sm = lambda t: np.clip(t, 0, 1)**2*(3-2*np.clip(t, 0, 1)); side = lambda P, g: L.ccw(np.asarray(P, float)*[g, 1]); buf = ohc.buf
 def lay(D, g): return put(L.drape(D, g, 1e-2))
@@ -63,7 +68,7 @@ def handle(O, G, H, g, n):
     N = 170; q = np.linspace(0, 1, N); a = lambda P, K: (lambda e: np.c_[np.interp(K, e, P[:, 0]), np.interp(K, e, P[:, 1])])(np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]/np.linalg.norm(np.diff(P, axis=0), axis=1).sum())
     lo, li = np.linalg.norm(np.diff(out, axis=0), axis=1).sum(), np.linalg.norm(np.diff(inn, axis=0), axis=1).sum(); so = np.interp(q, [0, .2, .8, 1], [0, 66/lo, 1-66/lo, 1]); si = np.interp(q, [0, .2, .8, 1], [0, 40/li, 1-40/li, 1]); k = 21; ker = lambda t: np.convolve(np.pad(t, k//2, mode='reflect', reflect_type='odd'), np.ones(k)/k, 'valid'); Po, Pi = a(out, ker(so)), a(inn, ker(si)); d = Pi-Po; wd = np.linalg.norm(d, axis=1); d /= wd[:, None]
     fade = sm((q-.13)/.10)*sm((.87-q)/.10); lin = np.minimum(np.arange(N), N-1-np.arange(N))*1.; e = np.minimum(np.r_[0, np.cumsum(np.linalg.norm(np.diff((Po+Pi)/2, axis=0), axis=1))], 1e9); e = np.minimum(e, e[-1]-e); drop = np.where(e < 2.2, 2.2-np.sqrt(np.maximum(2.2**2-(2.2-np.minimum(e, 2.2))**2, 0)), 0); X = []
-    for t, h, gr in ((0, -17, 0), (0, -5.5, 0), (.25, -3.4, 0), (.9, -1.7, 0), (2., -.1, 0), (3.2, 1.2, 0), (4.2, 2.1, 0), (4.8, 2.6, -.15), (5.2, 2.9, -.9), (5.7, 3.1, -1.5), (6.2, 3.3, -.9), (6.7, 3.5, -.15), (7.6, 3.8, 0), (.4, 4.1, 0), (.7, 4.1, 0), (-2.6, 3.9, 0), (-1.5, 3.4, 0), (-.7, 2.5, 0), (-.2, 1.2, 0), (0-1e-6, -.6, 0), (0-1e-6, -15, 0)):
+    for t, h, gr in ((0, -17, 0), (0, -5.5, 0), (.25, -3.4, 0), (.9, -1.7, 0), (2., -.1, 0), (3.2, 1.2, 0), (3.9, 1.9, 0), (4.35, 2.3, -.35), (4.7, 2.5, -1.5), (5.3, 2.8, -2.7), (6.0, 3.1, -2.7), (6.6, 3.3, -1.5), (7.0, 3.5, -.35), (7.6, 3.8, 0), (.4, 4.1, 0), (.7, 4.1, 0), (-2.6, 3.9, 0), (-1.5, 3.4, 0), (-.7, 2.5, 0), (-.2, 1.2, 0), (0-1e-6, -.6, 0), (0-1e-6, -15, 0)):
         t = np.full(N, t) if t == 0 or t >= .75 else (7.6+(wd-10.2)*(t/1.0) if t > 0 and t in (.4, .7) else (wd+t if t < 0 else np.full(N, t))); hh = h+gr*fade if h > -12 else np.full(N, h*1.); foot = (1-fade)*np.clip((h+3)/6, 0, 1)*1.6; X.append(np.c_[Po+d*np.minimum(t, wd)[:, None], np.maximum(hh-foot-drop*(h > -12), -17)])
     X = np.array(X); c = X.copy(); X = np.concatenate([np.dstack([c[:, :1, :2], np.minimum(c[:, :1, 2:], -16)]), c, np.dstack([c[:, -1:, :2], np.minimum(c[:, -1:, 2:], -16)])], 1); X[..., 0] *= g
     D = L.facing(L.autosmooth(L.subdiv(L.surf(X), 1), 38.), lambda q: q-[495*g, vm, -30]); O.add('Handle_'+n, 'grip', lay(D, G))
@@ -87,7 +92,7 @@ def lamp(O, G, g, n):
     LH.append(M(np.array(Polygon(fr).buffer(.7).exterior.coords)[:-1])); O.add(o, 'grip', pl(M(fr), F, 0, -12, 1.5, [M(wi)], 1.6, hb=.9)); O.add(o, 'black', pl(M(L.rect(26, 88, 3)), F, -5.5, -7, .3, step=6))
     for y0, y1, k in ((-41, -26.3, -1), (25.6, 41.5, 1)): O.add(o, 'plastic', pl(M(R([(-10, y0), (9.2, y0), (9.2, y1), (-10, y1)], [3.4 if k < 0 else .5, 3.4 if k < 0 else .5, .5 if k < 0 else 3.4, .5 if k < 0 else 3.4], 5)), F, -1.4, -6, .7, step=2))
     for y in (-25.3, 24.6): O.add(o, 'satin_silver', pl(M(L.rect(19.6, 1.1, 0, (-.4, y))), F, -.9, -5, .3, step=2))
-    O.add(o, 'lamp_rim', pl(M(L.rect(19.4, 47.6, 1.2, (-.4, -.35))), F, -2.0, -6, .8, step=2)); [O.add(o, 'lamp_hot', pl(M(L.rect(11.5, 13.5, 3.4, (-.4, y))), F, -1.85, -4, .3, step=2)) for y in (-11.8, 11.2)]
+    O.add(o, 'lamp_lens', pl(M(L.rect(19.4, 47.6, 1.2, (-.4, -.35))), F, -2.0, -6, .8, step=2)); [O.add(o, 'lamp_hot', pl(M(L.rect(11.5, 13.5, 3.4, (-.4, y))), F, -1.85, -4, .3, step=2)) for y in (-11.8, 11.2)]
     for y, S in ((-33.6, ohc.RAY), (33.4, ohc.CAB)):
         S2 = [(np.asarray(p)*.95, w) for p, w in S]; q = shapely.unary_union([LineString(-np.asarray(p)).buffer(w/2, quad_segs=5) if w else Polygon(-np.asarray(p)) for p, w in S2]); q = q.geoms if hasattr(q, 'geoms') else [q]
         for s in q: O.add(o, 'print', lay(L.flat(M(np.array(s.exterior.coords)[:-1]+[0, y]), -1.25, [M(np.array(h.coords)[:-1]+[0, y]) for h in s.interiors]), F))
@@ -95,34 +100,38 @@ def lamp(O, G, g, n):
 def pano(O, G, OP):
     """стенки проёма: спереди и сзади ткань и уплотнитель, по бокам серебристая полоса и направляющие"""
     p = L.resample(np.vstack([OP, OP[:1]]), 6.)[:-1]; o = 'Roof_Liner_Pano'
-    for sg, mat in ((-1, 'roof'), (1, 'roof')):
-        c = p[p[:, 1] < -2540] if sg < 0 else p[p[:, 1] > -1510]; c = c[np.argsort(c[:, 0])] if True else c; k = np.argsort(np.arctan2(c[:, 0], sg*(c[:, 1]+(2500 if sg < 0 else 1550)))); c = c[k]; m_, _ = L.vn2(L.ccw(p)); X = []; T = L.unit(np.gradient(c, axis=0)); nn = np.c_[-T[:, 1], T[:, 0]]; nn *= np.sign((nn*(c-[0, -2025])).sum(1))[:, None]; z = G(c[:, 0], c[:, 1])
-        e = 1.; Gn = L.unit(np.c_[-(G(c[:, 0]+e, c[:, 1])-G(c[:, 0]-e, c[:, 1]))/2, -(G(c[:, 0], c[:, 1]+e)-G(c[:, 0], c[:, 1]-e))/2, np.ones(len(c))]); b0 = np.c_[c, z]; X = [b0-Gn*5., b0-Gn*9., b0-Gn*12.5]
-        for a, h in ((.8, -10), (2.2, -24), (4., -38), (7, -51)): X.append(X[2]+np.c_[nn*a, np.full(len(c), h)])
-        O.add(o, mat, put(L.facing(L.surf(np.array(X)), lambda q: np.c_[-q[:, 0], -2025-q[:, 1], 0*q[:, 0]])))
+    for sg in (-1, 1):
+        c = p[p[:, 1] < -2540] if sg < 0 else p[p[:, 1] > -1510]; c = c[np.argsort(np.arctan2(c[:, 0], sg*(c[:, 1]+(2500 if sg < 0 else 1550))))]; T = L.unit(np.gradient(c, axis=0)); nn = np.c_[-T[:, 1], T[:, 0]]; nn *= np.sign((nn*(c-[0, -2025])).sum(1))[:, None]; z = G(c[:, 0], c[:, 1])
+        e = 1.; Gn = L.unit(np.c_[-(G(c[:, 0]+e, c[:, 1])-G(c[:, 0]-e, c[:, 1]))/2, -(G(c[:, 0], c[:, 1]+e)-G(c[:, 0], c[:, 1]-e))/2, np.ones(len(c))]); b0 = np.c_[c, z]; X2 = b0-Gn*12.5; wf = sm((sg*(c[:, 1]+(2580 if sg < 0 else 1487)))/36); wall = lambda R, mat, k=slice(None), soft=False: O.add(o, mat, put(L.facing(L.surf(np.array([r[k] for r in R]), cv=False), lambda q: np.c_[-q[:, 0], -2025-q[:, 1], 0*q[:, 0]])))
+        at = lambda a, h, s=6.: X2+np.c_[nn*(a+s*(1-wf))[:, None], np.full(len(c), 12.5-h)]; roll = [b0-Gn*5., b0-Gn*9., X2]
+        if sg < 0: k = np.abs(c[:, 0]) < 357; full = roll+[at(.8, 22), at(2.2, 36), at(4, 50), at(7, 64)]; wall(full, 'roof', k); k1 = c[:, 0] < -352; k2 = c[:, 0] > 352; [wall(full, 'plastic', q) for q in (k1, k2)]
+        else:
+            wall(roll+[at(.3, 14), at(4, 15.5)], 'roof'); wall([at(4, 15.5), at(9, 16.5), at(9, 31), at(5.5, 31.6)], 'black')
+            t = np.radians(np.linspace(-70, 70, 9)); wall([at(6, 31)]+[at(5.6-3.0*np.cos(x)**.6, 43+12.2*np.sin(x)/np.sin(np.radians(70))) for x in t]+[at(6, 55.4)], 'plastic'); wall([at(6, 55.4), at(8, 56), at(8, 60), at(3.5, 60.5), at(3.5, 73)], 'black')
     v = np.linspace(-1452, -2599, 90); z = G(np.full(90, 381.), v); z = np.polyval(np.polyfit(v, z, 4), v)
     for g in (1, -1):
         def strip(pts, mat, soft=()):
             Q = np.array([np.c_[np.full(90, (381+a)*g), v, z-h] for a, h in pts]); O.add(o, mat, put(L.facing(L.loft(Q, soft, closed=False), lambda q: np.c_[-q[:, 0], 0*q[:, 0], np.full(len(q), 120.)])))
-        strip([(4, 1), (-1.2, 1.2), (-2.0, 1.9), (-2.0, 5.4), (-1.3, 6.2), (2.5, 6.4)], 'satin_silver', (1, 2, 3, 4)); strip([(2.5, 6.4), (5, 6.6), (5, 8.4), (1, 8.6)], 'black'); strip([(1, 8.6), (-1.6, 9.0), (-2.4, 10.2), (-2.0, 14.6), (-1, 15.4), (2, 15.6)], 'plastic_smooth', (1, 2, 3, 4)); strip([(2, 15.6), (5, 15.8), (5, 18.4), (1, 18.6)], 'black')
-        strip([(1, 18.6), (-1, 18.9), (-2.2, 20.2), (-2.8, 24), (-2.4, 30), (-.8, 36), (.4, 39.2), (3, 40)], 'plastic', (1, 2, 3, 4, 5, 6)); strip([(3, 40), (6, 40.4), (6, 45), (3, 45.4)], 'black'); strip([(3, 45.4), (1.4, 46), (1.0, 47.4), (1.6, 52), (3, 53), (7, 53.4)], 'plastic', (1, 2, 3, 4)); strip([(7, 53.4), (9, 54), (9, 64)], 'black')
+        strip([(4, .9), (-1.3, 1.0), (-2.0, 1.6), (-2.0, 4.1), (-1.5, 4.7), (.3, 4.8)], 'satin_silver', (1, 2, 3, 4)); strip([(.3, 4.8), (.6, 5.0), (.3, 5.3)], 'black'); strip([(.3, 5.3), (-1.2, 5.4), (-1.5, 5.8), (-.4, 9.4), (0, 9.8), (2.5, 9.9)], 'satin_graphite', (1, 2, 3, 4)); strip([(2.5, 9.9), (5, 10), (5, 11.4), (1, 11.5)], 'black')
+        strip([(1, 11.5), (-1.4, 11.7), (-2.1, 12.4), (-2.0, 14.6), (-1.2, 15.3), (2, 15.5)], 'plastic_smooth', (1, 2, 3, 4)); strip([(2, 15.5), (5, 15.8), (5, 18.4), (1, 18.6)], 'black')
+        strip([(1, 18.6), (-1, 18.9), (-2.2, 20.2), (-2.8, 24), (-2.4, 30), (-.8, 36), (.4, 39.2), (3, 40)], 'plastic', (1, 2, 3, 4, 5, 6)); strip([(3, 40), (6, 40.4), (6, 45), (3, 45.4)], 'black'); strip([(3, 45.4), (1.4, 46), (1.0, 47.4), (1.6, 52), (3, 53), (7, 53.4)], 'plastic', (1, 2, 3, 4)); strip([(7, 53.4), (9, 54), (9, 74)], 'black')
 def label(O, G):
     c = A((-301.8, -1311.5), (-398, -1313.6), (-401.2, -1231.5), (-305.8, -1229.6)); n = 22; a = np.linspace(0, 1, n); A_, B_ = np.meshgrid(a, a, indexing='ij'); q = ((1-A_)*(1-B_))[..., None]*c[0]+(A_*(1-B_))[..., None]*c[1]+(A_*B_)[..., None]*c[2]+((1-A_)*B_)[..., None]*c[3]; X = np.dstack([q, Fv(q[..., 0], q[..., 1])+.25]); D = L.facing(L.surf(X, uv=np.dstack([A_, 1-B_])), (0, 0, 1)); D['uv'] = D['uv']/m; O.add('Visor_R', 'label', put(D))
 def main(car, O, ic):
-    G = surface(car); B = L.borders(car.raw(433)); ed = Polygon(w2(*B[0][0][:, :2].T)).buffer(0); ed = max(ed.geoms, key=lambda q: q.area) if hasattr(ed, 'geoms') else ed; ed = np.array(ed.buffer(-2.5).buffer(2.5, quad_segs=4).exterior.coords)[:-1]; OP = L.ccw(w2(*B[1][0][:, :2].T))
+    G = surface(car); B = L.borders(car.raw(433)); ed = Polygon(w2(*B[0][0][:, :2].T)).buffer(0); ed = max(ed.geoms, key=lambda q: q.area) if hasattr(ed, 'geoms') else ed; ed = np.array(ed.buffer(-2.5).buffer(2.5, quad_segs=4).exterior.coords)[:-1]; OP = np.array(Polygon(L.ccw(w2(*B[1][0][:, :2].T))).buffer(-36, join_style=2).buffer(36, quad_segs=9).exterior.coords)[:-1]; OP = L.ccw(L.dedup(OP) if hasattr(L, 'dedup') else OP)
     E = buf(ohc.sym(ohc.OUT), .6); W = (np.c_[E, np.full(len(E), -6.5)]*m)@ohc.OC[1]+ohc.OC[0]; con = w2(W[:, 0], W[:, 1]); H1 = np.array(Polygon(OP).buffer(28, quad_segs=6).exterior.coords)[:-1]; ni = spl(np.vstack([NI, NI[:1]]), 300)[:-1]; pat, holes = [], [side(ni, 1), side(ni, -1), con, H1]
     for g, n in ((1, 'L'), (-1, 'R')):
         visor(O, G, g, n); lamp(O, G, g, n); q, dep, cut = mic(O, G, g, n); pat.append((side(q, g), dep, 1.6, [side(cut, g)]))
         for H, k in ((HF, 'F'), (HR, 'R')): top, dep = niche(H); pat.append((side(top, g), dep, 2.6, ())); handle(O, G, H, g, k+n); H is HR and hook(O, G, dep, g, k+n)
-    holes += [p[0] for p in pat]+LH; LH.clear()
+    pat += [(L.ccw(A((434*g, -1462), (434*g, -2962), (464*g, -2962), (464*g, -1462))), lambda u, v: 0*np.asarray(u, float), 1.6, ()) for g in (1, -1)]; holes += [p[0] for p in pat]+LH; LH.clear()
     def hb(p):
         c = p.mean(0)
         if np.linalg.norm(c-con.mean(0)) < 30: return np.full(len(p), 4.)
-        if c[1] > -1330 and c[1] < -1240 and abs(c[0]) > 200: return nd.gaussian_filter1d(np.interp(p[:, 1], [-1240, -1185], [5.5, 13.]), 6, mode='wrap')
+        if c[1] > -1330 and c[1] < -1240 and abs(c[0]) > 200: return nd.gaussian_filter1d(np.interp(p[:, 1], [-1240, -1185], [5.5, 8.6]), 6, mode='wrap')
         if c[1] < -2495 and c[1] > -2610: return np.full(len(p), 2.2)
         return np.full(len(p), .001)
-    O.add('Roof_Liner', 'roof', pl(ed, G, 0, -14, 4.5, holes, 9., 5, hb, -9)); [O.add('Roof_Liner', 'roof', lay(L.gridfill(L.dense(L.ccw(p), 6.), hl, st), (lambda d: lambda u, v: G(u, v)-d(u, v))(dep))) for p, dep, st, hl in pat]
+    O.add('Roof_Liner', 'roof', pl(ed, G, 0, -14, 4.5, holes, 9., 5, hb, -9)); [O.add('Roof_Liner', 'roof', lay(L.gridfill(L.dense(L.ccw(p), 6.), hl, st) if len(p) > 4 else L.facing(L.surf(np.dstack(np.broadcast_arrays(np.linspace(434, 464, 25)[:, None]*np.sign(p[0, 0]), np.linspace(-1462, -2962, 251)[None], 0.))), (0, 0, 1)), (lambda d: lambda u, v: G(u, v)-d(u, v))(dep))) for p, dep, st, hl in pat]
     for g in (1, -1):          # дно ниши и стенки отвесно от скруглённой кромки до дна
-        O.add('Roof_Liner', 'roof', lay(L.gridfill(side(buf(ni, 5), g), (), 12., -26.), Fv)); q = L.resample(np.vstack([side(ni, g), side(ni, g)[:1]]), 5.)[:-1]; b = np.where(np.abs(q[:, 0]) > 540, 4.5, 6.)*np.where(q[:, 1] > -1200, 2., 1.); e = .5; gu, gv = (G(q[:, 0]+e, q[:, 1])-G(q[:, 0]-e, q[:, 1]))/(2*e), (G(q[:, 0], q[:, 1]+e)-G(q[:, 0], q[:, 1]-e))/(2*e); nn = L.unit(np.c_[-gu, -gv, np.ones(len(q))]); r0 = np.c_[q, G(*q.T)]-nn*b[:, None]
+        O.add('Roof_Liner', 'roof', lay(L.gridfill(side(buf(ni, 5), g), (), 12., -26.), Fv)); q = L.resample(np.vstack([side(ni, g), side(ni, g)[:1]]), 5.)[:-1]; b = np.where(np.abs(q[:, 0]) > 540, 4.5, 6.)*np.where(q[:, 1] > -1200, 1.3, 1.); e = .5; gu, gv = (G(q[:, 0]+e, q[:, 1])-G(q[:, 0]-e, q[:, 1]))/(2*e), (G(q[:, 0], q[:, 1]+e)-G(q[:, 0], q[:, 1]-e))/(2*e); nn = L.unit(np.c_[-gu, -gv, np.ones(len(q))]); r0 = np.c_[q, G(*q.T)]-nn*b[:, None]
         r1 = r0.copy(); r1[:, 2] = np.minimum(r0[:, 2]-2, Fv(q[:, 0], q[:, 1])-28); O.add('Roof_Liner', 'roof', put(L.facing(L.surf(np.array([r0+nn*1.5, r0*(1-.3)+r1*.3, r1]), cv=True), lambda P: np.c_[345*g-P[:, 0], -1275-P[:, 1], 0*P[:, 0]])))
     O.add('Roof_Liner_Pano', 'roof', pl(H1, G, 0, -1, .001, [OP], 8., 5, 7., -13)); pano(O, G, OP); O.add('Roof_Liner_Solid', 'roof', lay(L.gridfill(L.dense(L.ccw(H1), 6.), (), 10.), G)); label(O, G)

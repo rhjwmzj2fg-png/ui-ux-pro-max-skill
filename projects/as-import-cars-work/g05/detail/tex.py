@@ -50,9 +50,11 @@ def t_rib():
             for ey in (-1.84, 0, 1.84): u = (dx-ex)*c+(dy-ey)*s; v = -(dx-ex)*s+(dy-ey)*c; h = np.maximum(h, np.clip(1-(np.abs(u)/.92)**3-(np.abs(v)/.42)**2, 0, 1)**.6)
     h = g(h, 1.1)+noise(n, 60, 81, 3)*.02; save('rib_n', nrm(h, .26, W)); orm('rib_orm', .62+.16*(1-h), 0., .45+.55*np.clip(h*1.3, 0, 1))
 def t_knit():
-    """потолок: мелкий трикотаж"""
-    n = 1024; tile = 24.; x, y = grid(n); k = 24; u, v = x*k*2, y*k*1.5; off = (np.floor(v) % 2)*.5; a = np.abs(((u+off) % 1)-.5)*2; b = np.abs((v % 1)-.5)*2; h = np.sqrt(np.clip(1-a**2*.9, 0, 1))*np.sqrt(np.clip(1-b**2*.85, 0, 1)); h = g(h, 1.2)+noise(n, 180, 3, 2)*.10+noise(n, 10, 4, 3)*.08
-    save('knit_n', nrm(h, .16, tile)); orm('knit_orm', .9+.06*(1-h), 0., .62+.38*np.clip(h, 0, 1)); save('knit_c', np.stack([.80+.2*np.clip(h, 0, 1)]*3, -1))
+    """потолок: плетение ромбами, 2,5 мм между узелками в ряду, соседний ряд через 1,25 мм со сдвигом (фото 3 и 10)"""
+    n = 1024; tile = 25.; x, y = grid(n); X, Y = x*tile/2.5, y*tile/2.5; h = np.zeros((n, n))
+    for ox, oy, s in ((0, 0, 1), (.5, .5, -1)):
+        dx, dy = (X-ox+.5) % 1-.5, (Y-oy+.5) % 1-.5; c = np.cos(np.radians(32*s)); q = np.sin(np.radians(32*s)); u, v = dx*c+dy*q, -dx*q+dy*c; h = np.maximum(h, np.sqrt(np.clip(1-(np.abs(u)/.47)**2.2-(np.abs(v)/.34)**2.2, 0, 1))*(.9+.1*np.cos(v*60)))
+    h = g(h, 1.6)+noise(n, 170, 3, 2)*.05+noise(n, 10, 4, 3)*.05; q = np.clip(h, 0, 1); save('knit_n', nrm(h, .30, tile)); orm('knit_orm', .9+.06*(1-q), 0., .45+.55*q); save('knit_c', np.stack([.70+.30*q]*3, -1))
 def fibres(n, seed, ln=11., wd=.8, k=8):
     """короткие волокна во всех направлениях: вытянутый шум под k углами, направление плавно меняется"""
     r = np.random.default_rng(seed); out = np.zeros((n, n)); y, x = np.meshgrid(np.fft.fftfreq(n), np.fft.fftfreq(n), indexing='ij'); w = np.stack([noise(n, 14, seed+10+i, 2) for i in range(k)]); w = np.exp(w*.6); w /= w.sum(0)
