@@ -36,6 +36,14 @@ def edge(car, mine, others, guide, E, reach=.03, n=260, step=.0004):
 def light(car, O, ic):
     """синие световоды: видимая линия над декором и скрытая лента под нижней кромкой"""
     P, N, cl = L.borders(car.raw(595))[0]; near = lambda q: int(np.argmin(np.linalg.norm(P-q, axis=1))); run = lambda a, b: np.arange(a, b+1) if a < b else np.r_[np.arange(a, len(P)), np.arange(0, b+1)]; a, b = near([.912, -.184, 1.056]), near([.963, .591, 1.005]); r1, r2 = run(a, b), run(b, a)[::-1]; up = max((r1, r2), key=lambda j: P[j, 2].mean()); E = np.array([1.95, -.1, 1.40]); q, n = edge(car, [595], [581, 583, 580, 584, 590, 592, 599], P[up], E); v = L.unit(E-q); O.add('Ambient_Dash', 'ambient', L.sweep(q+v*.0005, L.rect(.0019, .0012, .0004), v)); O.piv['Ambient_Dash'] = (0, 0, 0)
+LOW = {'R': [(.2100, 1.0195, .9868), (.24, 1.0171, .9869), (.32, 1.0074, .9896), (.40, .9968, .9926), (.48, .9852, .9960), (.56, .9729, .9998), (.60, .9668, 1.0020), (.64, .9633, 1.0016), (.68, .9567, 1.0036), (.72, .9496, 1.0060), (.755, .9424, 1.0088)],
+       'C': [(-.160, .9969, .9681), (-.12, 1.0047, .9669), (-.04, 1.0177, .9668), (.04, 1.0290, .9668), (.12, 1.0385, .9669), (.172, 1.0432, .9676)],
+       'L': [(-.755, .9414, 1.0089), (-.72, .9450, 1.0066), (-.68, .9475, 1.0050), (-.64, .9484, 1.0044), (-.60, .9461, 1.0057), (-.56, .9448, 1.0063)]}      # нижние кромки накладок торпедо по сечениям BMW: y, x, z
+def under(O):
+    """вторая, скрытая лента под нижними кромками накладок: подсвечивает панель под ними (фото 11 и 6)"""
+    for n, p in LOW.items():
+        q = np.array(p)[:, [1, 0, 2]]; c = L.spline(q, 90); t = L.unit(np.gradient(c, axis=0)); b = L.unit(np.cross(t, [0, 0, 1.])); b = b*np.sign(b[:, :1]); O.add('Ambient_Dash_Low', 'ambient_wash', L.sweep(c-b*.0042+[0, 0, .0012], L.rect(.0026, .0012, .0004), b))
+    O.piv['Ambient_Dash_Low'] = (0, 0, 0)
 def main(car, O, ic):
-    sk = L.Skin(car.smooth(579, 580, k=4)); sew(O, 'Dash_Top', sk, HOOD); sew(O, 'Dash_Top', sk, ARC); screens(car, O, ic); speaker(car, O, ic); light(car, O, ic)
+    sk = L.Skin(car.smooth(579, 580, k=4)); sew(O, 'Dash_Top', sk, HOOD); sew(O, 'Dash_Top', sk, ARC); screens(car, O, ic); speaker(car, O, ic); light(car, O, ic); under(O)
     for P in ([(.5311, 0, 1.1965), (.5795, 0, 1.1958)], [(.7770, 0, 1.1788), (.7950, 0, 1.1735), (.8080, 0, 1.1680)]): c, N = L.onskin(P, sk, .004); O.add('Dash_Top', 'black', L.sweep(c+N*.0001, L.rect(.0009, .0004), N))

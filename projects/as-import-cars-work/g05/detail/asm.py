@@ -21,7 +21,7 @@ def node(m, c, ic):
     t = os.path.join(C.X, 'cache', f'tmp{os.getpid()}-{m}.npz'); np.savez(t, meta=json.dumps(dict(key=key, piv={k: list(map(float, v)) for k, v in o.piv.items()})), **D); os.replace(t, f); return mod, o
 def smooth(c, ids, k):
     """сглаженные детали BMW с диска"""
-    f = os.path.join(C.X, 'cache', 'bmw-%s.npz' % hashlib.sha1(repr((ids, k)).encode()).hexdigest()[:12])
+    f = os.path.join(C.X, 'cache', 'bmw-%s.npz' % hashlib.sha1(repr((ids, k, C.geo.REV)).encode()).hexdigest()[:12])
     if not os.path.exists(f): D = c.smooth(*ids, k=k); t = f'{f[:-4]}-tmp{os.getpid()}.npz'; np.savez(t, P=D['P'], N=D['N'].astype(np.float32), A=D['A'].astype(np.float32), G=D['G']); os.replace(t, f)
     return dict(np.load(f))
 def cabin(mods, base=True, mats_kw={}, only=None, body=None, paint={}):

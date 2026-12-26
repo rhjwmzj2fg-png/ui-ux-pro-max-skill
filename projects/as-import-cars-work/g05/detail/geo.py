@@ -125,6 +125,20 @@ def holes(D, wide=4e-3, nmax=16, tol=1e-5, info=None):
     for k in D:
         if k not in R and D[k] is not None and len(D[k]) == len(P): R[k] = np.concatenate([D[k], np.zeros((len(out),)+D[k].shape[1:], D[k].dtype)])
     return R
+REV = 2          # номер правил починки: входит в имя кеша сглаженных деталей
+def twins(D, tol=2e-5):
+    """сдвоенные грани (те же три вершины, часто лицом в разные стороны) дают тёмные пятна: из каждой группы остаётся одна, обход которой согласован с соседями"""
+    P = D['P']; w, V = weld(P, tol); w = np.asarray(w).reshape(-1, 3); ok = (w[:, 0] != w[:, 1]) & (w[:, 1] != w[:, 2]) & (w[:, 0] != w[:, 2]); s = np.sort(w, 1); key = (s[:, 0].astype(np.int64)*len(V)+s[:, 1])*len(V)+s[:, 2]; key = np.where(ok, key, -1-np.arange(len(w))); u, inv, c = np.unique(key, return_inverse=True, return_counts=True); inv = inv.ravel(); dup = c[inv] > 1
+    if not dup.any(): return D
+    E = {}; [E.__setitem__((a, b), E.get((a, b), 0)+1) for t in w[ok & ~dup] for a, b in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0]))]; keep = np.ones(len(w), bool); gr = {}; [gr.setdefault(inv[i], []).append(i) for i in np.nonzero(dup)[0]]; g = unit(np.cross(P[:, 1]-P[:, 0], P[:, 2]-P[:, 0])); vote = np.einsum('ikj,ij->i', D['N'], g)
+    sc = lambda i: sum(E.get((b, a), 0)-E.get((a, b), 0) for a, b in ((w[i, 0], w[i, 1]), (w[i, 1], w[i, 2]), (w[i, 2], w[i, 0])))
+    left = set(gr)
+    while left:
+        S = {q: max((sc(i), vote[i], -i) for i in gr[q]) for q in left}; now = [q for q in left if S[q][0] > 0] or [max(left, key=lambda q: S[q])]
+        for q in now:
+            b = max(gr[q], key=lambda i: (sc(i), vote[i], -i)); [keep.__setitem__(i, i == b) for i in gr[q]]; t = w[b]; left.discard(q)
+            for a, d in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])): E[(a, d)] = E.get((a, d), 0)+1
+    return {k: (v[keep] if isinstance(v, np.ndarray) and len(v) == len(keep) else v) for k, v in D.items()}
 def mend(D, deg=72., fan=38., tol=2e-5, thick=2.5e-3, soft=None):
     """починка нормалей файла: в углах, где нормаль смотрит мимо грани (у BMW так бывает у стыков), она берётся у соседних граней той же гладкой поверхности"""
     P, N = D['P'], unit(D['N']); w, V = weld(P, tol); q = np.cross(P[:, 1]-P[:, 0], P[:, 2]-P[:, 0]); ar = np.linalg.norm(q, axis=1)/2; g = unit(q); lm = np.stack([np.linalg.norm(P[:, (k+1) % 3]-P[:, k], axis=1) for k in range(3)], 1).max(1); thin = 2*ar/np.maximum(lm, 1e-12) < thick   # узкие грани (стенки канавок, фаски) остаются как в файле: их затенение BMW сгладили намеренно

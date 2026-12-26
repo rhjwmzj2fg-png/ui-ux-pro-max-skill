@@ -63,13 +63,19 @@ def belt_trim(O, car, n, f, obj, gobj, mat, poly, extra=()):
     for q in P: q = lo.out(q); O.add(obj, mat, carm.world(dict(P=q['P'], N=q['N'])))
     O.add(obj, mat, well(sp(LIP), g, lo)); guide(O, gobj, lo, g); O.piv[obj] = tuple(f[0]); return lo, g
 TAG = [(25.3, 113), (26.5, 99.8+15.6), (30, 118), (66, 118.4), (69.2, 116.2), (69.6, 113), (66.5, 102.5), (62.5, 99.2), (33.5, 98.6), (30, 101.4)]
-def tag(O, obj, mat):
+def tag(O, obj, mat, fr=FC, poly=TAG, reg=(98, 74, 12, (38, 112), 8), cen=(47.5, 108.6), sel=(-60, 30)):
     """подушка в стойке: утопленная шильда AIRBAG"""
     def f(E):
-        lo = Local(FC); t = L.ccw(L.resample(L.curve(np.array(TAG, float), [4]*len(TAG), True) if False else L.spline(np.array(TAG, float), 200, True), 1.2, True)); reg = L.rect(98, 74, 12, (38, 112), 8); E, G, g = patch(E, reg, [t], None, step=2.6); a = L.ccw(np.array(__import__('shapely').geometry.Polygon(t).buffer(-.55).exterior.coords)[:-1])
+        lo = Local(fr); t = L.ccw(L.resample(L.spline(np.array(poly, float), 200, True), 1.2, True)); E, G, g = patch(E, L.rect(*reg), [t], None, step=2.6, sel=sel); a = L.ccw(np.array(__import__('shapely').geometry.Polygon(t).buffer(-.55).exterior.coords)[:-1])
         O.add(obj, mat, lo.out(L.drape(L.plate(L.resample(a, 1.2, True), -.1, -4., .9, (), None, 2.2, 5), g, 1e-2))); O.add(obj, 'black', well(t, g, lo, 4.4, 1.5))
-        tx = emblem.text('AIRBAG', 5.2, .28, bev=.09, sp=.12); letters(O, 'Pillar_C_Text', mat, lo, g, tx, 47.5, np.array([47.5, 108.6, -.12])); return E, G
+        tx = emblem.text('AIRBAG', 5.2, .28, bev=.09, sp=.12); letters(O, obj.split('_L_')[0]+'_Text', mat, lo, g, tx, 47.5, np.array([cen[0], cen[1], -.12])); return E, G
     return f
+FA = np.array([1.0672, -.6356, 1.4438]), np.array([[-.8374, -.2164, -.5019], [-.423, -.3248, .8459], [-.3461, .9207, .1804]])     # передняя стойка: вдоль стойки вниз, поперёк вверх, в салон
+TAGA = [(23.3, 7.3), (19.2, 8.9), (6, 9.7), (-5, 10.1), (-16.3, 10.4), (-18.6, 9.9), (-21, 7), (-18.6, -7), (-16.6, -9.1), (-13.4, -9.5), (-6.3, -9.9), (3, -10.3), (12.3, -10.3), (18.4, -9.1), (20.4, -7.4), (22.9, -1.9)]
+def front(O, car):
+    """передняя стойка: деталь BMW без грубого углубления, шильда с надписью"""
+    lo = Local(FA); D = lo.inn(geo.tess(car.raw(837), 4)); E, G = tag(O, 'Pillar_A_L_Tag', 'plastic', FA, TAGA, (53, 28.5, 8, (1, 0), 8), (1., 0.), (-30, 20))(D)
+    for q in (E, G): q = lo.out(q); O.add('Pillar_A_L', 'roof', carm.world(dict(P=q['P'], N=q['N'])))
 PANEL = [(-27, 84), (17, 84.5), (21, 80), (23.5, 40), (26.5, 0), (29, -36), (32.5, -52), (35.5, -68), (37.5, -82.5), (35, -84), (30, -82), (15, -74.5), (0, -67), (-12, -60), (-20, -52), (-24.5, -40), (-27.5, -20), (-30, 10), (-32, 40), (-32.5, 70), (-31, 81)]
 VENT = [(-22.8, 70), (-20, 73.5), (13.5, 74.3), (16.5, 71), (19.5, 30), (22, -5), (24.3, -33.5), (22, -37), (-12.5, -37), (-15.6, -34), (-19, -5), (-21.6, 30)]
 def rounded(p, r=2.2, k=1.2): q = __import__('shapely').geometry.Polygon(np.array(p, float)); return L.resample(L.ccw(np.array(q.buffer(-r).buffer(2*r).buffer(-r).exterior.coords)[:-1]), k, True)
@@ -91,7 +97,7 @@ def rest(O, car, n, obj, mat, k=4): O.add(obj, mat, carm.world(geo.tess(car.raw(
 def main(car, O, ic):
     belt_trim(O, car, 839, FC, 'Pillar_C_L', 'Belt_RL_Guide', 'roof', L.resample(L.ccw(np.array([(-60, 30), (-52, 56), (-30, 70), (-6, 75), (18, 72), (40, 58), (54, 40), (60.5, 20), (61, 0), (58, -14), (46, -28), (28, -39), (6, -44), (-18, -43), (-40, -34), (-54, -14), (-60, 8)], float)), 2., True), [tag(O, 'Pillar_C_L_Tag', 'plastic')])
     belt_trim(O, car, 843, FB, 'Pillar_B_L', 'Belt_FL_Guide', 'roof', L.resample(L.ccw(np.array([(-60, -10), (-62, 30), (-50, 62), (-20, 82), (15, 84), (45, 66), (62, 36), (64, 5), (58, -16), (44, -30), (26, -41), (4, -46), (-20, -45), (-42, -35)], float)), 2., True))
-    vent(O, car); rest(O, car, 837, 'Pillar_A_L', 'roof'); rest(O, car, 849, 'Pillar_D_L', 'roof'); rest(O, car, 841, 'Pillar_X_L', 'plastic')
+    vent(O, car); front(O, car); rest(O, car, 849, 'Pillar_D_L', 'roof'); rest(O, car, 841, 'Pillar_X_L', 'plastic')
     for o in list(O.d):
         if '_Text_' in o: continue
         n = o.replace('_L', '_R').replace('_RL', '_RR').replace('_FL', '_FR')
