@@ -7,5 +7,5 @@ R=Ro.from_rotvec(C['rvec']).as_matrix(); e=np.array(C['eye'])
 for i,(n,P) in enumerate(json.load(open('ovl.json')).items()):
     P=np.array(P); q=[(None if (R@(p-e))[2]<.05 else proj(C,p)) for p in P]
     for u,v in zip(q[:-1],q[1:]):
-        if u is not None and v is not None and np.hypot(*(u-v))<400: d.line([(u[0]-x0)*k,(u[1]-y0)*k,(v[0]-x0)*k,(v[1]-y0)*k],fill=cols[i%7],width=2)
+        if u is not None and v is not None and np.hypot(*(u-v))<400: d.line([(u[0]-x0)*k,(u[1]-y0)*k,(v[0]-x0)*k,(v[1]-y0)*k],fill=cols[int(n.split('_')[0])%7],width=2)
 b.save(sys.argv[4],quality=88); print(b.size)

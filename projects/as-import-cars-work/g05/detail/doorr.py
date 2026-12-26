@@ -1,6 +1,6 @@
 # Правая передняя дверь: зеркало левой; одна клавиша стеклоподъёмника, без джойстика зеркал, памяти сидений и кнопки багажника.
 import numpy as np, lib as L, car as C, door
-TAKES = tuple(range(241, 371)); DEPS = ('door', 'arm', 'spk', 'dash')
+TAKES = tuple(range(241, 371)); DEPS = ('door', 'arm', 'spk', 'dash', 'doorf', 'doorb')
 def main(car, O, ic):
     o = C.Out(); door.main(car, o, ic, right=True)
     for a, ms in o.d.items():

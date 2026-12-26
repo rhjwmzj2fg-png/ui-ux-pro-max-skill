@@ -1,13 +1,9 @@
-import sys; sys.path.insert(0,'/home/user/ui-ux-pro-max-skill/projects/as-import-cars-work/g05/detail'); sys.path.insert(0,'.')
-import car, numpy as np, lib as L
-from tri3 import cam
-C=cam('c10'); eye=np.array(C['eye']); c=car.Car(); D=c.smooth(536,k=4); sk=L.Skin(D)
-O=np.array([2.5817,.3784,.7828]); U=np.array([0,-1,0]); V=L.unit(np.array([.369,0,.929]))
-rows=[(406,(-34,11)),(367,(-17,20)),(329,(-45,-3)),(290.5,(-28,9)),(254.5,(-55,-10)),(216,(-33,7)),(179.5,(-53,-9)),(142,(-26,14)),(102.5,(-38,6)),(62,(-13,30)),(22,(-30,16))]
-prev=None
-for v,us in rows:
-    r=[]
-    for u in us:
-        p=O+(u*U+v*V)*1e-3; h,n=sk.ray(eye,L.unit(p-eye)); r.append(h)
-    s=' '.join('(%.4f %.4f %.4f)'%tuple(h) if h is not None else '-' for h in r); m=np.mean([h for h in r if h is not None],0)
-    print('v %.1f'%v,s,'между метками по y %.1f мм'%((r[0]-r[1])[1]*1e3 if r[0] is not None and r[1] is not None else 0),'шаг от прошлой %.1f'%(np.linalg.norm((m-prev)[[0,2]])*1e3 if prev is not None else 0)); prev=m
+import sys,os; sys.path.insert(0,'/home/user/ui-ux-pro-max-skill/projects/as-import-cars-work/g05/detail'); os.environ.setdefault('X5DIR','/tmp/claude-0/s/616312895387/scratchpad/x5')
+import bpy, numpy as np, car, lib as L, roof
+c=car.Car(); G=roof.surface(c); np.set_printoptions(precision=1,suppress=True,linewidth=200)
+for H in (roof.HF, roof.HR): t,d=roof.niche(H); print('вырез ручки u',t[:,0].min(),t[:,0].max(),'v',t[:,1].min(),t[:,1].max())
+U=np.arange(432,476,3.); print(U)
+for v in (-1470,-1500,-1700,-2000,-2300,-2550,-2700,-2900): print(v,G(U,np.full(len(U),v))-G(432,v))
+sk=L.Skin(c.raw(1215,1214))
+for u in (0,150,300,345,360,375,385):
+    print(u,[ (round(sk.ray(np.array([-v*1e-3,-u*1e-3,1.2]),np.array([0,0,1.]))[0][2]*1e3+G(u,v),1) if sk.ray(np.array([-v*1e-3,-u*1e-3,1.2]),np.array([0,0,1.]))[0] is not None else None) for v in (-1440,-1447,-1455,-1470,-1490,-1600,-2000,-2590,-2602)])
