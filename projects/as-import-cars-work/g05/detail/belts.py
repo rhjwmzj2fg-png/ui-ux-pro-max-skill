@@ -25,8 +25,16 @@ def front(O):
     """передний левый ремень (правый = зеркало)"""
     P = [(1.7968, -.6690, 1.3560), (1.7955, -.6580, 1.3555), (1.7935, -.6480, 1.3495), (1.7895, -.6425, 1.3360), (1.7815, -.6430, 1.3090), (1.7607, -.6500, 1.2400), (1.7307, -.6555, 1.1400), (1.7007, -.6585, 1.0400), (1.6810, -.6590, .9750), (1.6760, -.6630, .9580), (1.6715, -.6675, .9430), (1.6640, -.6680, .8800), (1.6590, -.6640, .7600), (1.6560, -.6580, .6400), (1.6550, -.6520, .5400)]
     N = [(.449, .1, .893), (.30, .55, .78), (.15, .85, .5), (.04, 1, .18), (0, 1, 0)]+[(-.03, 1, .03)]*4+[(0, 1, .25), (0, 1, 0)]+[(-.03, 1, .02)]*4; O.add('Belt_FL', 'belt', band(P, N)); t = L.unit(np.array([-.25, 0, -.96])); w = np.array([0, 1., 0]); x = np.cross(t, w); tongue(O, 'Belt_FL_Tongue', L.F((1.6760, -.6620, .9585), tuple(x), tuple(t)))
+def buckle(O, obj='Buckle_FL'):
+    """замок переднего ремня у тоннеля: корпус 47 x 24 x 58, красная кнопка на торце со стороны сиденья, гибкий чехол стойки"""
+    f = L.F((1.4376, -.1460, .7428), (-.87, 0, -.492), (0, -1, 0)); k = lambda *D: [L.put(dict(P=d['P']*m, N=d['N'], uv=d['uv']*m), f) for d in D]; R = L.rnd; low = lambda D: L.warp(D, lambda P: np.c_[P[:, :1]*(1-.10*np.clip((-P[:, 2]-40)/18, 0, 1)[:, None]**2), P[:, 1:2]*(1-.18*np.clip((-P[:, 2]-40)/18, 0, 1)[:, None]**2), P[:, 2:]], 1e-3)
+    col = lambda poly, z1, z0, b, n=5: L.slab(L.dense(poly, 4), z1, z0, b, n); body = L.rect(47, 24, 5, (0, 0), 8); side = lambda z0, z1, b: L.cat([L.surf(np.stack([np.c_[q, np.full(len(q), z)] for z in np.linspace(z0, z1, 14)]), cv=True, flip=False) for q in [L.ccw(body)]])
+    S = side(-58, -8.2, 0); S = L.facing(S, lambda P: P*[1, 1, 0]); O.add(obj, 'satin_dark', *k(low(S), low(L.slab(body, -7.0, -9, 1.0, 4)), L.facing(low(L.flat(body, -58)), (0, 0, -1)), col(R(np.array([(-23, -11.6), (23, -11.6), (23, .4), (-23, .4)]), [4.6, 4.6, 1, 1], 7), 0, -9, 1.8)))
+    O.add(obj, 'red', *k(col(R(np.array([(-22.6, 1.1), (22.6, 1.1), (22.6, 11.4), (-22.6, 11.4)]), [1, 1, 4.2, 4.2], 7), .7, -7.4, 1.7))); O.add(obj, 'black', *k(L.flat(np.array([(-16, .35), (16, .35), (16, 1.15), (-16, 1.15)]), -1.2)))
+    g = L.F((0, 12.02, -31), (-1, 0, 0), (0, 0, 1)); O.add(obj, 'satin_dark', *k(L.put(L.revolve([(6.6, 0), (6.3, .28), (5.7, .28), (5.4, 0)], 40, 40), g), L.put(L.revolve([(3.4, 0), (3.1, .24), (0, .24)], 32, 40), g)))
+    t = np.linspace(0, 1, 26); P = np.c_[1.4662+.050*t+.004*t*t, np.full(26, -.1460), .6926-.090*t]; r = np.sin(np.arange(26)*1.25)*.028; O.add(obj, 'rubber', L.sweep(P, L.rect(.029, .015, .006, (0, 0), 7), (0, 1, 0), sharp=70, scale=np.c_[1+r, 1+r])); O.piv[obj] = tuple(f[0])
 def main(car, O, ic):
-    rear(O); middle(O); front(O)
+    rear(O); middle(O); front(O); buckle(O)
     for o in [k for k in O.d if '_RL' in k or '_FL' in k]:
         n = o.replace('_RL', '_RR').replace('_FL', '_FR')
         for mt, l_ in list(O.d[o].items()):

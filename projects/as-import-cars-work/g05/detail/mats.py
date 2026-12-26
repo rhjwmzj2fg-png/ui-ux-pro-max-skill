@@ -39,14 +39,16 @@ def cabin(leather='#4a2b20', stitch='#d3a873', decor='tetragon', dash='#141417',
     a('piano', '#050506', rough=.045, coat=1., coat_rough=.02, spec=.6); a('button', '#0b0b0d', rough=.34, spec=.45); a('alu', '#c9c8c4', rough=.27, metal=1.); a('alu_dark', '#6e6e70', rough=.33, metal=1.); a('chrome', '#e9eaec', rough=.06, metal=1.)
     if decor == 'tetragon': a('decor', '#ffffff', tex='tetragon', tile=(.0315, .03036), ctex=True, nor=1., coat=.3, coat_rough=.1)
     else: a('decor', '#ffffff', tex=decor, tile=.24, ctex=True, nor=.8, coat=.25, coat_rough=.25)
-    a('stitch', stitch, rough=.62, sheen=.3); a('stitch_dark', '#5d5b58', rough=.65); a('stitch_dash', '#8d8e91', rough=.6); a('stitch_rim', '#3a3b3e', rough=.6); a('speaker', '#17181b', rough=.36, spec=.55); a('satin_graphite', '#8b8f97', rough=.4, metal=.7); a('satin_dark', '#3a3b3d', rough=.36, spec=.5); a('roof', roof, tex='knit', tile=.024, ctex=True, nor=.8, sheen=.15); a('carpet', '#26262a', tex='carpet', tile=.06, ctex=True, nor=1., sheen=.25); a('belt', '#0c0c0d', tex='belt', tile=.012)
+    a('stitch', stitch, rough=.62, sheen=.3); a('stitch_dark', '#5d5b58', rough=.65); a('stitch_dash', '#8d8e91', rough=.6); a('stitch_rim', '#3a3b3e', rough=.6); a('speaker', '#17181b', rough=.36, spec=.55); a('satin_graphite', '#8b8f97', rough=.4, metal=.7); a('satin_dark', '#3a3b3d', rough=.36, spec=.5); a('roof', roof, tex='knit', tile=.024, ctex=True, nor=.8, sheen=.15); a('carpet', '#28282b', tex='carpet', tile=.08, ctex=True, nor=.7, sheen=.3); a('belt', '#0c0c0d', tex='belt', tile=.012)
     a('rib', '#111114', tex='rib', tile=(.0292, .02944), nor=1.); a('rubber', '#0c0c0d', rough=.72); a('black', '#020202', rough=.8); a('glass_black', '#030304', rough=.03, coat=1., coat_rough=.01, spec=.6); a('crystal', '#ffffff', rough=.0, trans=1., ior=1.52); a('steel', '#b9b9b6', rough=.3, metal=1., tex='brushed', tile=.05, ormap=False)
     h = lambda c: np.array([int(c[i:i+2], 16) for i in (1, 3, 5)]); mix = lambda c, d, k: '#%02x%02x%02x' % tuple(int(round(v)) for v in h(c)*(1-k)+h(d)*k)
     a('lining', mix(leather, '#cbbdb6', .26), tex='knit', tile=.018, nor=.7, rough=.8, sheen=.2); a('print', '#d6d6d2', rough=.55); a('print_dim', '#85888a', rough=.6)
     a('ambient', '#1018b0', rough=.4, emit='#0b18ff', power=1.25); a('ambient_core', '#5a68ff', rough=.4, emit='#4a5cff', power=3.2); a('red', '#b01212', rough=.3, coat=.6)
     a('icons_white', '#f2f2f0', rough=.4, emit='#ffffff', power=.35); a('gold', '#e2c48c', rough=.25, metal=1.); a('leather_shift', '#2c2d30', rough=.6, tex='grain', tile=.03, nor=.8)
-    for k, p in (('cluster', 1.5), ('center', 1.5), ('climate', 1.2)): a('scr_'+k, '#010102', rough=.16, spec=.5, coat=1., coat_rough=.02, emap='scr_%s.png' % k, power=p)
+    for k, p in (('cluster', 1.5), ('center', 1.5), ('climate', 1.2), ('rear', 1.2)): a('scr_'+k, '#010102', rough=.16, spec=.5, coat=1., coat_rough=.02, emap='scr_%s.png' % k, power=p)
     a('roundel_blue', '#0e6fc4', rough=.12, coat=1.); a('roundel_white', '#e8eaec', rough=.16, metal=.35, coat=1.); a('roundel_black', '#050506', rough=.08, coat=1.); a('satin_silver', '#a4a6a8', rough=.36, metal=.9)
+    a('mat', '#222225', tex='mat', tile=.072, ctex=True, nor=.7, sheen=.35); a('mat_edge', '#0d0d0f', tex='nappa', tile=.03, nor=.5, rough=.7)
+    a('toggle', '#3c3c42', rough=.3, metal=1.)
     a('icons_dark', '#050505', rough=.45, amap='icons.png', blend='BLEND')
     a('icons', '#ffffff', rough=.5, colmap='icons.png', amap='icons.png', emap='icons.png', power=.12, blend='BLEND'); return M
 def thin(name, tint='#ffffff', rough=0., ior=1.5):

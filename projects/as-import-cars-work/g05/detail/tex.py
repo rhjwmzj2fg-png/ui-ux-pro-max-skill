@@ -53,8 +53,17 @@ def t_knit():
     """потолок: мелкий трикотаж"""
     n = 1024; tile = 24.; x, y = grid(n); k = 24; u, v = x*k*2, y*k*1.5; off = (np.floor(v) % 2)*.5; a = np.abs(((u+off) % 1)-.5)*2; b = np.abs((v % 1)-.5)*2; h = np.sqrt(np.clip(1-a**2*.9, 0, 1))*np.sqrt(np.clip(1-b**2*.85, 0, 1)); h = g(h, 1.2)+noise(n, 180, 3, 2)*.10+noise(n, 10, 4, 3)*.08
     save('knit_n', nrm(h, .16, tile)); orm('knit_orm', .9+.06*(1-h), 0., .62+.38*np.clip(h, 0, 1)); save('knit_c', np.stack([.80+.2*np.clip(h, 0, 1)]*3, -1))
-def t_carpet():
-    n = 1024; tile = 60.; r = np.random.default_rng(6); h = np.zeros((n, n)); s = r.normal(size=(n, n)); f1 = g(s, 2.2); f1 /= f1.std(); a, b, i, m = cells(n, 46, 61); t = 1-np.clip(a/.75, 0, 1)**2; h = t*.8+f1*.22+noise(n, 7, 62, 3)*.12; d = np.clip((h-np.percentile(h, 2))/(np.percentile(h, 98)-np.percentile(h, 2)), 0, 1); save('carpet_n', nrm(h, .8, tile)); orm('carpet_orm', .92+.05*(1-d), 0., .45+.55*d); save('carpet_c', np.stack([(.55+.45*d)*(1+.08*noise(n, 200, 63, 1))]*3, -1))
+def fibres(n, seed, ln=11., wd=.8, k=8):
+    """короткие волокна во всех направлениях: вытянутый шум под k углами, направление плавно меняется"""
+    r = np.random.default_rng(seed); out = np.zeros((n, n)); y, x = np.meshgrid(np.fft.fftfreq(n), np.fft.fftfreq(n), indexing='ij'); w = np.stack([noise(n, 14, seed+10+i, 2) for i in range(k)]); w = np.exp(w*.6); w /= w.sum(0)
+    for i in range(k): t = np.pi*i/k; u, v = x*np.cos(t)+y*np.sin(t), -x*np.sin(t)+y*np.cos(t); f = np.exp(-2*np.pi**2*((u*ln)**2+(v*wd)**2)); q = np.fft.ifft2(np.fft.fft2(r.normal(size=(n, n)))*f).real; out += w[i]*q/q.std()
+    return out/out.std()
+def pile(name, tile, seed, depth, rows=0., spk=.16):
+    n = 1024; h = fibres(n, seed)*.75+fibres(n, seed+1, 5., .7)*.45+noise(n, 60, seed+2, 3)*.35; x, y = grid(n)
+    if rows: h = h+1.1*np.cos(2*np.pi*(y*rows+.10*noise(n, 5, seed+4, 2)))*(.8+.2*noise(n, 30, seed+5, 1))
+    lo, hi = np.percentile(h, [2, 98]); d = np.clip((h-lo)/(hi-lo), 0, 1); r = np.random.default_rng(seed+6); f = g(r.normal(size=(n, n)), .9); f /= f.std(); save(name+'_n', nrm(h, depth, tile)); orm(name+'_orm', .93+.05*(1-d), 0., .55+.45*d); save(name+'_c', np.stack([(.62+.38*d)*(1+spk*f)*(1+.015*noise(n, 3, seed+7, 3))]*3, -1)*.92)
+def t_carpet(): pile('carpet', 80., 6, .05)
+def t_mat(): pile('mat', 72., 16, .045, rows=22)
 def t_tetragon():
     """алюминий Tetragon: светлая сетка с утопленными четырёхугольными ячейками; размеры сняты с фото консоли (шаг 4,5 x 2,53 мм)"""
     n = 2048; W, H = 31.5, 30.36; x, y = grid(n); X, Y = x*W, (1-y)*H; a = np.array([4.5, -2.53/7]); b = np.array([0, 2.53]); C = np.array([(-3.05, -.55), (-1.35, .50), (2.15, 1.0), (.42, -.80)])  # ячейка, мм

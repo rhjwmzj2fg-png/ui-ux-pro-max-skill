@@ -56,7 +56,11 @@ def center():
 def climate():
     seg = ''.join(f'<i style="width:34px;height:{18+i*9}px;border-radius:4px;background:{"#eaf1fb" if i < 4 else "#2b3a50"}"></i>' for i in range(7)); T = lambda s: f'<div style="font:500 118px bsc;line-height:1;letter-spacing:-2px">{s}<span style="font-size:58px;vertical-align:34px">°C</span></div>'
     return 1236, 772, f'<body style="margin:0;background:#000;color:#eaf1fb;font-family:bsc"><style>{CSS}</style><div style="position:absolute;left:44px;top:120px">{T("21.5")}<div style="font:500 44px bsc;color:#8ea3c0;margin-top:14px">AUTO</div></div><div style="position:absolute;right:44px;top:120px;text-align:right">{T("21.5")}<div style="font:500 44px bsc;color:#8ea3c0;margin-top:14px">AUTO</div></div><div style="position:absolute;left:0;right:0;top:470px;display:flex;justify-content:center;align-items:flex-end;gap:12px;height:80px">{seg}</div><div style="position:absolute;left:0;right:0;top:600px;text-align:center;font:500 46px bsc;color:#4f9dff">A/C</div>'
+def rear():
+    seg = ''.join(f'<i style="width:26px;height:{14+i*7}px;border-radius:3px;background:{"#eaf1fb" if i < 3 else "#2b3a50"}"></i>' for i in range(7)); T = lambda s: f'<div style="font:500 104px bsc;line-height:1;letter-spacing:-2px">{s}<span style="font-size:50px;vertical-align:32px">°C</span></div>'
+    return 1320, 240, f'<body style="margin:0;background:#000;color:#eaf1fb;font-family:bsc"><style>{CSS}</style><div style="position:absolute;left:92px;top:60px">{T("21.5")}</div><div style="position:absolute;right:92px;top:60px">{T("21.5")}</div><div style="position:absolute;left:0;right:0;top:52px;text-align:center;font:500 42px bsc;color:#8ea3c0">AUTO</div><div style="position:absolute;left:0;right:0;top:104px;display:flex;justify-content:center;align-items:flex-end;gap:9px;height:62px">{seg}</div></body>'
 if __name__ == '__main__':
-    out = sys.argv[1]
-    for n, f in (('cluster', cluster), ('center', center), ('climate', climate)):
+    out = sys.argv[1]; only = sys.argv[2:]
+    for n, f in (('cluster', cluster), ('center', center), ('climate', climate), ('rear', rear)):
+        if only and n not in only: continue
         w, h, s = f(); p = os.path.join(out, f'scr_{n}.html'); open(p, 'w').write('<!doctype html><meta charset=utf-8>'+s); subprocess.run(['node', os.path.join(HERE, 'web.cjs'), p, os.path.join(out, f'scr_{n}.png'), str(w), str(h)], check=True)
