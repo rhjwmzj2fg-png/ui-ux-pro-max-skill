@@ -3,15 +3,15 @@
 import numpy as np, lib as L, geo, uph
 from scipy.interpolate import UnivariateSpline, PchipInterpolator, RectBivariateSpline
 F1 = (np.zeros(3), np.array([[1., 0, 0], [0, 0, 1.], [0, -1., 0]]))
-TAKES = (812, 821, 822)
+TAKES = (410, 411, 812, 821, 822)
 DEPS = ('front', 'uph')
 unit = L.unit
 def loc(P): return np.stack([P[..., 0], P[..., 2], -P[..., 1]], -1)*1e3
 def out(D): D = dict(D); D['P'] = D['P']*1e-3; D['uv'] = D['uv']*1e-3; return L.put(D, F1)
 def grain(D): D = out(D); D['uv'] = geo.boxuv(D); return D
-def two(O, name, mat, D):
-    """левая деталь и её зеркало"""
-    O.add(name+'_L', mat, D); O.add(name+'_R', mat, L.mirror(D))
+def two(O, name, mat, D, one=False):
+    """левая деталь и её зеркало (one: обе стороны в одном объекте)"""
+    O.add(name+('' if one else '_L'), mat, D); O.add(name+('' if one else '_R'), mat, L.mirror(D))
 def smin(a, b, k): return np.minimum(a, b)-np.maximum(k-np.abs(a-b), 0)**2/(4*k)
 def sp(P, s):
     """сглаживающая кривая через точки (x, значение), s = разброс замеров"""
@@ -124,4 +124,36 @@ def breather(c, O, ic=None):
     S = sheet(I0, h, [K], ln, 6., 1., end=.15); two(O, 'Breather', 'satin_silver', out(L.cat(S, R1, R2)))
     F0_, F1_ = b0-(0, 0, 3.4), np.c_[A+m*3.2, b0[:, 2]-3.4]; two(O, 'Breather', 'black', out(L.facing(ruled(np.stack([F0_, F1_]), np.stack([np.c_[m, 0*w]]*2), True), up)))
     k = fw > .02; g2 = g.copy(); g2[:, 2] -= 16*np.maximum(fw, .02); B = ruled(np.stack([g, g2]), np.broadcast_to([0, 0, -1.], (2, len(g), 3)), True); ce = J.mean(0); B = L.facing(B, lambda q: np.c_[ce-q[:, :2], 0*q[:, 0]]); two(O, 'Breather', 'black', out(B))
-def main(c, O, ic): sill(c, O); breather(c, O)
+# --- щели дверей: на всех снимках это чистая чёрная линия, поэтому в 2,2 мм под лаком лежит матовая чёрная лента (при открытой двери её можно скрыть) ---
+SEAM = dict(A=((408, 410, 413, 371, 1034), range(736, 771), (336, 1064), [(330, 605), (685, 594), (800, 588), (900, 589), (1000, 594), (1064, 613)]),
+            B=(range(736, 771), range(668, 702), (358, 1132), [(350, 1721), (500, 1705), (650, 1718), (800, 1708), (900, 1707), (1021, 1719), (1060, 1728), (1132, 1750)]),
+            C=(range(668, 702), (408, 410, 413, 371, 1034), (908, 1192), [(900, 2832), (960, 2846), (1010, 2857), (1060, 2865), (1110, 2867), (1192, 2849)]))
+GAPA = 1.6   # щель крыла и двери у BMW 6,2 мм, на трёх снимках она такая же, как между дверями (4,6 мм): кромка крыла сдвинута назад
+def seams(c):
+    """края щелей: лучи снаружи; -> {щель: (z, xa, ha, xb, hb)}"""
+    from mathutils.bvhtree import BVHTree; from mathutils import Vector; T = {}
+    def bv(ids):
+        k = tuple(ids)
+        if k not in T: P = np.concatenate([loc(np.asarray(c.raw(i)['P'])) for i in k]); T[k] = BVHTree.FromPolygons(P.reshape(-1, 3).tolist(), np.arange(P.size//3).reshape(-1, 3).tolist())
+        return T[k]
+    R = {}
+    for k, (a, b, (z0, z1), g) in SEAM.items():
+        ta, tb, f, o = bv(a), bv(b), PchipInterpolator(*np.array(g, float).T), []
+        for z in np.linspace(z0, z1, int((z1-z0)/9)+1):
+            x = np.arange(float(f(z))-24, float(f(z))+24, .2); H = np.full((2, len(x)), -1e9)
+            for i, t in enumerate((ta, tb)):
+                for j, u in enumerate(x):
+                    q = t.ray_cast(Vector((u, z, 1300.)), Vector((0, 0, -1.)))[0]
+                    if q is not None: H[i, j] = q[2]
+            m = max(np.median(H[0][:20]), np.median(H[1][-20:])); p, q = np.where(H[0] > m-3)[0], np.where(H[1] > m-3)[0]
+            if len(p) and len(q) and 2 < x[q[0]]-x[p[-1]] < 9: o.append((z, x[p[-1]], H[0][p[-1]], x[q[0]], H[1][q[0]]))
+        o = np.array(o); R[k] = [sp(np.c_[o[:, 0], o[:, i]], .35) for i in range(1, 5)]+[(z0, z1)]
+    return R
+def gaps(c, O):
+    from front import ruled; up = np.array([0, 0, 1.])
+    Q = seams(c)
+    for k, (xa, ha, xb, hb, (z0, z1)) in Q.items():
+        z = np.linspace(z0-(8 if k != 'C' else 0), z1+4, 140); d = GAPA if k == 'A' else 0; w = 2.2; X = np.stack([np.c_[xa(z)-5., z, ha(z)-w-.6], np.c_[xa(z)+d+.2, z, ha(z)-w], np.c_[xb(z)+.6, z, hb(z)-w]]); two(O, {'A': 'Gap_Fender', 'B': 'Gap_Door', 'C': 'Gap_Quarter'}[k], 'lamp_seal', out(L.facing(ruled(X, np.gradient(X, axis=0)), up)))
+    # кромка крыла: последние 6 мм панели и её загиб сдвигаются к двери
+    import asm; xa, _, _, _, (z0, z1) = Q['A']; D = asm.smooth(c, (410,), 4, True); P = loc(D['P']); z = P[..., 1]; e = xa(np.clip(z, z0, z1)); t = np.clip((P[..., 0]-(e-6.5))/6., 0, 1)*np.clip((1078-z)/24, 0, 1)*(P[..., 2] > 860); P[..., 0] += GAPA*t*(P[..., 0] < e+3); two(O, 'Body', 'paint', out(dict(P=P, N=np.stack([D['N'][..., 0], D['N'][..., 2], -D['N'][..., 1]], -1), uv=P[..., :2])), one=True)
+def main(c, O, ic): sill(c, O); breather(c, O); gaps(c, O)
