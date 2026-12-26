@@ -10,6 +10,7 @@ DEPS = ('emblem',)
 TAKES = tuple(range(911, 919))+tuple(range(995, 1015))+tuple(range(1056, 1060))+(808, 809, 810, 811)
 AX = dict(F=(-.060, .833), R=(2.915, .8425)); HZ = .3405; GROUND = -.0095
 unit = lambda v: v/np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
+ET22 = dict(F=-.0020, R=-.0030)                        # поправка вылета дисков 22 дюйма: 9,5J ET37 и 10,5J ET43 на тех же ступицах
 def lip(ax, J): return AX[ax][1]+J*.0127+.014          # |y| наружной плоскости закраины, J: ширина диска в дюймах
 def place(D, ax, left, y):
     """из осей колеса (мм) в машину (м); поворот без отражения, поэтому слева и справа одна и та же деталь"""
@@ -54,7 +55,7 @@ def turnface(outer, holes, D, step=4.):
     d = L.gridfill(outer, holes, step); P = d['P'].copy(); r = np.hypot(P[..., 0], P[..., 1]); P[..., 2] = D(r); g = D(r, 1); N = unit(np.stack([-g*P[..., 0]/r, -g*P[..., 1]/r, np.ones_like(r)], -1)); a = np.arctan2(P[..., 1], P[..., 0]); a = np.where(a-a[:, :1] > np.pi, a-2*np.pi, np.where(a-a[:, :1] < -np.pi, a+2*np.pi, a)); return L.soup(P, N, np.stack([a*.15, r*1e-3], -1))
 def cap(r):
     """колпачок ступицы со знаком: тонкий ободок, чёрное кольцо с буквами, бело-синие четверти"""
-    return emblem.roundel(r, 'chrome', ring=39.2)
+    return emblem.roundel(r, 'chrome', ring=39.2, thin=True)
 def valve(r, d, a, tilt=(-.58, .8), n=30.):
     """вентиль: резиновая втулка, латунная гайка, стержень и колпачок; основание на радиусе r, глубине d, под углом a"""
     t = np.radians(a); e = np.array([np.cos(t), np.sin(t), 0]); w = unit(e*tilt[0]+np.array([0, 0, tilt[1]])); u = np.array([-e[1], e[0], 0]); f = L.F(e*r+np.array([0, 0, d]), u, np.cross(w, u)); R = lambda p, k=28: L.put(L.revolve(np.array(p, float), k, 30), f)

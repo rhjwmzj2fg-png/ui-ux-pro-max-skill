@@ -40,14 +40,14 @@ def text(s, h, z=.0004, font='bold', bev=.00012, sp=0., center=True, bend=None):
         for o, hs in G:
             k = lambda q: (q+[x0-(X/2 if center else 0), -.5 if center else 0])*h; o = L.dedup(k(o)); hs = [L.dedup(k(q)) for q in hs]; out.append(L.slab(o, z, 0, bev, 2, hs))
     return L.cat(out)
-def roundel(r, chrome='chrome', ring=36.4):
-    """шильдик радиусом r в плоскости (x,y), лицом к +z: {материал: деталь}; ring: внутренний край наружного ободка (из 41)"""
+def roundel(r, chrome='chrome', ring=36.4, thin=False):
+    """шильдик радиусом r в плоскости (x,y), лицом к +z: {материал: деталь}; ring: внутренний край наружного ободка (из 41); thin: печатный знак на колпачке, внутренний ободок тоньше"""
     mm = r/41.; R = lambda p: L.revolve(np.array(p)*mm, 96, 30); T = {}
-    w = (41-ring)/4.6; T[chrome] = [R([(ring, .3), (ring+.3*w, .3+.65*w), (ring+.9*w, .3+1.*w), (41-1.4*w, .3+1.*w), (41-.4*w, .3+.6*w), (41, 0), (41, -1.6)]), R([(22.2, .3), (22.4, .75), (22.9, .95), (23.5, .95), (24.0, .75), (24.2, .3)])]
+    w = (41-ring)/4.6; T[chrome] = [R([(ring, .3), (ring+.3*w, .3+.65*w), (ring+.9*w, .3+1.*w), (41-1.4*w, .3+1.*w), (41-.4*w, .3+.6*w), (41, 0), (41, -1.6)]), R([(23.5, .3), (23.6, .5), (23.8, .6), (24.1, .6), (24.3, .5), (24.4, .3)] if thin else [(22.2, .3), (22.4, .75), (22.9, .95), (23.5, .95), (24.0, .75), (24.2, .3)])]; qr = 23.6 if thin else 22.4
     T['roundel_black'] = [L.revolve(np.array([(24.0, .42), (30, .55), (ring+.1, .42)])*mm, 96, 30)]
     for i, c in enumerate(('roundel_white', 'roundel_blue', 'roundel_white', 'roundel_blue')):
-        a = np.radians(np.linspace(90*i, 90*i+90, 25)); o = np.vstack([[0, 0], np.c_[np.cos(a), np.sin(a)]*22.4])*mm; T.setdefault(c, []).append(L.warp(L.flat(o), lambda P: np.c_[P[:, :2], P[:, 2]+.55*mm*(1-(P[:, 0]**2+P[:, 1]**2)/(24*mm)**2)+.25*mm]))
-    for a in (0, 90): f = L.F((0, 0, .45*mm), (np.cos(np.radians(a)), np.sin(np.radians(a)), 0), (-np.sin(np.radians(a)), np.cos(np.radians(a)), 0)); T[chrome].append(L.put(L.warp(L.slab(L.rect(44.8*mm, .75*mm), .42*mm, 0, .12*mm, 2), lambda P: np.c_[P[:, :2], P[:, 2]+.5*mm*(1-(P[:, 0]/(23*mm))**2)]), f))
+        a = np.radians(np.linspace(90*i, 90*i+90, 25)); o = np.vstack([[0, 0], np.c_[np.cos(a), np.sin(a)]*qr])*mm; T.setdefault(c, []).append(L.warp(L.flat(o), lambda P: np.c_[P[:, :2], P[:, 2]+.55*mm*(1-(P[:, 0]**2+P[:, 1]**2)/(24*mm)**2)+.25*mm]))
+    for a in (0, 90): f = L.F((0, 0, .45*mm), (np.cos(np.radians(a)), np.sin(np.radians(a)), 0), (-np.sin(np.radians(a)), np.cos(np.radians(a)), 0)); T[chrome].append(L.put(L.warp(L.slab(L.rect(2*qr*mm, (.45 if thin else .75)*mm), .42*mm, 0, .12*mm, 2), lambda P: np.c_[P[:, :2], P[:, 2]+.5*mm*(1-(P[:, 0]/(23*mm))**2)]), f))
     for ch, a in (('B', 50), ('M', 0), ('W', -50)):
         t = text(ch, 9.9*mm, 1.05*mm, 'bold', .2*mm); t['P'][..., 0] *= 1.12; q = np.radians(a); c = np.array([-np.sin(q), np.cos(q), 0]); y = t['P'][..., 1]; f = L.F(c*30.3*mm, (np.cos(q), np.sin(q), 0), c); T[chrome].append(L.put(t, f))
     return T

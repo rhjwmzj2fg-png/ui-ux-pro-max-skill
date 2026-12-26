@@ -68,4 +68,5 @@ def make(O, name, S):
         T = build(J, F, W, R, size, load)
         for left in (True, False):
             n = f'{name}_{ax}{"L" if left else "R"}'; O.piv[n] = (alloy.AX[ax][0], (-1 if left else 1)*alloy.AX[ax][1], alloy.HZ)
-            for g, v in T.items(): O.add(n, g, *[alloy.place(q, ax, left, alloy.lip(ax, J)) for q in v])
+            e = alloy.ET22[ax] if F > 290 else 0.
+            for g, v in T.items(): O.add(n, g, *[alloy.place(q, ax, left, alloy.lip(ax, J)+e) for q in v])
