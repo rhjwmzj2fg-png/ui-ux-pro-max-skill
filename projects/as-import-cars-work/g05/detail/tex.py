@@ -94,6 +94,23 @@ def t_belt():
 def t_flake():
     """металлик: мелкие чешуйки в карте нормалей"""
     n = 1024; k = 420; a, b, i, m = cells(n, k, 91); r = np.random.default_rng(92); th = r.uniform(0, 2*np.pi, m); t = np.abs(r.normal(0, .16, m)); v = np.stack([np.cos(th)*np.sin(t), np.sin(th)*np.sin(t), np.cos(t)], -1)[i]; save('flake_n', (v*.5+.5).astype(np.float32))
+def t_lamp():
+    """свет плафона: поперёк ребра (x: канавка, светлый гребень, полутень), по y яркость от дальнего угла к лампочке"""
+    x, y = grid(256); y = 1-y; f = lambda a, b, t: np.clip((t-a)/(b-a), 0, 1)**2*(3-2*np.clip((t-a)/(b-a), 0, 1)); c = lambda *v: np.array(v)
+    k = f(.05, .22, x)*(1-f(.80, .97, x)); s = 1-.34*f(.48, .74, x); hi = c(.80, .66, .46)+(c(1., .945, .80)-c(.80, .66, .46))*(y**.8)[..., None]; lo = c(.16, .10, .06)+(c(.40, .26, .14)-c(.16, .10, .06))*y[..., None]; save('lamp_c', np.clip(lo+(hi*s[..., None]-lo)*k[..., None], 0, 1).astype(np.float32))
+def t_label():
+    """наклейка AIRBAG на козырьке пассажира: рисуется с нуля, 1024 x 836"""
+    from PIL import Image, ImageDraw, ImageFont
+    k = 3; W, H = 1024*k, 836*k; im = Image.new('RGB', (W, H), '#f2f2ee'); d = ImageDraw.Draw(im); q = lambda *v: [x*k for x in v]; ln = lambda P, w, c='#1b1b1b': d.line([(x*k, y*k) for x, y in P], fill=c, width=int(w*k), joint='curve'); el = lambda x, y, a, b, w, c='#1b1b1b': d.ellipse(q(x-a, y-b, x+a, y+b), outline=c, width=int(w*k))
+    d.rectangle(q(0, 0, 1024, 188), fill='#f0d62a'); d.polygon(q(120, 160, 290, 160, 205, 24), fill='#1b1b1b'); d.polygon(q(196, 64, 214, 64, 209, 120, 201, 120), fill='#f0d62a'); d.ellipse(q(197, 128, 213, 144), fill='#f0d62a')
+    f = None
+    for n in ('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf'):
+        if os.path.exists(n): f = ImageFont.truetype(n, 128*k); break
+    f = f or ImageFont.load_default(128*k); t = Image.new('L', (W, 188*k), 0); ImageDraw.Draw(t).text((370*k, 94*k), 'AIRBAG', font=f, fill=255, anchor='lm'); im.paste(Image.new('RGB', t.size, '#1b1b1b'), (0, 0), t)
+    ln([(0, 188), (1024, 188)], 5); ln([(0, 668), (1024, 668)], 5); ln([(500, 188), (500, 668)], 5); el(250, 430, 212, 212, 40, '#c62a2a'); ln([(108, 280), (392, 580)], 38, '#c62a2a')
+    ln([(150, 330), (120, 520), (300, 520), (330, 470)], 11); ln([(140, 520), (150, 560), (310, 560)], 11); ln([(200, 480), (260, 430), (330, 440)], 14); d.ellipse(q(176, 396, 226, 446), fill='#1b1b1b'); el(376, 400, 46, 70, 10)
+    ln([(590, 250), (560, 330), (580, 560), (760, 600), (800, 560)], 12); el(620, 260, 44, 52, 10); ln([(600, 330), (640, 440), (780, 460), (800, 540)], 12); ln([(660, 340), (760, 300)], 12); d.polygon(q(700, 330, 780, 300, 770, 330, 860, 320, 800, 370, 850, 400, 770, 390, 730, 420, 740, 370), fill='#c62a2a'); el(930, 410, 60, 96, 12); ln([(880, 540), (980, 560)], 16)
+    ln([(150, 800), (170, 710), (290, 700), (330, 730), (210, 740), (200, 800), (150, 800)], 9); ln([(560, 800), (580, 700), (680, 712), (780, 700), (800, 800), (680, 812), (560, 800)], 9); ln([(680, 712), (680, 812)], 7); im.resize((1024, 836), Image.LANCZOS).save(f'{OUT}/label_c.png')
 T = {k[2:]: v for k, v in list(globals().items()) if k.startswith('t_')}
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)

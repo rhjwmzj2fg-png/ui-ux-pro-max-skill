@@ -38,6 +38,6 @@ def cabin(mods, base=True, mats_kw={}, only=None, body=None, paint={}):
         for ids, obj, mat, k in (BODY if body else ()):
             ids = tuple(i for i in ids if i not in done)
             if ids: O.add(obj, mat, smooth(c, ids, k))
-    for h in (os.environ.get('HIDE') or '').split(','):
+    for h in ((os.environ.get('HIDE') or '')+('' if os.environ.get('SOLID') else ',Roof_Liner_Solid')).split(','):
         if h: [O.d.pop(q) for q in list(O.d) if q.startswith(h)]
     return c, O, M

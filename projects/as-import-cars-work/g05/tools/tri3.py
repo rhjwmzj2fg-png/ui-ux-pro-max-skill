@@ -4,11 +4,11 @@ from scipy.spatial.transform import Rotation as Ro
 C0=np.array([1.278,0,.8329]); u=np.array([0,1.,0]); v=np.array([-.99,0,-.14]); v/=np.linalg.norm(v); F=np.stack([u,v,np.cross(u,v)])
 def cam(n): return json.load(open(f'cam-{n}.json'))
 def ray(C,x,y):
-    R=Ro.from_rotvec(C['rvec']).as_matrix(); W,H=C['size']; f,k=C['f'],C.get('k1',0); X,Y=(x-W/2)/f,(y-H/2)/f; a,b=X,Y
-    for _ in range(30): d=1+k*(a*a+b*b); a,b=X/d,Y/d
+    R=Ro.from_rotvec(C['rvec']).as_matrix(); W,H=C['size']; f,k,k2=C['f'],C.get('k1',0),C.get('k2',0); c0=C.get('c0',[0,0]); X,Y=(x-W/2-c0[0])/f,(y-H/2-c0[1])/f; a,b=X,Y
+    for _ in range(40): r2=a*a+b*b; d=1+k*r2+k2*r2*r2; a,b=X/d,Y/d
     q=R.T@np.array([a,b,1.]); return np.array(C['eye']),q/np.linalg.norm(q)
 def proj(C,P):
-    R=Ro.from_rotvec(C['rvec']).as_matrix(); q=R@(np.asarray(P)-C['eye']); a=q[:2]/q[2]; d=1+C.get('k1',0)*(a@a); return a*d*C['f']+np.array(C['size'])/2
+    R=Ro.from_rotvec(C['rvec']).as_matrix(); q=R@(np.asarray(P)-C['eye']); a=q[:2]/q[2]; r2=a@a; d=1+C.get('k1',0)*r2+C.get('k2',0)*r2*r2; return a*d*C['f']+np.array(C['size'])/2+np.array(C.get('c0',[0,0]))
 def tri(L):
     A=np.zeros((3,3)); b=np.zeros(3); rs=[ray(cam(n),*p) for n,p in L]
     for e,d in rs: M=np.eye(3)-np.outer(d,d); A+=M; b+=M@e

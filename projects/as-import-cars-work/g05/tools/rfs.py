@@ -1,0 +1,4 @@
+import os,sys; sys.path.insert(0,'/home/user/ui-ux-pro-max-skill/projects/as-import-cars-work/g05/detail'); import numpy as np, car, time; t=time.time(); c=car.Car(); import roof
+g=roof.surface(c); print('поле за',round(time.time()-t,1)); xs=np.arange(1.08,3.36,.004); ys=np.arange(-.68,.681,.004); X,Y=np.meshgrid(xs,ys,indexing='ij'); Z=-g(-Y*1e3,-X*1e3)/1e3
+import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+gx,gy=np.gradient(Z,.004); sh=np.clip(.5+gx*.9+gy*.9,0,1); f,a=plt.subplots(figsize=(19,11.6)); a.imshow(sh.T,origin='lower',extent=(xs[0],xs[-1],ys[0],ys[-1]),cmap='gray'); cs=a.contour(xs,ys,Z.T,levels=np.arange(1.44,1.66,.01),colors='c',linewidths=.4); a.set_xticks(np.arange(1.1,3.4,.1)); a.set_yticks(np.arange(-.7,.71,.1)); a.grid(alpha=.2); plt.tight_layout(); plt.savefig('h1.jpg',dpi=100)

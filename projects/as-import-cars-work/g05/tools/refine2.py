@@ -1,0 +1,39 @@
+# уточнение камеры снимка по контурам: python refine.py <имя> "скрыть,.." [радиус поиска px] ["брать,детали,.."]
+import bpy, sys, json, numpy as np
+from mathutils import Matrix
+from scipy.optimize import least_squares
+from scipy.spatial.transform import Rotation as Ro
+from scipy import ndimage
+from PIL import Image
+S='/tmp/claude-0/s/616312895387/scratchpad/x5/'; nm=sys.argv[1]; C=json.load(open(S+f'cam-{nm}.json')); hide=[h for h in sys.argv[2].split(',') if h]; R0=float(sys.argv[3]) if len(sys.argv)>3 else 30; skip=set(map(int,sys.argv[4].split(','))) if len(sys.argv)>4 and sys.argv[4] else set(); fixk=len(sys.argv)>5 and sys.argv[5]=='k0'
+W,H=C['size']; G=np.asarray(Image.open(C['photo']).convert('L').resize((W,H)),np.float32)/255; G=ndimage.gaussian_filter(G,1.3); gx=ndimage.sobel(G,1); gy=ndimage.sobel(G,0); mg=np.hypot(gx,gy); loc=ndimage.uniform_filter(mg,61)+.02; mg=np.minimum(mg/loc,6)
+bpy.ops.wm.open_mainfile(filepath=S+'ids.blend'); sc=bpy.context.scene
+for o in sc.objects:
+    if o.type=='MESH' and (any(h in o.name for h in hide) or 'glass' in o.name.lower() or 'Gass' in o.name): o.hide_render=True
+pad=1.3; cam=bpy.data.objects.new('c',bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera=cam; cam.data.sensor_fit='HORIZONTAL'; cam.data.clip_start=.01
+RW,RH=int(W*pad),int(H*pad); r=sc.render; r.engine='CYCLES'; sc.cycles.samples=1; sc.cycles.use_denoising=False; sc.cycles.pixel_filter_type='BOX'; sc.cycles.filter_width=.01; r.resolution_x=RW; r.resolution_y=RH; r.resolution_percentage=100; sc.world=None
+sc.view_settings.view_transform='Raw'; r.image_settings.file_format='OPEN_EXR'; r.image_settings.color_depth='32'; r.threads_mode='FIXED'; r.threads=2
+nt=bpy.data.materials['ID'].node_tree; em=[n for n in nt.nodes if n.type=='EMISSION'][0]; at=[n for n in nt.nodes if n.type=='ATTRIBUTE'][0]; gn=nt.nodes.new('ShaderNodeNewGeometry')
+def shot(sock,fn):
+    nt.links.new(sock,em.inputs['Color']); r.filepath=S+fn; bpy.ops.render.render(write_still=True); im=bpy.data.images.load(r.filepath); im.colorspace_settings.name='Non-Color'; p=np.array(im.pixels[:],np.float32).reshape(RH,RW,4)[::-1]; bpy.data.images.remove(im); return p
+q=np.r_[C['rvec'],C['eye'],C['f'],C['k1'],C.get('k2',0),C.get('c0',[0,0])]; f0=q[6]
+def M(q): R=Ro.from_rotvec(q[:3]).as_matrix(); m=np.eye(4); m[:3,:3]=R.T@np.diag([1,-1,-1]); m[:3,3]=q[3:6]; return m
+def proj(q,B): R=Ro.from_rotvec(q[:3]).as_matrix(); c=(B-q[3:6])@R.T; x=c[:,0]/c[:,2]; y=c[:,1]/c[:,2]; r2=x*x+y*y; d=1+q[7]*r2+q[8]*r2*r2; return np.c_[W/2+q[9]+q[6]*x*d,H/2+q[10]+q[6]*y*d]
+for it,Rad in enumerate([R0,R0*.6,R0*.4,6,5]):
+    cam.matrix_world=Matrix(M(q)); cam.data.lens=q[6]/W*36/pad; bpy.context.view_layer.update()
+    a=shot(at.outputs['Color'],f'_a-{nm}.exr'); I=(np.round(a[...,0]*255)+256*np.round(a[...,1]*255)).astype(int); P=shot(gn.outputs['Position'],f'_p-{nm}.exr')[...,:3]
+    # граничные пиксели: берём ту сторону, что ближе к камере
+    D=np.linalg.norm(P-q[3:6],axis=2); D[I==0]=99; E=np.zeros(I.shape,bool)
+    for dy,dx in ((0,1),(1,0)):
+        s=np.roll(I,(-dy,-dx),(0,1))!=I; dd=np.roll(D,(-dy,-dx),(0,1)); E|=s&(D<=dd); s2=np.roll(I,(dy,dx),(0,1))!=I; dd=np.roll(D,(dy,dx),(0,1)); E|=s2&(D<dd)
+    E[:2]=E[-2:]=False; E[:,:2]=E[:,-2:]=False; E&=(I>0)&~np.isin(I,list(skip))
+    # направление нормали к контуру по сглаженной карте границ
+    B=ndimage.gaussian_filter(E.astype(np.float32),2.5); jx=ndimage.sobel(B,1); jy=ndimage.sobel(B,0); xx=ndimage.gaussian_filter(jx*jx,3); yy=ndimage.gaussian_filter(jy*jy,3); xy=ndimage.gaussian_filter(jx*jy,3); th=.5*np.arctan2(2*xy,xx-yy)
+    v,u=np.nonzero(E); rng=np.random.default_rng(it); k=rng.permutation(len(v))[:6000]; v,u=v[k],u[k]; X=P[v,u].astype(float); n=np.c_[np.cos(th[v,u]),np.sin(th[v,u])]
+    p=proj(q,X); ok=(p[:,0]>8)&(p[:,0]<W-8)&(p[:,1]>8)&(p[:,1]<H-8); X,n,p=X[ok],n[ok],p[ok]
+    t=np.arange(-Rad,Rad+.5,1.); sx=p[:,None,0]+t*n[:,None,0]; sy=p[:,None,1]+t*n[:,None,1]; g=ndimage.map_coordinates(mg,[sy,sx],order=1,mode='constant'); gx_=ndimage.map_coordinates(gx,[sy,sx],order=1); gy_=ndimage.map_coordinates(gy,[sy,sx],order=1); al=np.abs(gx_*n[:,None,0]+gy_*n[:,None,1])/(np.hypot(gx_,gy_)+1e-6)
+    sco=g*al**2*np.exp(-t**2/(2*(Rad*.6)**2)); j=sco.argmax(1); best=sco[np.arange(len(j)),j]; good=best>1.6; X,n,p,j=X[good],n[good],p[good],j[good]; goal=(p*n).sum(1)+t[j]; w=np.sqrt(np.minimum(best[good],4))
+    def res(z): return np.r_[((proj(z,X)*n).sum(1)-goal)*w,(z[7]-(0 if fixk else C['k1']))*(1e5 if fixk else 300),(z[6]/f0-1)*30,z[8]*100,(z[9:11])*.3]
+    s=least_squares(res,q,loss='cauchy',f_scale=max(1.5,Rad*.12),x_scale=np.r_[np.ones(6)*.1,300,.1,.1,10,10],max_nfev=60); e=np.abs((proj(s.x,X)*n).sum(1)-goal); q=s.x
+    print(f'{it} R{Rad:.0f} точек {len(X)} медиана {np.median(e):.2f}px, ближе 3px {np.mean(e<3)*100:.0f}%, глаз {q[3:6].round(3)} f36 {q[6]/W*36:.1f} k1 {q[7]:.3f} k2 {q[8]:.3f} c {q[9:11].round(1)}',flush=True)
+    if it>=2: C.update(matrix=M(q).tolist(),lens=q[6]/W*36,k1=q[7],k2=q[8],c0=q[9:11].tolist(),rvec=q[:3].tolist(),eye=q[3:6].tolist(),f=q[6]); json.dump(C,open(S+f'cam-{nm}.json','w'))
