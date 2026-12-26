@@ -7,7 +7,7 @@ from scipy import ndimage
 from PIL import Image
 import asm, studio
 cam, box, out, mods = sys.argv[1], [float(x) for x in sys.argv[2].split(',')], sys.argv[3], [q for q in sys.argv[4].split(',') if q]; spp = int(sys.argv[5]) if len(sys.argv) > 5 else 16; W = int(sys.argv[6]) if len(sys.argv) > 6 else 1400; only = sys.argv[7].split(',') if len(sys.argv) > 7 else None
-C = json.load(open(os.path.join(os.environ['X5DIR'], f'cam-{cam}.json'))); c, O, M = asm.cabin(mods, only=only); sc = bpy.data.scenes.new('r'); bpy.context.window.scene = sc; O.emit(M, sc.collection); st = O.stat(); print('треугольников', sum(st.values()), st)
+C = json.load(open(os.path.join(os.environ['X5DIR'], f'cam-{cam}.json'))); EX = os.environ.get('EXT'); pc = os.environ.get('PAINT', '#e4e5e4,0,.30').split(','); c, O, M = asm.cabin(mods, only=only, **(dict(body=True, paint=dict(paint=pc[0], metal=float(pc[1]), rough=float(pc[2]))) if EX else {})); [O.d.pop(q) for q in list(O.d) if EX and only and not any(q.startswith(z) for z in only)]; sc = bpy.data.scenes.new('r'); bpy.context.window.scene = sc; O.emit(M, sc.collection); st = O.stat(); print('треугольников', sum(st.values()), st)
 R = Ro.from_rotvec(C['rvec']).as_matrix(); W0, H0 = C['size']; f, k1, k2 = C['f'], C.get('k1', 0), C.get('k2', 0); cx, cy = np.array([W0, H0])/2+C.get('c0', [0, 0])
 def undo(x, y):
     X, Y = (x-cx)/f, (y-cy)/f; a, b = X, Y
@@ -15,7 +15,7 @@ def undo(x, y):
     return a*f+cx, b*f+cy
 q = np.array([undo(x, y) for x in np.linspace(box[0], box[2], 5) for y in np.linspace(box[1], box[3], 5)]); x0, y0, x1, y1 = q[:, 0].min(), q[:, 1].min(), q[:, 0].max(), q[:, 1].max(); H = int(W*(y1-y0)/(x1-x0))
 co = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(co); sc.camera = co; co.matrix_world = Matrix.Translation(Vector(C['eye']))@Matrix((R.T@np.diag([1, -1, -1.])).tolist()).to_4x4(); w = x1-x0; co.data.sensor_fit = 'HORIZONTAL'; co.data.sensor_width = 36; co.data.lens = f/w*36; co.data.shift_x = ((x0+x1)/2-cx)/w; co.data.shift_y = -((y0+y1)/2-cy)/w; co.data.clip_start = .01
-r = sc.render; r.engine = 'CYCLES'; sc.cycles.samples = spp; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 6; r.resolution_x, r.resolution_y = W, H; r.threads_mode = 'FIXED'; r.threads = int(os.environ.get('THR', 4)); studio.setup(sc)
+r = sc.render; r.engine = 'CYCLES'; sc.cycles.samples = spp; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 6; r.resolution_x, r.resolution_y = W, H; r.threads_mode = 'FIXED'; r.threads = int(os.environ.get('THR', 4)); (__import__('ext').stage(sc, EX) if EX else studio.setup(sc)); sc.cycles.transparent_max_bounces = 20
 sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = float(os.environ.get('EXP', 0)); r.image_settings.file_format = 'PNG'; r.filepath = out+'.png'; bpy.ops.render.render(write_still=True)
 p = C['photo'].replace('/hi/', '/big/'); p2 = p.replace('_', ' '); p = p if os.path.exists(p) else p2 if os.path.exists(p2) else C['photo']
 if not os.path.exists(p): d = os.path.dirname(p2); p = C['photo']
