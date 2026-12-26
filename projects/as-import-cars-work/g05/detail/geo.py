@@ -253,3 +253,19 @@ def fair(D, lines, r=.012, fall=.004, tol=2e-5, far=None):
     B = (K@sp.diags(1/A)@K).tocsr(); f = np.nonzero(free)[0]; h = np.nonzero(~free)[0]; X = V.copy(); X[f] = spsolve(B[f][:, f].tocsc(), -(B[f][:, h]@V[h]))
     F = X[w]; fn = np.cross(F[:, 1]-F[:, 0], F[:, 2]-F[:, 0]); vn = np.stack([np.bincount(w.ravel(), np.repeat(fn[:, k], 3), n) for k in range(3)], 1); vn = unit(vn); N = np.asarray(D['N'], float).copy(); sg = np.sign((vn[w]*N).sum(2)); sg = np.where(np.abs(sg.sum(1)) > 0, np.sign(sg.sum(1)), 1)[:, None, None]
     k = np.clip((1.25-dist[w])/.25, 0, 1)[..., None]*(~rim[w])[..., None]; N = unit(N*(1-k)+vn[w]*sg*k); return dict(D, P=F, N=N)
+SLEEK = (1.3, 9., .035)   # сила, угол ребра, наибольший шаг
+def sleek(D, k, c=.9, crease=9., lmax=.030, wn=1.):
+    """Спокойные блики на лаке: нормали сглаживаются тонкой пластиной с шагом, пропорциональным высоте треугольников BMW (мелкие скругления и рёбра остаются)."""
+    import scipy.sparse as S; from scipy.sparse.csgraph import connected_components as cc
+    try: from pypardiso import spsolve
+    except ImportError: from scipy.sparse.linalg import spsolve
+    P, N = D['P'], unit(D['N'].astype(float)); T = len(P); w, W = weld(P, 2e-6); a, b = w[:, [0, 1, 2]].ravel(), w[:, [1, 2, 0]].ravel(); ca = np.arange(3*T); cb = (np.arange(T)[:, None]*3+[1, 2, 0]).ravel(); fl = a > b; ca, cb = np.where(fl, cb, ca), np.where(fl, ca, cb); key = np.minimum(a, b).astype(np.int64)*(w.max()+1)+np.maximum(a, b)
+    o = np.argsort(key, kind='stable'); s = key[o]; q = np.nonzero(s[1:] == s[:-1])[0]; e1, e2 = o[q], o[q+1]; Nf = N.reshape(-1, 3); cs = np.cos(np.radians(crease)); ok = ((Nf[ca[e1]]*Nf[ca[e2]]).sum(1) > cs) & ((Nf[cb[e1]]*Nf[cb[e2]]).sum(1) > cs); e1, e2 = e1[ok], e2[ok]
+    n, v = cc(S.coo_matrix((np.ones(2*len(e1)), (np.r_[ca[e1], cb[e1]], np.r_[ca[e2], cb[e2]])), (3*T, 3*T)), directed=False); F = v.reshape(T, 3)
+    inner = np.zeros(3*T, bool); inner[e1] = inner[e2] = True; bd = np.zeros(n, bool); bd[v[ca[~inner]]] = bd[v[cb[~inner]]] = True
+    E = [P[:, (i+2) % 3]-P[:, (i+1) % 3] for i in range(3)]; A2 = np.linalg.norm(np.cross(E[0], E[1]), axis=1)+1e-16; A = A2/2; L_ = np.stack([np.linalg.norm(e, axis=1) for e in E], 1); h = A2/L_.max(1)*k
+    I, J, V = [], [], []
+    for i in range(3): ct = np.clip(-(E[(i+1) % 3]*E[(i+2) % 3]).sum(1)/A2, 1e-3, 15.)/2; p, r = F[:, (i+1) % 3], F[:, (i+2) % 3]; I += [p, r, p, r]; J += [r, p, p, r]; V += [ct, ct, -ct, -ct]
+    Lp = S.csr_matrix((np.concatenate(V), (np.concatenate(I), np.concatenate(J))), (n, n)); m = np.bincount(F.ravel(), np.repeat(A/3, 3), n)+1e-12; hv = np.bincount(F.ravel(), np.repeat(A*h/3, 3), n)/m; G = abs(Lp-S.diags(Lp.diagonal())); g = np.array(G.sum(1)).ravel()+1e-12; hs = hv.copy()
+    for _ in range(6): hs = np.minimum(hs, .5*hs+.5*(G@hs)/g)
+    l4 = np.where(bd, 0., np.minimum(c*hs, lmax)**4); n0 = np.stack([np.bincount(F.ravel(), np.repeat(A, 3)*Nf[:, i], n) for i in range(3)], 1); n0 = unit(n0); K = (S.diags(m*wn)+Lp.T@S.diags(l4/m)@Lp).tocsr(); X = np.stack([spsolve(K, m*wn*n0[:, i]) for i in range(3)], 1); X = unit(X); R = dict(D); R['N'] = X[F].astype(np.float32); return R

@@ -19,10 +19,13 @@ def node(m, c, ic):
     for old in glob.glob(os.path.join(C.X, 'cache', f'{m}-*.npz')):
         if old != f and os.path.exists(old): os.remove(old)
     t = os.path.join(C.X, 'cache', f'tmp{os.getpid()}-{m}.npz'); np.savez(t, meta=json.dumps(dict(key=key, piv={k: list(map(float, v)) for k, v in o.piv.items()})), **D); os.replace(t, f); return mod, o
-def smooth(c, ids, k):
-    """сглаженные детали BMW с диска"""
-    f = os.path.join(C.X, 'cache', 'bmw-%s.npz' % hashlib.sha1(repr((ids, k, C.geo.REV)).encode()).hexdigest()[:12])
-    if not os.path.exists(f): D = c.smooth(*ids, k=k); t = f'{f[:-4]}-tmp{os.getpid()}.npz'; np.savez(t, P=D['P'], N=D['N'].astype(np.float32), A=D['A'].astype(np.float32), G=D['G']); os.replace(t, f)
+SHINE = ('paint', 'gloss', 'glass', 'glass_rear', 'glass_roof', 'lens', 'lens_red', 'alu')
+def smooth(c, ids, k, sl=False):
+    """сглаженные детали BMW с диска; sl: спокойные блики (лак)"""
+    sl = sl and os.environ.get('SLEEK', '1') != '0'; f = os.path.join(C.X, 'cache', 'bmw-%s.npz' % hashlib.sha1(repr((ids, k, C.geo.REV)+((C.geo.SLEEK,) if sl else ())).encode()).hexdigest()[:12])
+    if not os.path.exists(f):
+        D = smooth(c, ids, k) if sl else c.smooth(*ids, k=k); D = C.geo.sleek(D, k, *C.geo.SLEEK) if sl else D
+        t = f'{f[:-4]}-tmp{os.getpid()}.npz'; np.savez(t, P=D['P'], N=D['N'].astype(np.float32), A=D['A'].astype(np.float32), G=D['G']); os.replace(t, f)
     return dict(np.load(f))
 def cabin(mods, base=True, mats_kw={}, only=None, body=None, paint={}):
     """салон; body (или BODY=1): вокруг него кузов со стёклами, свет входит только через окна; HIDE: объекты, которых нет в кадре"""
@@ -37,7 +40,8 @@ def cabin(mods, base=True, mats_kw={}, only=None, body=None, paint={}):
             if ids and (only is None or any(obj.startswith(q) for q in only)): O.add(obj, mat, smooth(c, ids, k))
         for ids, obj, mat, k in (BODY if body else ()):
             ids = tuple(i for i in ids if i not in done)
-            if ids: O.add(obj, mat, smooth(c, ids, k))
-    for h in ((os.environ.get('HIDE') or '')+('' if os.environ.get('SOLID') else ',Roof_Liner_Solid')).split(','):
+            if ids and (only is None or any(obj.startswith(q) for q in only)): O.add(obj, mat, smooth(c, ids, k, mat in SHINE))
+    led = os.environ.get('LAMP') == 'led'
+    for h in ((os.environ.get('HIDE') or '')+('' if os.environ.get('SOLID') else ',Roof_Liner_Solid')+(',Lamp_FL_Laser,Lamp_FR_Laser' if led else ',Lamp_FL_LED,Lamp_FR_LED')).split(','):
         if h: [O.d.pop(q) for q in list(O.d) if q.startswith(h)]
     return c, O, M

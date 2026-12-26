@@ -33,5 +33,7 @@ if __name__ == '__main__':
     pc = os.environ.get('PAINT', '#e4e5e4,0,.30').split(','); c, O, M = asm.cabin(mods, body=True, only=only, paint=dict(paint=pc[0], metal=float(pc[1]), rough=float(pc[2])))
     if only: [O.d.pop(q) for q in list(O.d) if not any(q.startswith(p) for p in only)]
     sc = bpy.data.scenes.new('r'); bpy.context.window.scene = sc; O.emit(M, sc.collection); st = O.stat(); print('треугольников', sum(st.values())); stage(sc, os.environ.get('LIGHT', 'studio')); frame(sc, *v, out, spp, W, H)
+    if os.environ.get('BACK'):   # красным видны поверхности, повёрнутые изнанкой
+        m = bpy.data.materials.new('back'); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; g = t.nodes.new('ShaderNodeNewGeometry'); q = t.nodes.new('ShaderNodeMix'); q.data_type = 'RGBA'; q.inputs[6].default_value = (.5, .5, .5, 1); q.inputs[7].default_value = (1, 0, 0, 1); t.links.new(g.outputs['Backfacing'], q.inputs[0]); t.links.new(q.outputs[2], b.inputs['Base Color']); t.links.new(q.outputs[2], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = .3; sc.view_layers[0].material_override = m
     if os.environ.get('CLAY'): sc.view_layers[0].material_override = simple('clay', (.55, .55, .55), .5)
     bpy.ops.render.render(write_still=True)

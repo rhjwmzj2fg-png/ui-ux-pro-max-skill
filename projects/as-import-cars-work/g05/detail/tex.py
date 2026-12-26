@@ -71,6 +71,12 @@ def punched(name, dep, dia, rough, dark):
     q = 1/(1+np.exp((dia/2-best)/.045)); h = q+.015*noise(n, 40, 71, 3); save(name+'_n', nrm(h, dep, tile)); orm(name+'_orm', rough+.25*(1-q), 0., dark+(1-dark)*q); save(name+'_c', np.stack([dark+(1-dark)*q]*3, -1))
 def t_hole(): punched('hole', .5, 1.02, .5, .03)
 def t_dimple(): punched('dimple', .10, .62, .46, .62)
+def t_prism(n=512, tile=8.):
+    """микропризмы световода: ромбические пирамидки шагом 2 мм"""
+    x, y = grid(n); a, b = (x+y)*4, (x-y)*4; q = lambda v: np.abs((v % 1)-.5)*2; h = .42*np.minimum(1-q(a), 1-q(b))*2; save('prism_n', nrm(g(h, 1.2), 1., tile)); orm('prism_orm', np.full((n, n), .10)); f = np.where(q(a) > q(b), np.where((a % 1) > .5, 1., .52), np.where((b % 1) > .5, .78, .34)); save('prism_c', np.stack([g(f, .8)]*3, -1))
+def t_ticks(n=256, tile=6.):
+    """частые вертикальные риски шагом 1,2 мм"""
+    x, y = grid(n); h = .16*np.cos(2*np.pi*x*5); save('ticks_n', nrm(h, 1., tile)); orm('ticks_orm', np.full((n, n), .16))
 def t_carpet(): pile('carpet', 80., 6, .05)
 def t_mat(): pile('mat', 72., 16, .045, rows=22)
 def t_tetragon():

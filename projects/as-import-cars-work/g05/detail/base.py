@@ -16,7 +16,7 @@ CABIN = [(R(n), o, m, k) for n, o, m, k in (
  ('63', 'DoorB_R', 'dash_low', 4), ('58', 'DoorB_R', 'dash_low', 4), ('65 70', 'DoorB_R', 'leather', 4), ('59', 'DoorB_R', 'satin_graphite', 4), ('66', 'DoorB_R', 'rib', 4), ('64 82', 'DoorB_R', 'plastic_smooth', 4), ('75 76', 'DoorB_R_Handle', 'satin_silver', 4), ('56 57 60-62 67-69 71-74 77-81 83-110', 'DoorB_R_Frame', 'plastic', 3))]
 # Кузов: первая раскладка материалов (уточняется на этапе экстерьера)
 BODY = [(R(n), o, m, k) for n, o, m, k in (
- ('407-428', 'Body', 'paint', 4), ('431 432', 'Hood', 'paint', 4), ('833', 'Hood_In', 'paint_in', 2), ('563-571', 'Tailgate', 'paint', 4), ('1267', 'Tailgate_Low', 'paint', 4), ('578', 'Flap', 'paint', 4), ('1015 1016 1064', 'Flap_In', 'plastic_ext', 2),
+ ('407-428', 'Body', 'paint', 4), ('431 432', 'Hood', 'paint', 4), ('833', 'Hood_In', 'lamp_seal', 2), ('563-571', 'Tailgate', 'paint', 4), ('1267', 'Tailgate_Low', 'paint', 4), ('578', 'Flap', 'paint', 4), ('1015 1016 1064', 'Flap_In', 'plastic_ext', 2),
  ('668-701', 'DoorB_L_Paint', 'paint', 4), ('702-735', 'DoorB_R_Paint', 'paint', 4), ('736-770', 'DoorF_L_Paint', 'paint', 4), ('771-805', 'DoorF_R_Paint', 'paint', 4),
  ('371-406', 'Trim_Satin', 'alu', 4), ('812-832 1071-1081', 'Cladding', 'plastic_ext', 3), ('1029-1045', 'Gloss', 'gloss', 3), ('1147-1161', 'Grille_Slats', 'gloss', 3), ('1198', 'Grille_Frame', 'chrome', 4), ('947-953', 'Skid', 'satin_silver', 3),
  ('891-908 986 1188 1189', 'Tailgate_Gloss', 'gloss', 3), ('1048-1051', 'Tailgate_Plastic', 'plastic_ext', 3), ('1201-1213', 'Tailgate_Chrome', 'chrome', 3), ('1224-1232', 'Tailgate_In', 'plastic', 3),
