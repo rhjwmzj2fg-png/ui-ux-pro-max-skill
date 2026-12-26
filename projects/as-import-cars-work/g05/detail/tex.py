@@ -77,6 +77,9 @@ def t_prism(n=512, tile=8.):
 def t_ticks(n=256, tile=6.):
     """частые вертикальные риски шагом 1,2 мм"""
     x, y = grid(n); h = .16*np.cos(2*np.pi*x*5); save('ticks_n', nrm(h, 1., tile)); orm('ticks_orm', np.full((n, n), .16))
+def t_lathe(n=1024, tile=12.):
+    """точёный металл: тонкие риски резца вдоль u, шаг подачи .25 мм"""
+    x, y = grid(n); r = np.random.default_rng(311); k = 48; a = r.uniform(.6, 1.2, k); i = (y*k).astype(int) % k; h = a[i]*(1-(((y*k) % 1)*2-1)**2); q = np.fft.rfft(r.normal(0, 1, n)); q *= np.exp(-(np.arange(len(q))/150.)**2); w = np.fft.irfft(q, n); w /= w.std(); h = h*.0016+(w[(y*n).astype(int) % n])*.0007; save('lathe_n', nrm(h, 1., tile)); orm('lathe_orm', np.clip(.80+.10*w[(y*n).astype(int) % n], .5, 1))
 def t_carpet(): pile('carpet', 80., 6, .05)
 def t_mat(): pile('mat', 72., 16, .045, rows=22)
 def t_tetragon():

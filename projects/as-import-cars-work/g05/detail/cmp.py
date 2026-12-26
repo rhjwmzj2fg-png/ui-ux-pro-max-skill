@@ -7,7 +7,9 @@ from scipy import ndimage
 from PIL import Image
 import asm, studio
 cam, box, out, mods = sys.argv[1], [float(x) for x in sys.argv[2].split(',')], sys.argv[3], [q for q in sys.argv[4].split(',') if q]; spp = int(sys.argv[5]) if len(sys.argv) > 5 else 16; W = int(sys.argv[6]) if len(sys.argv) > 6 else 1400; only = sys.argv[7].split(',') if len(sys.argv) > 7 else None
-C = json.load(open(os.path.join(os.environ['X5DIR'], f'cam-{cam}.json'))); EX = os.environ.get('EXT'); pc = os.environ.get('PAINT', '#e4e5e4,0,.30').split(','); c, O, M = asm.cabin(mods, only=only, **(dict(body=True, paint=dict(paint=pc[0], metal=float(pc[1]), rough=float(pc[2]))) if EX else {})); [O.d.pop(q) for q in list(O.d) if EX and only and not any(q.startswith(z) for z in only)]; sc = bpy.data.scenes.new('r'); bpy.context.window.scene = sc; O.emit(M, sc.collection); st = O.stat(); print('треугольников', sum(st.values()), st)
+C = json.load(open(os.path.join(os.environ['X5DIR'], f'cam-{cam}.json'))); EX = os.environ.get('EXT'); pc = os.environ.get('PAINT', '#e4e5e4,0,.30').split(','); c, O, M = asm.cabin(mods, only=only, **(dict(body=True, paint=dict(paint=pc[0], metal=float(pc[1]), rough=float(pc[2]))) if EX else {})); [O.d.pop(q) for q in list(O.d) if EX and only and not any(q.startswith(z) for z in only)]
+if os.environ.get('WPOSE'): q = os.environ['WPOSE'].split(','); __import__('alloy').pose(O, json.load(open(os.path.join(os.environ['X5DIR'], f'pose-{q[0]}.json'))), q[1], float(q[2]), q[3], float(q[4]))   # колесо в позе колеса на снимке
+sc = bpy.data.scenes.new('r'); bpy.context.window.scene = sc; O.emit(M, sc.collection); st = O.stat(); print('треугольников', sum(st.values()), st)
 R = Ro.from_rotvec(C['rvec']).as_matrix(); W0, H0 = C['size']; f, k1, k2 = C['f'], C.get('k1', 0), C.get('k2', 0); cx, cy = np.array([W0, H0])/2+C.get('c0', [0, 0])
 def undo(x, y):
     X, Y = (x-cx)/f, (y-cy)/f; a, b = X, Y

@@ -40,14 +40,22 @@ def text(s, h, z=.0004, font='bold', bev=.00012, sp=0., center=True, bend=None):
         for o, hs in G:
             k = lambda q: (q+[x0-(X/2 if center else 0), -.5 if center else 0])*h; o = L.dedup(k(o)); hs = [L.dedup(k(q)) for q in hs]; out.append(L.slab(o, z, 0, bev, 2, hs))
     return L.cat(out)
-def roundel(r, chrome='chrome'):
-    """шильдик радиусом r в плоскости (x,y), лицом к +z: {материал: деталь}"""
+def roundel(r, chrome='chrome', ring=36.4):
+    """шильдик радиусом r в плоскости (x,y), лицом к +z: {материал: деталь}; ring: внутренний край наружного ободка (из 41)"""
     mm = r/41.; R = lambda p: L.revolve(np.array(p)*mm, 96, 30); T = {}
-    T[chrome] = [R([(36.4, .3), (36.7, .95), (37.3, 1.3), (39.6, 1.3), (40.6, .9), (41, 0), (41, -1.6)]), R([(22.2, .3), (22.4, .75), (22.9, .95), (23.5, .95), (24.0, .75), (24.2, .3)])]
-    T['roundel_black'] = [L.revolve(np.array([(24.0, .42), (30, .55), (36.5, .42)])*mm, 96, 30)]
+    w = (41-ring)/4.6; T[chrome] = [R([(ring, .3), (ring+.3*w, .3+.65*w), (ring+.9*w, .3+1.*w), (41-1.4*w, .3+1.*w), (41-.4*w, .3+.6*w), (41, 0), (41, -1.6)]), R([(22.2, .3), (22.4, .75), (22.9, .95), (23.5, .95), (24.0, .75), (24.2, .3)])]
+    T['roundel_black'] = [L.revolve(np.array([(24.0, .42), (30, .55), (ring+.1, .42)])*mm, 96, 30)]
     for i, c in enumerate(('roundel_white', 'roundel_blue', 'roundel_white', 'roundel_blue')):
         a = np.radians(np.linspace(90*i, 90*i+90, 25)); o = np.vstack([[0, 0], np.c_[np.cos(a), np.sin(a)]*22.4])*mm; T.setdefault(c, []).append(L.warp(L.flat(o), lambda P: np.c_[P[:, :2], P[:, 2]+.55*mm*(1-(P[:, 0]**2+P[:, 1]**2)/(24*mm)**2)+.25*mm]))
     for a in (0, 90): f = L.F((0, 0, .45*mm), (np.cos(np.radians(a)), np.sin(np.radians(a)), 0), (-np.sin(np.radians(a)), np.cos(np.radians(a)), 0)); T[chrome].append(L.put(L.warp(L.slab(L.rect(44.8*mm, .75*mm), .42*mm, 0, .12*mm, 2), lambda P: np.c_[P[:, :2], P[:, 2]+.5*mm*(1-(P[:, 0]/(23*mm))**2)]), f))
     for ch, a in (('B', 50), ('M', 0), ('W', -50)):
         t = text(ch, 9.9*mm, 1.05*mm, 'bold', .2*mm); t['P'][..., 0] *= 1.12; q = np.radians(a); c = np.array([-np.sin(q), np.cos(q), 0]); y = t['P'][..., 1]; f = L.F(c*30.3*mm, (np.cos(q), np.sin(q), 0), c); T[chrome].append(L.put(t, f))
     return T
+def mlogo(h, z=.3, bev=.05):
+    """знак M высотой h: три наклонные полосы и буква; словарь материал -> деталь, середина в нуле"""
+    k = .36; w = .30; o = .10; q = lambda p: L.dedup(np.array([((x+k*y)*h, y*h) for x, y in p]))
+    M = [(0, 0), (.29, 0), (.29, .60), (.50, .17), (.66, .17), (.87, .60), (.87, 0), (1.16, 0), (1.16, 1), (.84, 1), (.58, .47), (.32, 1), (0, 1)]; x0 = 3*w+o; W = x0+1.16+k; R = {}
+    for i, n in enumerate(('m_light', 'm_navy', 'm_red')): R[n] = L.slab(q([(i*w, 0), ((i+1)*w-.025, 0), ((i+1)*w-.025, 1), (i*w, 1)]), z, 0, bev, 2)
+    R['m_white'] = L.slab(q([(x0+x, y) for x, y in M]), z, 0, bev, 2)
+    for D in R.values(): D['P'] = D['P']-[W*h/2, h/2, 0]
+    return R
