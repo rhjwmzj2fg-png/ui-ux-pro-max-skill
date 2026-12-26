@@ -25,8 +25,8 @@ def frames(P):
     T = L.tangents(P); u = L.unit(np.array([0, 0, 1.])-T*T[:, 2:]); o = np.cross(u, T); o *= np.where(o[:, 1:2]+.02*o[:, :1] > 0, 1, -1); s = np.sign((o[1:]*o[:-1]).sum(1)); return o*np.cumprod(np.r_[1, s])[:, None], u
 class Line:
     """линия канта с местной рамкой: наружу, вверх"""
-    def __init__(s, n=420):
-        P = L.spline(np.array(PATH), n); s.P = gaussian_filter1d(np.pad(P, ((12, 12), (0, 0)), mode='reflect', reflect_type='odd'), 4, axis=0)[12:-12]; o, s.u = frames(s.P); s.o = L.unit(gaussian_filter1d(o, 5, axis=0, mode='nearest')); s.x = s.P[:, 0]; s.n = n
+    def __init__(s, n=420, path=None):
+        P = L.spline(np.array(PATH if path is None else path), n); s.P = gaussian_filter1d(np.pad(P, ((12, 12), (0, 0)), mode='reflect', reflect_type='odd'), 4, axis=0)[12:-12]; o, s.u = frames(s.P); s.o = L.unit(gaussian_filter1d(o, 5, axis=0, mode='nearest')); s.x = s.P[:, 0]; s.n = n
     def tab(s, X, Y): k = np.argsort(X); X = np.array(X, float)[k]; Y = np.array(Y, float)[k]; return np.stack([PchipInterpolator(X, Y[:, i])(np.clip(s.x, X[0], X[-1])) for i in range(2)], 1)
     def dic(s, d): return s.tab(list(d), list(d.values()))
     def at(s, c, k=slice(None)): return s.P[k]+(s.o[k]*c[:, :1]+s.u[k]*c[:, 1:])*m

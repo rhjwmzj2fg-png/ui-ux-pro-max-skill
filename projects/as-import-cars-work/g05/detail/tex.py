@@ -62,6 +62,13 @@ def pile(name, tile, seed, depth, rows=0., spk=.16):
     n = 1024; h = fibres(n, seed)*.75+fibres(n, seed+1, 5., .7)*.45+noise(n, 60, seed+2, 3)*.35; x, y = grid(n)
     if rows: h = h+1.1*np.cos(2*np.pi*(y*rows+.10*noise(n, 5, seed+4, 2)))*(.8+.2*noise(n, 30, seed+5, 1))
     lo, hi = np.percentile(h, [2, 98]); d = np.clip((h-lo)/(hi-lo), 0, 1); r = np.random.default_rng(seed+6); f = g(r.normal(size=(n, n)), .9); f /= f.std(); save(name+'_n', nrm(h, depth, tile)); orm(name+'_orm', .93+.05*(1-d), 0., .55+.45*d); save(name+'_c', np.stack([(.62+.38*d)*(1+spk*f)*(1+.015*noise(n, 3, seed+7, 3))]*3, -1)*.92)
+def punched(name, dep, dia, rough, dark):
+    """тонкая перфорация пластика: отверстия dia мм шахматно, шаг 1,7 мм, плитка 13,6 мм"""
+    n = 1024; tile = 13.6; x, y = grid(n); X, Y = x*tile, y*tile; p = 1.7; best = np.full((n, n), 9.); row = np.floor(Y/(p*.5))
+    for dr in (-1, 0, 1, 2): R = row+dr; off = (R % 2)*.5; cx = (np.round(X/p-off)+off)*p; best = np.minimum(best, np.hypot(X-cx, Y-R*p*.5))
+    q = 1/(1+np.exp((dia/2-best)/.045)); h = q+.015*noise(n, 40, 71, 3); save(name+'_n', nrm(h, dep, tile)); orm(name+'_orm', rough+.25*(1-q), 0., dark+(1-dark)*q); save(name+'_c', np.stack([dark+(1-dark)*q]*3, -1))
+def t_hole(): punched('hole', .5, 1.02, .5, .03)
+def t_dimple(): punched('dimple', .10, .62, .46, .62)
 def t_carpet(): pile('carpet', 80., 6, .05)
 def t_mat(): pile('mat', 72., 16, .045, rows=22)
 def t_tetragon():
