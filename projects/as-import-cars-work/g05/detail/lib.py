@@ -117,6 +117,23 @@ def subdiv(D, k):
             T.append([(i, j), (i+1, j), (i, j+1)])
             if i+j < k-1: T.append([(i+1, j), (i+1, j+1), (i, j+1)])
     B = np.array([[(1-(a+b)/k, a/k, b/k) for a, b in t] for t in T]); return {n: np.einsum('tvc,fcx->ftvx', B, v).reshape(-1, 3, v.shape[-1]) for n, v in D.items() if v is not None and n in ('P', 'N', 'uv')}
+def refine(D, lmax, sel=None, it=6):
+    """дробление длинных рёбер пополам без щелей: рёбра длиннее lmax (м или мм, как в D), sel(середины рёбер) -> где дробить"""
+    D = {k: v for k, v in D.items() if v is not None}
+    for _ in range(it):
+        P = D['P']; E = np.linalg.norm(np.roll(P, -1, 1)-P, axis=2) > lmax
+        if sel is not None: E &= sel(((np.roll(P, -1, 1)+P)/2).reshape(-1, 3)).reshape(-1, 3)
+        n = E.sum(1)
+        if not n.any(): break
+        O = {k: [v[n == 0]] for k, v in D.items()}
+        for c in (1, 2, 3):
+            q = np.nonzero(n == c)[0]
+            if not len(q): continue
+            sh = np.argmax(E[q], 1) if c == 1 else (np.argmin(E[q], 1)+1) % 3 if c == 2 else np.zeros(len(q), int); ix = (np.arange(3)+sh[:, None]) % 3; r = np.arange(len(q))[:, None]
+            for k, v in D.items():
+                a, b, d = np.moveaxis(v[q][r, ix].astype(float), 1, 0); ab, bd, da = (a+b)/2, (b+d)/2, (d+a)/2; T = {1: [(a, ab, d), (ab, b, d)], 2: [(ab, b, bd), (a, ab, bd), (a, bd, d)], 3: [(a, ab, da), (ab, b, bd), (da, bd, d), (ab, bd, da)]}[c]; O[k] += [np.stack(t, 1) for t in T]
+        D = {k: np.concatenate(v) for k, v in O.items()}
+    return D
 def clean(D, tol=1e-12):
     P = D['P']; k = np.linalg.norm(np.cross(P[:, 1]-P[:, 0], P[:, 2]-P[:, 0]), axis=1) > tol; return {a: b[k] for a, b in D.items() if b is not None}
 def surf(X, cu=False, cv=False, uv=None, flip=False):
