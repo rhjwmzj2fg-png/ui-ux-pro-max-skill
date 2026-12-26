@@ -29,7 +29,7 @@ const lista = await Promise.all(live.framtradanden.map(async (f) => ({
             <p class="ar">{f.ar}</p>
             <h2>{f.titel}</h2>
             <p class="granssnitt plats">{f.plats}</p>
-            <p class="granssnitt dov">{f.datum}</p>
+            {f.datum && <p class="granssnitt dov">{f.datum}</p>}
             <p class="beskrivning">{f.text}</p>
             {f.url && <a class="lank" href={f.url} rel="noopener">{f.url.includes('youtube') && <Ikon id="youtube" />}{f.knapp}</a>}
             {f.bilder && <a class="lank" href={`/bilder/#${f.bilder}`}>Se alla bilder från kvällen</a>}
@@ -59,6 +59,7 @@ const lista = await Promise.all(live.framtradanden.map(async (f) => ({
   h2 { margin-top: .1em; }
   .plats { margin-top: 1rem; font-size: 1.125rem; }
   .beskrivning { margin: 1.1rem 0 .75rem; max-width: 34rem; }
+  @media (min-width: 64rem) and (max-width: 84rem) { .spelning h2 { font-size: 1.75rem; } }
   @media (min-width: 64rem) {
     .spelning { grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); align-items: end; }
     .spelning.vand { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
