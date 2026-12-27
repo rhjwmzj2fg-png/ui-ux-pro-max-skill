@@ -2,7 +2,7 @@
 # Размеры сняты с фото (3), (4), (5), (8), (9) по симметричным точкам и привязаны к нише; мм. u влево (к водителю), v вперёд, w вниз.
 import numpy as np, lib as L, shapely
 from scipy.interpolate import PchipInterpolator
-from shapely.geometry import Polygon, LineString
+from shapely.geometry import Point, Polygon, LineString
 m = .001; R = L.rnd; A = lambda *p: np.array(p, float); _a = np.radians(11.5)
 OC = (A(1.27, 0, 1.55), np.array([[0, -1, 0], [-np.cos(_a), 0, -np.sin(_a)], [np.sin(_a), 0, -np.cos(_a)]]))
 put = lambda D: L.put(dict(P=D['P']*m, N=D['N'], uv=D['uv']*m), OC)
@@ -76,8 +76,9 @@ def lamp(O, g):
     # гладкая зона у лампочки и поля до бортика
     zone = Polygon(a).buffer(-2.85); ks = np.linspace(0, 9.6, 49); ribs = Polygon(np.vstack([rib(0), [rib(k)[-1] for k in ks[1:-1]], rib(9.6)[::-1], [rib(k)[0] for k in ks[1:-1]][::-1]])).buffer(0).buffer(.02); rest = zone.difference(ribs)
     for q in (rest.geoms if hasattr(rest, 'geoms') else [rest]):
-        if q.area > .5: D = L.gridfill(np.array(q.exterior.coords)[:-1], (), 2.5, top-.05); D['uv'] = np.stack([np.full(D['P'].shape[:2], .4), br(D['P'][..., :2])], -1); O.add(o, 'lamp', raw(D))
-    O.add(o, 'lamp_hot', lay(L.slab(L.circle(3.4, 28, (83.6, 66)), top+.25, top-1, .25, 3)))
+        if q.area > .5: D = L.gridfill(np.array(q.exterior.coords)[:-1], (), 2.5, top-.05); D['uv'] = np.stack([np.full(D['P'].shape[:2], .4), br(D['P'][..., :2])], -1); c = D['P'].mean((0, 1)); O.add(o, 'lamp_gold' if q.buffer(.5).contains(Point(82.6, 68.5)) else 'lamp', raw(D))
+    # лампочка в золотистом отражателе и яркая точка в самом углу (по фото Coffee 4)
+    bowl = L.revolve([(1.9, -3.1), (3.4, -2.7), (5.2, -1.5), (6.4, -.35), (6.9, .1), (7.5, .12), (7.9, -.1)], 40, 50, out=None); mv = lambda D, u, v, h: dict(D, P=D['P']+[u, v, h]); O.add(o, 'lamp_gold', lay(L.facing(mv(bowl, 82.6, 68.5, top+.05), (0, 0, 1)))); O.add(o, 'lamp_hot', lay(mv(L.revolve([(0, 2.1), (1.1, 1.8), (1.9, .9), (2.2, -.2), (2.0, -1.2)], 28, 60), 82.6, 68.5, top-1.6))); O.add(o, 'lamp_hot', lay(L.slab(L.circle(1.1, 20, (87.9, 85.2)), top+.2, top-1, .2, 2)))
 # ---- панель микрофонов
 HC = PchipInterpolator([-150, -138, -130, -116, -100, -79, -55, -44.3, -30], [-13, -7.8, -4.5, 1, 5, 10.5, 14.3, 15.2, 15.6]); WP = lambda u, v: HC(np.clip(v, -150, -30))-.0009*np.asarray(u, float)**2
 MO = A((0, -26.5, 1.9), (12, -26.8, 1.9), (22, -27.6, 2), (30, -31.5, 2), (40, -41, 2), (54, -55, 1.8), (61.5, -62.5, 1.6), (68, -68, 1), (73.5, -73.5, -.2), (76.5, -80, -1.6), (77.3, -87, -3.6), (76, -97, -6.6), (73.7, -105, -8.6), (70.5, -114, -10.8), (65.5, -123, -12.6), (58, -130, -13.6), (47, -135.4, -14), (25, -137.8, -13.6), (0, -138.6, -13.4))

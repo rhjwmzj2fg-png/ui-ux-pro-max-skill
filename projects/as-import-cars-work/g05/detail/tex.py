@@ -124,9 +124,11 @@ def t_flake():
     """металлик: мелкие чешуйки в карте нормалей"""
     n = 1024; k = 420; a, b, i, m = cells(n, k, 91); r = np.random.default_rng(92); th = r.uniform(0, 2*np.pi, m); t = np.abs(r.normal(0, .16, m)); v = np.stack([np.cos(th)*np.sin(t), np.sin(th)*np.sin(t), np.cos(t)], -1)[i]; save('flake_n', (v*.5+.5).astype(np.float32))
 def t_lamp():
-    """свет плафона: поперёк ребра (x: канавка, светлый гребень, полутень), по y яркость от дальнего угла к лампочке"""
-    x, y = grid(256); y = 1-y; f = lambda a, b, t: np.clip((t-a)/(b-a), 0, 1)**2*(3-2*np.clip((t-a)/(b-a), 0, 1)); c = lambda *v: np.array(v)
-    k = f(.05, .22, x)*(1-f(.80, .97, x)); s = 1-.34*f(.48, .74, x); hi = c(.80, .66, .46)+(c(1., .945, .80)-c(.80, .66, .46))*(y**.8)[..., None]; lo = c(.16, .10, .06)+(c(.40, .26, .14)-c(.16, .10, .06))*y[..., None]; save('lamp_c', np.clip(lo+(hi*s[..., None]-lo)*k[..., None], 0, 1).astype(np.float32))
+    """плафон: поперёк ребра x (канавка, светлая линия, золотистая грань), по y от дальнего угла к лампочке. lamp_c = пластик выключенной лампы, lamp_e = свечение"""
+    x, y = grid(512); y = 1-y; f = lambda a, b, t: np.clip((t-a)/(b-a), 0, 1)**2*(3-2*np.clip((t-a)/(b-a), 0, 1)); c = lambda *v: np.array(v, float)+0*x[..., None]; mix = lambda p, q, w: p+(q-p)*w[..., None]
+    k = f(.02, .13, x)*(1-f(.84, .97, x)); save('lamp_c', np.clip(mix(c(.16, .13, .09), c(.44, .40, .34), k), 0, 1).astype(np.float32))
+    wave = lambda n, p: .5+.5*np.sin(2*np.pi*(y*n+p)); l1 = np.exp(-((x-.26-.03*wave(3, .1))/.055)**2)*(.55+.45*wave(4.3, .2)); l2 = np.exp(-((x-.62)/.06)**2)*(.15+.6*wave(6.1, .6)**2)
+    side = mix(c(.60, .45, .14), c(.93, .79, .36), .35+.65*y)*(1-.38*f(.45, .85, x))[..., None]; E = mix(mix(c(.16, .08, .02), c(.36, .20, .06), y), side, k); E = mix(E, c(1., .97, .74), np.clip((l1+l2)*k*(.5+.5*y), 0, 1)); save('lamp_e', np.clip(E, 0, 1).astype(np.float32))
 def t_label():
     """наклейка AIRBAG на козырьке пассажира: рисуется с нуля, 1024 x 836"""
     from PIL import Image, ImageDraw, ImageFont

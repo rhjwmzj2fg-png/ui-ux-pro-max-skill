@@ -1,11 +1,12 @@
 # Сервер рендера (классы; перечитываются командой do=code): машина один раз лежит в памяти, ракурсы снимаются по запросам из папки $X5DIR/srv.
 #   python srv.py <узлы через запятую>        запрос = файл <имя>.req, строки «ключ=значение ...»; ответ = <имя>.done
 # Ключи ракурса: out, eye=(x,y,z), tgt=(x,y,z), lens | cam=c3 box=x0,y0,x1,y1 (сравнение с фото); w, h, spp, exp, light=cabin|studio|day|zebra, sky, fill, paint=#hex,металл,шерох
+#   on=drl,beam,tail,brake,blink, dome=0|1, amb=#цвет:сила (свет; таблица в detail/lights.py)
 #   hide=, only= (начала имён), open=DoorF_L:1, audio=HiFi|HK|BW, hud=0|1, lamp=laser|led, solid=1, zoom=имя:x0,y0,x1,y1, back=1, clay=1, who=x,y;x,y
 # Команды: do=reload mods=door,dash; do=mats; do=code; do=names [like=начало]; do=cut o= n= u= r= out= (сечение); do=run file=x.py; do=quit
 import sys, os, json, time, glob, importlib, hashlib, traceback, numpy as np, bpy
 from mathutils import Vector, Matrix
-import asm, car as C, mats, studio, ext, rig, lib as L
+import asm, car as C, mats, studio, ext, rig, lights, lib as L
 from base import CABIN, BODY
 X = os.environ['X5DIR']; Q = os.path.join(X, 'srv'); os.makedirs(Q, exist_ok=True)
 class Unit:
@@ -84,7 +85,7 @@ class Car:
                 if rig.member(n, p): o, a, deg = rig.PARTS[p][:3]; M = Matrix.Translation(Vector(o))@Matrix(rig.turn(o, a, deg*float(k)).tolist()).to_4x4()@Matrix.Translation(-Vector(o))@M
             b.matrix_world = M
     def view(s, v):
-        t0 = time.time(); sc = s.sc; f = lambda k, d: float(v.get(k, d)); W, H = int(f('w', 1200)), int(f('h', 800)); s.state(v); s.paint(v.get('paint', '#dfe1e2,0,.32')); kind = v.get('light', 'cabin'); s.light(kind, f('sky', 3), f('fill', 0)); ph = v.get('cam'); post = None
+        t0 = time.time(); sc = s.sc; f = lambda k, d: float(v.get(k, d)); W, H = int(f('w', 1200)), int(f('h', 800)); s.state(v); s.paint(v.get('paint', '#dfe1e2,0,.32')); lights.apply(s.M, v.get('on', ''), float(v.get('dome', 1)), v.get('amb')); kind = v.get('light', 'cabin'); s.light(kind, f('sky', 3), f('fill', 0)); ph = v.get('cam'); post = None
         for o in [o for o in sc.collection.objects if o.type == 'CAMERA']: bpy.data.objects.remove(o)
         co = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(co); sc.camera = co; co.data.sensor_fit = 'HORIZONTAL'; co.data.clip_start = .005 if kind == 'cabin' else .02
         if v.get('zoom'):

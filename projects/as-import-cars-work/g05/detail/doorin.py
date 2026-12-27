@@ -88,4 +88,4 @@ def build(c, D, k, full):
     """D: листы двери с вырезом под ручку, full: они же без выреза (по ним снимается рельеф) -> (что остаётся от BMW, {материал: новые листы}) в метрах"""
     from jamb import loops; q = loops(c)[0 if k == 'f' else 1]; J = lambda ids: {n: np.concatenate([np.asarray(c.raw(i)[n], float) for i in ids]) for n in ('P', 'N')}; g = [i for i in range(1194, 1198) if (m_ := c.raw(i)['P'].mean((0, 1)))[1] < 0 and (m_[0] < 1.75) == (k == 'f')]; o = [(J(OBST[k]), 2.4), (J(g), 4.)]; print('стекло двери', k, g); s = Panel(full, k, q, o).height(); m = lambda D: dict(D, P=D['P']*1e-3, uv=D['uv']*1e-3)
     ring = s.loop.buffer(4.).difference(s.loop.buffer(-46.)).intersection(s.region()); ring = max(ring.geoms, key=lambda g: g.area) if hasattr(ring, 'geoms') else ring
-    return s.outer(D), {'paint_in': m(s.sheet()), 'dash_low': m(s.drape(ring, 8., 1.8)), 'rubber': m(L.cat(*(L.fixwind(d) for d in ([seal(s, q)]+([arch(s)] if k == 'r' else [])))))}
+    return s.outer(D), {'paint_in': m(s.sheet()), 'dash_low': m(L.fixwind(s.drape(ring, 8., 1.8))), 'rubber': m(L.cat(*(L.fixwind(d) for d in ([seal(s, q)]+([arch(s)] if k == 'r' else [])))))}
