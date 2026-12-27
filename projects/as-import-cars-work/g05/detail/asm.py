@@ -57,6 +57,7 @@ def cabin(mods, base=True, mats_kw={}, only=None, body=None, paint={}):
     sy = '_'+os.environ.get('AUDIO', 'HiFi')                                                    # аудиосистема: HiFi | HK | BW; где своей решётки нет, остаётся базовая
     for q in [q for q in O.d for t in ('_HiFi', '_HK', '_BW') if q.endswith(t) and t != sy and (t != '_HiFi' or q[:-5]+sy in O.d)]: O.d.pop(q)
     led = os.environ.get('LAMP') == 'led'
-    for h in ((os.environ.get('HIDE') or '')+('' if os.environ.get('SOLID') else ',Roof_Liner_Solid')+(',Lamp_FL_Laser,Lamp_FR_Laser' if led else ',Lamp_FL_LED,Lamp_FR_LED')).split(','):
+    hud = {'1': ',HUD_Blank', '0': ',HUD_Tray,HUD_Glass,HUD_Image'}.get(os.environ.get('HUD'), ',HUD_Blank,HUD_Image')              # HUD=1: проекция горит, 0: машина без неё, иначе есть, но выключена
+    for h in ((os.environ.get('HIDE') or '')+('' if os.environ.get('SOLID') else ',Roof_Liner_Solid')+(',Lamp_FL_Laser,Lamp_FR_Laser' if led else ',Lamp_FL_LED,Lamp_FR_LED')+hud).split(','):
         if h: [O.d.pop(q) for q in list(O.d) if q.startswith(h)]
     return c, O, M

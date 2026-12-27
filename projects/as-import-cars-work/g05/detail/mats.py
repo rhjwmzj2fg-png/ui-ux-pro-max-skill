@@ -48,6 +48,8 @@ def cabin(leather='#4a2b20', stitch='#d3a873', decor='tetragon', dash='#141417',
     a('ambient', '#1018b0', rough=.4, emit='#0b18ff', power=1.25); a('ambient_wash', '#1018b0', rough=.4, emit='#0b18ff', power=14.); a('ambient_core', '#5a68ff', rough=.4, emit='#4a5cff', power=3.2); a('red', '#b01212', rough=.3, coat=.6)
     a('icons_white', '#f2f2f0', rough=.4, emit='#ffffff', power=.35); a('gold', '#e2c48c', rough=.25, metal=1.); a('leather_shift', '#2c2d30', rough=.6, tex='grain', tile=.03, nor=.8)
     for k, p in (('cluster', 1.5), ('center', 1.5), ('climate', 1.2), ('rear', 1.2)): a('scr_'+k, '#010102', rough=.16, spec=.5, coat=1., coat_rough=.02, emap='scr_%s.png' % k, power=p)
+    a('hud_tray', '#060607', rough=.68, tex='grain', tile=.05, nor=.3)
+    a('scr_hud', '#000000', rough=1., spec=0., emap='scr_hud.png', amap='scr_hud.png', power=2.4, blend='BLEND')     # проекция: свет поверх улицы, фон прозрачный
     a('roundel_blue', '#0352a8', rough=.16, coat=.25); a('roundel_white', '#e8eaec', rough=.16, metal=.35, coat=1.); a('roundel_black', '#050506', rough=.08, coat=1.); a('satin_silver', '#a4a6a8', rough=.36, metal=.9)
     a('spk_open', '#1b1c1f', tex='hole', tile=.0136, ctex=True); a('spk_dim', '#1b1c1f', tex='dimple', tile=.0136, ctex=True)
     a('mat', '#222225', tex='mat', tile=.072, ctex=True, nor=.7, sheen=.35); a('mat_edge', '#0d0d0f', tex='nappa', tile=.03, nor=.5, rough=.7)

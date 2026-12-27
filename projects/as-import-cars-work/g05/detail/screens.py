@@ -59,8 +59,16 @@ def climate():
 def rear():
     seg = ''.join(f'<i style="width:26px;height:{14+i*7}px;border-radius:3px;background:{"#eaf1fb" if i < 3 else "#2b3a50"}"></i>' for i in range(7)); T = lambda s: f'<div style="font:500 104px bsc;line-height:1;letter-spacing:-2px">{s}<span style="font-size:50px;vertical-align:32px">°C</span></div>'
     return 1320, 240, f'<body style="margin:0;background:#000;color:#eaf1fb;font-family:bsc"><style>{CSS}</style><div style="position:absolute;left:92px;top:60px">{T("21.5")}</div><div style="position:absolute;right:92px;top:60px">{T("21.5")}</div><div style="position:absolute;left:0;right:0;top:52px;text-align:center;font:500 42px bsc;color:#8ea3c0">AUTO</div><div style="position:absolute;left:0;right:0;top:104px;display:flex;justify-content:center;align-items:flex-end;gap:9px;height:62px">{seg}</div></body>'
+def hud():
+    """картинка проекции на лобовое, 178 x 89 мм на прозрачном фоне: скорость, ограничение, подсказка навигации; данные те же, что на приборах"""
+    T = lambda x, y, s, t, w=600, a='middle', c='#f6f9ff': f'<text x="{x}" y="{y}" font-size="{s}" text-anchor="{a}" font-family="bsc" font-weight="{w}" fill="{c}">{t}</text>'
+    s = T(24, 53, 48, '0')+T(24, 66.500, 11, 'km/h', 500, 'middle', '#c9d6e8')+'<circle cx="62" cy="36.500" r="13" fill="none" stroke="#ff3a30" stroke-width="4"/>'+T(62, 42.300, 16.500, '50')
+    s += '<path d="M89 56V34.500c0-5 2.800-7.800 7.800-7.800h9.200" fill="none" stroke="#5ab0ff" stroke-width="5.800"/><path d="M103.800 16.500l12 10.200-12 10.200z" fill="#5ab0ff"/>'
+    s += T(121.500, 38.500, 25, '350', 600, 'start')+T(159, 38.500, 13, 'm', 500, 'start', '#c9d6e8')+T(121.800, 53.500, 9.600, 'Europa-Allee', 500, 'start', '#dbe5f3')
+    s += '<path d="M86.500 70h85" stroke="#3d5878" stroke-width="1.500" stroke-linecap="round"/><path d="M86.500 70h48" stroke="#5ab0ff" stroke-width="1.500" stroke-linecap="round"/>'
+    return 1424, 712, f'<body style="margin:0;background:transparent"><style>{CSS}</style><svg width="1424" height="712" viewBox="0 0 178 89">{s}</svg></body>'
 if __name__ == '__main__':
     out = sys.argv[1]; only = sys.argv[2:]
-    for n, f in (('cluster', cluster), ('center', center), ('climate', climate), ('rear', rear)):
+    for n, f in (('cluster', cluster), ('center', center), ('climate', climate), ('rear', rear), ('hud', hud)):
         if only and n not in only: continue
         w, h, s = f(); p = os.path.join(out, f'scr_{n}.html'); open(p, 'w').write('<!doctype html><meta charset=utf-8>'+s); subprocess.run(['node', os.path.join(HERE, 'web.cjs'), p, os.path.join(out, f'scr_{n}.png'), str(w), str(h)], check=True)
