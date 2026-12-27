@@ -69,6 +69,12 @@ def punched(name, dep, dia, rough, dark):
     n = 1024; tile = 13.6; x, y = grid(n); X, Y = x*tile, y*tile; p = 1.7; best = np.full((n, n), 9.); row = np.floor(Y/(p*.5))
     for dr in (-1, 0, 1, 2): R = row+dr; off = (R % 2)*.5; cx = (np.round(X/p-off)+off)*p; best = np.minimum(best, np.hypot(X-cx, Y-R*p*.5))
     q = 1/(1+np.exp((dia/2-best)/.045)); h = q+.015*noise(n, 40, 71, 3); save(name+'_n', nrm(h, dep, tile)); orm(name+'_orm', rough+.25*(1-q), 0., dark+(1-dark)*q); save(name+'_c', np.stack([dark+(1-dark)*q]*3, -1))
+def t_sheet(n=1024, p=1.8, dia=1.22):
+    """листовая сталь в мелкое круглое отверстие: шаг 1,8 мм, ряды вдоль u; плитка 14,4 x 12,471 мм (8 x 8 рядов)"""
+    tx, ty = 8*p, 4*p*3**.5; x, y = grid(n); X, Y = x*tx, (1-y)*ty; h_ = p*3**.5/2; row = np.floor(Y/h_); best = np.full((n, n), 9.)
+    for dr in (-1, 0, 1, 2): R = row+dr; off = (R % 2)*.5; cx = (np.round(X/p-off)+off)*p; best = np.minimum(best, np.hypot(X-cx, Y-R*h_))
+    q = 1/(1+np.exp((dia/2-best)/.022)); e = np.clip((best-dia/2)/.16, 0, 1); h = q*(.55+.45*np.sqrt(np.clip(1-(1-e)**2, 0, 1))); w = noise(n, 30, 77, 3)
+    dx = (np.roll(h, -1, 1)-np.roll(h, 1, 1))*n/tx/2*.45; dy = (np.roll(h, -1, 0)-np.roll(h, 1, 0))*n/ty/2*.45; v = np.stack([-dx, dy, np.ones_like(h)], -1); v /= np.linalg.norm(v, axis=-1, keepdims=True); save('sheet_n', v*.5+.5); orm('sheet_orm', .90+(.30-.90)*q+.02*w*q, q, .12+.88*q); save('sheet_c', np.stack([.012+.988*q]*3, -1))
 def t_hole(): punched('hole', .5, 1.02, .5, .03)
 def t_dimple(): punched('dimple', .10, .62, .46, .62)
 def t_prism(n=512, tile=8.):

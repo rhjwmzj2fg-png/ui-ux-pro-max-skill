@@ -52,6 +52,7 @@ def cabin(leather='#4a2b20', stitch='#d3a873', decor='tetragon', dash='#141417',
     a('spk_open', '#1b1c1f', tex='hole', tile=.0136, ctex=True); a('spk_dim', '#1b1c1f', tex='dimple', tile=.0136, ctex=True)
     a('mat', '#222225', tex='mat', tile=.072, ctex=True, nor=.7, sheen=.35); a('mat_edge', '#0d0d0f', tex='nappa', tile=.03, nor=.5, rough=.7)
     a('toggle', '#3c3c42', rough=.3, metal=1.)
+    a('speaker_bw', '#313235', rough=.41, metal=.45); a('logo_dim', '#6e6e74', rough=.42, metal=.2); a('logo_light', '#d9d9d6', rough=.34, metal=.55); a('steel_perf', '#c2c1bd', tex='sheet', tile=(.0144, .012471), ctex=True, nor=1.); a('steel_bw', '#b2b2b4', rough=.33, metal=1., tex='brushed', tile=.05, nor=.45, ormap=False)
     a('icons_dark', '#050505', rough=.45, amap='icons.png', blend='BLEND')
     a('icons', '#ffffff', rough=.5, colmap='icons.png', amap='icons.png', emap='icons.png', power=.12, blend='BLEND'); return M
 def thin(name, tint='#ffffff', rough=0., ior=1.5):

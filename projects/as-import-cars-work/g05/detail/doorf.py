@@ -25,7 +25,8 @@ ST = lambda t: np.clip(t, 0, 1)**2*(3-2*np.clip(t, 0, 1))
 def under():
     """нижняя кромка световой накладки: x, y, z сзади вперёд"""
     W = arm.Line(); Q = W.at(W.dic(arm.B2_)); k = (Q[:, 0] > 1.13) & (Q[:, 0] < 1.433); Q = Q[k]; return Q[np.argsort(-Q[:, 0])]
-def rib(car, O, o='DoorF_L'):
+def low128(car):
+    """нижняя панель под динамиком: контур, поверхность и фаска в рамке spk.S (мм)"""
     lp = L.spline(s2(LIPF), 140); Q = under(); q = Q[Q[:, 0] < 1.236]; bu, bv, bw = (1.04-q[:, 0])*1e3, (q[:, 2]-.945)*1e3, (q[:, 1]+.72)*1e3      # край накладки в рамке сетки
     t = np.gradient(np.c_[bu, bv], axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; nb = np.c_[-t[:, 1], t[:, 0]]; nb *= np.sign(nb[:, 1:2]); e = np.c_[bu, bv]+nb*3.6; e = e[(e[:, 1] < -41.2) & (e[:, 0] > lp[0, 0]+2)]; top = np.r_[[(-20., -40.7), (e[-1, 0]+2.5, -40.7)], e[::-6]]; poly = L.ccw(L.dedup(np.r_[lp, top], .05))
     f0 = B.field(car, (128,), lambda u, v, w: -150 < u < 140 and v > np.interp(u, *lp[lp[:, 0] < 150].T)+4 and v < -43, 20., (8., 6.), (-190, 165, -145, -36), f=S, gs=4.); from scipy.spatial import cKDTree; kd = cKDTree(np.c_[bu, bv])
@@ -33,7 +34,9 @@ def rib(car, O, o='DoorF_L'):
     def f(u, v):
         u, v = np.broadcast_arrays(np.asarray(u, float), np.asarray(v, float)); d, i = kd.query(np.c_[u.ravel(), v.ravel()]); g_ = ST(1-(d.reshape(u.shape)-3)/22); w = f0(u, v)+np.interp(u, uu, dl)*ST((v+80)/38); return w-g_*np.maximum(w-(bw[i].reshape(u.shape)-1.5), 0)
     from shapely.geometry import LineString; from shapely import points, distance; lt = LineString(top); bev = lambda p: np.where(distance(points(p), lt) < .4, .35, 1.6)
-    D = L.drape(L.plate(L.dense(poly, 2.2), 0, -4, bev, step=3.5, seg=5), f, 2e-2); D['uv'] = D['P'][..., :2]*m; O.add(o, 'rib', L.put(D|{'P': D['P']*m}, S))
+    return poly, f, bev, lp, Q
+def rib(car, O, o='DoorF_L'):
+    poly, f, bev, lp, Q = low128(car); D = L.drape(L.plate(L.dense(poly, 2.2), 0, -4, bev, step=3.5, seg=5), f, 2e-2); D['uv'] = D['P'][..., :2]*m; O.add(o+'_Mid_HiFi', 'rib', L.put(D|{'P': D['P']*m}, S))
     # подворот губы и потолок кармана: от губы и от накладки к верху стенки, спереди за карту
     c = np.c_[lp, f(lp[:, 0], lp[:, 1])]; t = np.gradient(lp, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; n = np.c_[t[:, 1], -t[:, 0], 0*t[:, 0]]; G_ = lambda P: np.c_[(1.04-P[:, 0])*1e3, (P[:, 2]-.945)*1e3, (P[:, 1]+.72)*1e3]; H = np.array(P122); back = lambda u: G_(np.c_[(x := 1.04-u*m), np.interp(x, H[:, 0], H[:, 1])-.005, np.interp(x, H[:, 0], H[:, 2])-.004])
     r = Q[Q[:, 0] > 1.237]; A = np.r_[G_(r)+[0, .3, -2.], c+[0, 0, -3.2]]; fr = np.r_[np.zeros(len(r)), ST((lp[:, 0]-128)/16)]; nn = np.r_[np.zeros((len(r), 3)), n]; bk = back(A[:, 0]); z1 = A*(1-fr[:, None])+(A-nn*8+[0, 0, -24.])*fr[:, None]; k = np.stack([A, A*.93+(bk*(1-fr[:, None])+(A-nn*7+[0, 0, -26.])*fr[:, None])*.07, bk*(1-fr[:, None])+(A-nn*9+[0, 0, -40.])*fr[:, None]])

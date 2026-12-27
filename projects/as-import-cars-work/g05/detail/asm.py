@@ -54,6 +54,8 @@ def cabin(mods, base=True, mats_kw={}, only=None, body=None, paint={}):
             if set(ids)-done and (only is None or any(obj.startswith(q) for q in only)): O.add(obj, mat, rest(c, tuple(ids), k, False, done))
         for ids, obj, mat, k in (BODY if body else ()):
             if set(ids)-done and (only is None or any(obj.startswith(q) for q in only)): O.add(obj, mat, rest(c, tuple(ids), k, mat in SHINE, done))
+    sy = '_'+os.environ.get('AUDIO', 'HiFi')                                                    # аудиосистема: HiFi | HK | BW; где своей решётки нет, остаётся базовая
+    for q in [q for q in O.d for t in ('_HiFi', '_HK', '_BW') if q.endswith(t) and t != sy and (t != '_HiFi' or q[:-5]+sy in O.d)]: O.d.pop(q)
     led = os.environ.get('LAMP') == 'led'
     for h in ((os.environ.get('HIDE') or '')+('' if os.environ.get('SOLID') else ',Roof_Liner_Solid')+(',Lamp_FL_Laser,Lamp_FR_Laser' if led else ',Lamp_FL_LED,Lamp_FR_LED')).split(','):
         if h: [O.d.pop(q) for q in list(O.d) if q.startswith(h)]
