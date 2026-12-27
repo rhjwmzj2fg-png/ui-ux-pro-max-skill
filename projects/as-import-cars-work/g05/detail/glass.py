@@ -76,12 +76,15 @@ def tail(c, O):
 # ---- боковые: глухая часть задней двери и форточка; светлая линия = край печати
 DOOR = [(230, 221.8), (262, 219.5), (290, 212), (315, 196), (333, 172), (350, 136), (375, 76), (400, 14), (420, -42), (434, -90), (441, -140), (445, -195)]
 QUART = [(-163, 146), (-157, 159), (-140, 164.5), (-88, 157), (-30, 148), (2, 138.5), (47, 116), (86, 83), (140, 26), (195, -31), (203.5, -52), (195, -80), (177, -115), (156, -136), (116, -146), (32, -161), (-28, -168.5), (-43, -165), (-49, -148), (-58, -104), (-88, -20), (-124, 68)]
+def ring(p, s):
+    """замкнутый контур без граней: точки через 1 мм, сглаживание вдоль линии на s мм"""
+    from scipy.ndimage import gaussian_filter1d as gf; p = np.asarray(p, float); q = np.vstack([p, p[:1]]); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]; n = int(d[-1]); u = np.linspace(0, d[-1], n, endpoint=False); return gf(np.stack([np.interp(u, d, q[:, k]) for k in (0, 1)], -1), s*n/d[-1], axis=0, mode='wrap')[::3]
 def sides(c, O):
     for n, box_ in ((1194, (-540, 540, -320, 300)), (1269, (-330, 330, -230, 230))):
         G = Pane(c, n, flank(c, n), box_); e = G.edge.buffer(-.8)
         for s, mir in (('L', False), ('R', True)):
             if n == 1194: p = curve(DOOR); inn = Polygon(np.vstack([p, [(230, -400)]])); black = Polygon(np.vstack([p, [(560, -200), (560, 340), (230, 340)]])).buffer(0); line = LineString(p).buffer(1.1); nm = f'DoorB_{s}_Glass'; at, k = [(400., -150.), (-340., -214.)], 1.25
-            else: inn = Polygon(L.rnd(QUART, [9.]*len(QUART), 4)).buffer(-8).buffer(16).buffer(-8); black = box(-500, -400, 500, 400).difference(inn); line = inn.exterior.buffer(1.1); nm = f'Glass_Quarter_{s}'; at, k = [(-8., -132.)], 1.1
+            else: inn = Polygon(ring(QUART, 7.)); black = box(-500, -400, 500, 400).difference(inn); line = inn.exterior.buffer(1.1); nm = f'Glass_Quarter_{s}'; at, k = [(-8., -132.)], 1.1
             G.lay(O, nm+'_Frit', 'frit', sheet(black.intersection(e).difference(line).segmentize(8.)), -1.2, mir); G.lay(O, nm+'_Frit', 'frit_rim', sheet(line.intersection(e).segmentize(6.), 30.), TOP, mir)
             for a in at: stamp(O, G, nm+'_Stamp', *a, ('TEMPERED', 'E1  43R', 'AS2  M9'), k, mir)
 def main(c, O, ic): front(c, O); tail(c, O); sides(c, O)

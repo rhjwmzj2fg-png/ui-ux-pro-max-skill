@@ -165,7 +165,7 @@ def switch(O, ic, o='DoorB_L_Switch'):
     hole = L.ccw(L.rnd(A_((-48.5, -13.8), (-15.8, -13.8), (-15.8, 9.6), (-48.5, 9.6)), [2.5, 2.5, 3, 3], 6)); P('DoorB_L', 'leather_smooth', L.drape(L.plate(L.dense(out, 3), 0, -42, lambda p: np.where(p[:, 0] < -54, 1.6, .35), [hole], .8, 3., 5, -10), h, 2e-2)); j = np.array([(-56.8, -19.5), (-57, -8), (-57, 20)]); P('DoorB_L', 'black', L.sweep(np.c_[j, h(j[:, 0], j[:, 1])+.02], L.rect(.8, .5), (0, 0, 1)))
     P('DoorB_L', 'black', L.drape(L.flat(hole, -7), h, 2e-2)); D, gk = door.wkey(-47.7, -16.6, -13.0, 8.8, lambda u, v: h(u, v)+1.3, 1.6, dip=(1.6, 3.6), ends=(3.4, 6.), crown=.3); P(o, 'button', D); c = L.rnd(A_((-47.2, -13.3), (-17.1, -13.3), (-17.1, -10.9), (-47.2, -10.9)), .9, 5); P(o, 'chrome', L.drape(L.plate(c, .3, -4.2, .8, step=1.4), gk, 1e-2)); O.piv[o] = tuple(Q[0]+A_(.032, .002, 0))
     O.add('Door_Icons_BL', 'icons', L.put(dict(q := L.drape(dict(q := ic('win', L.F((0, 0, 0), (1, 0, 0), (0, 1, 0)), (-32*m, -2.2*m), .98, 0, -90, n=3), P=q['P']*1e3+[0, 0, .07]), gk, 1e-2), P=q['P']*m), Q))
-KEEP = {2: ('plastic', 3), 7: ('rubber', 3), 13: ('plastic', 3), 16: ('rubber', 3), 19: ('rubber', 3), 22: ('rubber', 3), 18: ('plastic', 2), 1: ('plastic', 2), 5: ('rubber', 2), 6: ('rubber', 2), 12: ('rubber', 2), 14: ('rubber', 2)}
+KEEP = {2: ('plastic', 3), 7: ('rubber', 3), 13: ('plastic', 3), 16: ('rubber', 3), 19: ('rubber', 3), 22: ('rubber', 3), 18: ('plastic', 2), 5: ('rubber', 2), 6: ('rubber', 2), 12: ('rubber', 2), 14: ('rubber', 2)}
 def left(car, O, ic):
     for i, (k, s) in KEEP.items(): O.add('DoorB_L_Frame', k, car.smooth(i, k=s))
     fk = upper(car, O); handle(car, O, fk); wall(car, O); W = armrest(O); e = strip(O, W); mesh(car, O, e); panel(car, O); low(car, O); switch(O, ic)
