@@ -85,6 +85,20 @@ class Cloth:
             for nm in 'PN':
                 X = getattr(s, nm); A, B, C = X[i, a], X[i, c], X[i, o]; M = (A+B)/2; M = L.unit(M) if nm == 'N' else M; r[nm] = np.concatenate([X[~b], np.stack([A, M, C], 1), np.stack([M, B, C], 1)])
             s.isl = np.concatenate([s.isl[~b], s.isl[i], s.isl[i]]); s.P, s.N = r['P'], r['N']
+    def tuck(s, o, u, r=3., ang=95., tail=7., near=.016, seg=6, dot=.45, clear=0):
+        """конец шва у точки o: открытые торцы полос, смотрящие вдоль u, заворачиваются внутрь дугой радиуса r мм; вместо обрезанной кромки получается подвёрнутая кожа"""
+        o, u = np.array(o, float), L.unit(np.array(u, float)); th = np.radians(np.linspace(0, ang, seg+1))
+        if clear: q = s.P.mean(1)-o; a = q@u; lat = np.linalg.norm(q-a[:, None]*u, axis=1); z = (s.T == 0) & (np.abs(a) < 1.6*near) & (lat < clear*m); s.P, s.N, s.T, s.isl = s.P[~z], s.N[~z], s.T[~z], s.isl[~z]   # остатки прежней сетки под полосой
+        n0 = len(s.P)
+        for g in np.unique(s.T[(np.linalg.norm(s.P-o, axis=2).min(1) < near) & (s.T != 0)]):
+            k = (s.T == g) & (np.linalg.norm(s.P-o, axis=2).min(1) < 3*near)
+            for p, n, cl in L.borders(dict(P=s.P[k], N=s.N[k]), 1e-5):
+                if len(p) < 4: continue
+                T = L.tangents(p, cl); e = L.unit(np.cross(T, n)); j = np.nonzero((np.linalg.norm(p-o, axis=1) < near) & (e@u > dot))[0]
+                for c in np.split(j, np.nonzero(np.diff(j) > 1)[0]+1):
+                    if len(c) < 3: continue
+                    c = np.arange(max(0, c[0]-1), min(len(p), c[-1]+2)); q, m_ = p[c], n[c]; v = L.unit(gf(np.tile(u, (len(c), 1))-m_*(m_@u)[:, None], 2, axis=0, mode='nearest')); w = L.unit(gf(m_, 1.5, axis=0, mode='nearest')); R = [q+v*(r*m*np.sin(t))-w*(r*m*(1-np.cos(t))) for t in th]; M = [w*np.cos(t)+v*np.sin(t) for t in th]; R.append(R[-1]+(v*np.cos(th[-1])-w*np.sin(th[-1]))*tail*m); M.append(M[-1]); M[0] = m_; X, Y = np.stack(R, 1), np.stack(M, 1); f = lambda Z: np.stack([np.stack([Z[:-1, :-1], Z[1:, :-1], Z[1:, 1:]], 2), np.stack([Z[:-1, :-1], Z[1:, 1:], Z[:-1, 1:]], 2)], 2).reshape(-1, 3, 3); D = L.fixwind(dict(P=f(X), N=f(Y), uv=np.zeros((2*(X.shape[0]-1)*(X.shape[1]-1), 3, 2)))); i = np.nonzero(k)[0][0]; s.P = np.concatenate([s.P, D['P']]); s.N = np.concatenate([s.N, D['N']]); s.T = np.concatenate([s.T, np.full(len(D['P']), g)]); s.isl = np.concatenate([s.isl, np.full(len(D['P']), s.isl[i])])
+        return len(s.P)-n0
     def skin(s, isl=None):
         q = L.Skin.__new__(L.Skin); k = np.ones(len(s.P), bool) if isl is None else np.isin(s.isl, isl); q.P, q.N = s.P[k], s.N[k]; q.t = BVHTree.FromPolygons(q.P.reshape(-1, 3).tolist(), np.arange(len(q.P)*3).reshape(-1, 3).tolist(), all_triangles=True); return q
     def center(s, sk, C, closed, step, r, fold, cap, sg=.022):

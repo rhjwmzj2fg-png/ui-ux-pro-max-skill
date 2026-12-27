@@ -76,9 +76,19 @@ for run in RUNS:
         im = bpy.data.images.new('bake', W, W, float_buffer=True, alpha=False); im.colorspace_settings.name = 'Non-Color'; m = bpy.data.materials.new('probe'); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); o = t.nodes.new('ShaderNodeOutputMaterial'); f = t.nodes.new('ShaderNodeBsdfDiffuse'); f.inputs[0].default_value = (.5, .5, .5, 1); t.links.new(f.outputs[0], o.inputs[0]); g = t.nodes.new('ShaderNodeTexImage'); g.image = im; t.nodes.active = g; me.materials.append(m); pb = bpy.data.objects.new('probe', me); sc.collection.objects.link(pb)
         pb.visible_diffuse = pb.visible_glossy = pb.visible_transmission = pb.visible_shadow = pb.visible_camera = False; [o.select_set(o == pb) for o in sc.objects]; bpy.context.view_layer.objects.active = pb; c.samples = spp
         bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='IMAGE_TEXTURES', margin=0); X = np.empty(W*W*4, np.float32); im.pixels.foreach_get(X); bpy.data.objects.remove(pb); bpy.data.images.remove(im); return X.reshape(-1, 4)[:K, :3]@np.array([.2126, .7152, .0722], np.float32)
-    k = 2 if run in ('amb', 'b', 'c') else 1
-    if lit.any(): X[lit] = shoot(p[lit], n[lit], SPP//k)
-    print(run, 'светлых точек', lit.sum(), 'в тени', dim.sum(), 'скрытых', (~seen).sum(), '%.0f с' % (time.time()-t1), flush=True)
-    if dim.any(): X[dim] = shoot(p[dim], n[dim], SPP*MORE//k)
+    k = 2 if run in ('amb', 'b', 'c') else 1; f = os.path.join(D, f'probe-{run}.npz'); ready = os.environ.get('PLUS') and os.path.exists(f)   # PLUS=1: к готовому расчёту только добавить лучи на гладких светлых панелях
+    if ready:   # точки прежнего расчёта узнаются по месту и нормали, новые считаются заново
+        z = np.load(f); dd, i = cKDTree(np.c_[z['P'], z['N']*1e-3]).query(np.c_[p, n*1e-3].astype(np.float32), workers=4); same = dd < 1e-4; X[same] = z['L'][i[same]]; j = ~same & seen; print(run, 'из прошлого расчёта', same.sum(), 'новых', j.sum(), flush=True)
+        if j.any(): X[j] = shoot(p[j], n[j], SPP*2//k)
+    else:
+        if lit.any(): X[lit] = shoot(p[lit], n[lit], SPP//k)
+        print(run, 'светлых точек', lit.sum(), 'в тени', dim.sum(), 'скрытых', (~seen).sum(), '%.0f с' % (time.time()-t1), flush=True)
+        if dim.any(): X[dim] = shoot(p[dim], n[dim], SPP*MORE//k)
+    if run in ('pano', 'open', 'solid') and ready and os.environ.get('EXTRA') != '0':   # на больших гладких панелях точек мало и усреднять зерно не с чем: туда лучей больше
+        i = np.searchsorted(START, V[first], 'right')-1; light = np.array([(lin(M.get(e['mat'], {}).get('col', '#808080')) > .16 or e['mat'] in ('paint', 'paint_in')) for e in T])[i]; g = np.nonzero(light & lit & (X > .08))[0]; t = cKDTree(p[lit]); nl = n[lit]; nb = np.zeros(len(g), np.int32)
+        for a in range(0, len(g), 200000): dd, q_ = t.query(p[g[a:a+200000]], 16, workers=4); nb[a:a+200000] = ((dd < .025) & (np.einsum('nkj,nj->nk', nl[np.minimum(q_, len(nl)-1)], n[g[a:a+200000]]) > .92)).sum(1)
+        for lo, hi, x in ((0, 2, 15), (3, 4, 5), (5, 8, 2)):
+            j = g[(nb >= lo) & (nb <= hi)]
+            if len(j): X[j] = (X[j]+x*k*shoot(p[j], n[j], SPP*x))/(1+x*k); print(run, 'соседей', lo, hi, 'точек', len(j), '%.0f с' % (time.time()-t1), flush=True)
     t2 = time.time()
     np.savez(os.path.join(D, f'probe-{run}.npz'), P=p.astype(np.float32), N=n.astype(np.float32), L=X, V=V, vP=P.astype(np.float32), vN=N.astype(np.float32)); print('СВЕТ', run, len(V), 'вершин', K, 'точек, подготовка %.0f с, запекание %.0f с, квантили' % (t1-t0, t2-t1), np.round(np.quantile(X, [.01, .1, .25, .5, .75, .9, .99, 1]), 4).tolist(), flush=True)

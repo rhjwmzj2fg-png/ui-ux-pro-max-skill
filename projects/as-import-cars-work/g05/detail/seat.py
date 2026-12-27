@@ -23,12 +23,18 @@ def drop(D):
     zr = np.interp(P[:, 0], [1.20, 1.22, 1.26, 1.30, 1.36, 1.42, 1.50, 1.56, 1.60, 1.66], [.655, .676, .686, .685, .677, .667, .651, .641, .655, .660]); B = np.c_[P[:, 0], np.full(len(P), .167), np.minimum(zr, P[:, 2]-.012)]; q = np.exp(-((P[:, :1]-P[:, 0].min())/.016)**2); B = B*(1-q)+np.array([1.1995, .1850, .650])*q   # у переднего угла кожа сходится с передней стенкой BMW
     s = np.linspace(0, 1, 13)[None, :, None]; X = P[:, None]*(1-s)+B[:, None]*s; l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; u = np.arange(0, l[-1], .002); y = np.interp(l, u, uph.gf(np.interp(u, l, P[:, 1]), 14)); w = np.clip(s[..., 0]*3.2, 0, 1); w = w*w*(3-2*w); w = w*(1-q); y = P[:, 1:2]*(1-w)+y[:, None]*w; X[..., 1] = y+(B[:, 1:2]-y)*s[..., 0]**2; X = X+q[:, None]*(edge[np.linspace(0, len(edge)-1, X.shape[1]).astype(int)]-X[0])[None]; n = L.unit(np.cross(np.gradient(X, axis=0), np.gradient(X, axis=1))); n *= np.sign(-n[..., 1:2]); w = np.clip(s*4, 0, 1); n = L.unit(N[:, None]*(1-w)+uph.gf(n, 4, axis=0)*w); X = np.concatenate([X[:1]+[.0009, .0032, 0], X]); n = np.concatenate([n[:1], n])   # заход под переднюю стенку
     f = lambda Y: np.stack([np.stack([Y[:-1, :-1], Y[1:, :-1], Y[1:, 1:]], 2), np.stack([Y[:-1, :-1], Y[1:, 1:], Y[:-1, 1:]], 2)], 2).reshape(-1, 3, 3); E = L.fixwind(dict(P=f(X), N=f(n), uv=None)); return dict(P=np.concatenate([D['P'], E['P']]), N=np.concatenate([D['N'], E['N']]))
+def under(A):
+    """подложка из той же поверхности на .3 мм глубже: закрывает прорехи сетки у переднего конца шва «out»"""
+    a, b = np.array(K_OUT[-2]), np.array(K_OUT[-1]); u = L.unit(b-a); r = []
+    for f in (np.array([1, 1, 1.]), np.array([1, -1, 1.])):
+        o = b*f+(0, 2*Y0 if f[1] < 0 else 0, 0); w = u*f; k = np.linalg.norm(A['P']-o, axis=2).min(1) < .045; D = L.refine(dict(P=A['P'][k], N=A['N'][k], uv=np.zeros((k.sum(), 3, 2))), .002); q = D['P'].mean(1)-o; h = q-(q@w)[:, None]*w; d = np.linalg.norm(h, axis=1); g = (np.linalg.norm(q, axis=1) < .034) & (d > .0072) & (h[:, 2] < 0); r.append(dict(P=D["P"][g]-D["N"][g]*5e-4, N=D['N'][g]))
+    return r
 def cushion(car, O, ic, obj='Seat_FR'):
-    A = uph.skirt(drop(car.smooth(972, k=4)), lambda p: (p[:, 0] < 1.345) & (p[:, 0] > 1.19) & (p[:, 1] > .2105) & (p[:, 1] < .595) & (p[:, 2] > .7285), r=5., tail=14.); B = uph.skirt(car.smooth(979, k=6), lambda p: p[:, 2] > .727, r=8., tail=16.)
+    A = uph.skirt(drop(car.smooth(972, k=4)), lambda p: (p[:, 0] < 1.345) & (p[:, 0] > 1.19) & (p[:, 1] > .2105) & (p[:, 1] < .595) & (p[:, 2] > .7285), r=5., tail=14.); B = uph.skirt(car.smooth(979, k=6), lambda p: (p[:, 2] > .727) & ((np.abs(p[:, 1]-Y0) < .1855) | (p[:, 0] > 1.193)), r=8., tail=16.)
     c = uph.Cloth(A, B); s2 = lambda n, P, **k: c.seam2(n, P, Y0, **k)
-    c.seam('rear', K_REAR, left='fold', right='fold', w=8, dep=2.5, rows=[], snap=0); s2('strip', K_STRIP, left='fold', right='fold', w=9, dep=4.0, rows=[], ext=(4, 12)); s2('pan', K_PAN, left='roll', right='row', ext=(4, 12)); s2('bol', K_BOL, left='roll', right='row', ext=(0, 6)); s2('out', K_OUT); s2('edge', K_EDGE, left='fold', right='fold', w=10, dep=3.0, rows=[], ext=(4, 10))
+    c.seam('rear', K_REAR, left='fold', right='fold', w=8, dep=2.5, rows=[], snap=0); s2('strip', K_STRIP, left='fold', right='fold', w=9, dep=4.0, rows=[], ext=(4, 12)); s2('pan', K_PAN, left='roll', right='row', ext=(4, 12)); s2('bol', K_BOL, left='roll', right='row', ext=(0, 6)); s2('out', K_OUT, wide=lambda C: (lambda o, i: (i, o) if C[:, 1].mean() > Y0 else (o, i))(1+.55*st(-C[:, 0], -1.33, -1.27), np.ones(len(C)))); [c.tuck((1.197, Y0+q*.1915, .7375), (np.array(K_OUT[-1])-np.array(K_OUT[-2]))*[1, q, 1]) for q in (1, -1)]; s2('edge', K_EDGE, left='fold', right='fold', w=10, dep=3.0, rows=[], ext=(4, 10))
     p = lambda x, y, z: [((x, Y0+q*y, z), 'leather_perf', (0, 1, 0)) for q in (1, -1)]
-    c.finish(O, obj, p(1.45, .078, .705)+p(1.47, .173, .712)+[((1.24, .40, .757), 'leather_perf', (0, 1, 0)), ((1.45, .40, .70), 'leather_perf', (0, 1, 0))]); c.strip(O, obj, (1.45, .40, .70), 'strip+', 'strip-', v0=20); c.emit(O, obj); c.threads(O, obj); O.add(obj, 'leather', uph.liner((A, B), (1.196, 1.352), (.206, .594))); return c
+    c.finish(O, obj, p(1.45, .078, .705)+p(1.47, .173, .712)+[((1.24, .40, .757), 'leather_perf', (0, 1, 0)), ((1.45, .40, .70), 'leather_perf', (0, 1, 0))]); c.strip(O, obj, (1.45, .40, .70), 'strip+', 'strip-', v0=20); c.emit(O, obj); c.threads(O, obj); O.add(obj, 'leather', uph.liner((A, B), (1.196, 1.352), (.206, .594))); O.add(obj, 'leather', *under(A)); return c
 FOLD = [(1.9078, .6238, 1.1442), (1.8678, .6400, 1.1262), (1.8278, .6500, 1.1077), (1.7900, .6512, 1.0830)]+EDGE+[(1.6550, .5080, .6864), (1.6535, .4680, .6855), (1.6550, .4349, .6820), (1.6570, .4000, .6775)]
 st = lambda x, a, b: (lambda u: u*u*(3-2*u))(np.clip((x-a)/(b-a), 0, 1))
 def level(car):
@@ -56,7 +62,7 @@ def posts(O, obj, x=1.944, y0=Y0):
     for sy in (-1, 1):
         a = np.array([x, y0+sy*POST, 1.2752]); q = np.linspace(-.012, .115, 14)[:, None]; P = a+d*q+np.array([1, 0, 0])*(.10*np.clip(q-.02, 0, None)**1.0*.25); O.add(obj, 'chrome', L.sweep(P, L.circle(1., 28)*[.0062, .0074], (0, 1, 0), closed=False, caps=True))
 def head(car, O, ic, obj='Headrest_FR'):
-    c = uph.Cloth(geo.tess(uph.plug(geo.mend(car.raw(971), soft=19.), (1.855, 1.930, .46, .53, 1.300, 1.395), (1.855, 1.930, .27, .34, 1.300, 1.395)), 4)); c.loop2('h1', H1, Y0, ext=(0, 0)); c.loop2('h3', H3, Y0, left='roll', right='row', ext=(6, 6), pitch=5.2); c.ring2('h2', H2, Y0, rms=2.2, left='fold', right='fold', w=12, wr=18., dep=8., rows=[], snap=9.)
+    c = uph.Cloth(geo.tess(uph.plug(geo.mend(car.raw(971), soft=19.), (1.855, 1.930, .46, .53, 1.300, 1.395), (1.855, 1.930, .27, .34, 1.300, 1.395)), 4)); c.loop2('h1', H1, Y0, ext=(0, 0)); c.loop2('h3', H3, Y0, left='roll', right='row', ext=(6, 6), pitch=5.2, wr=14.); c.ring2('h2', H2, Y0, rms=2.2, left='fold', right='fold', w=12, wr=18., dep=8., rows=[], snap=9.)
     c.finish(O, obj, []); c.info(); c.field(O, obj, (1.812, .40, 1.37), Q=uph.Pleat(), mat='leather', fade=4.); c.emit(O, obj); c.threads(O, obj)
     posts(O, obj); return c
 # --- задняя оболочка: край BMW, середина с аркой, стыком и карманом по фото заднего ряда
@@ -119,4 +125,12 @@ def left(O):
             for P, N, U, A in l: D = L.mirror(dict(P=P, N=N, uv=U)); O.add(k.replace('_FR', '_FL'), mt, dict(**D, A=A[:, ::-1]))
 def lift(O, obj, v):
     for k, l in O.d.get(obj, {}).items(): O.d[obj][k] = [(P+np.asarray(v), N, U, A) for P, N, U, A in l]
-def main(car, O, ic): cushion(car, O, ic); back(car, O, ic); head(car, O, ic); lift(O, 'Headrest_FR', RAISE); shell(car, O, ic); trims(car, O); left(O)
+def calm(O, obj, mat, lines, r):
+    """мелкие складки и вмятины, доставшиеся от сетки BMW, натягиваются заново по готовой коже"""
+    O.d[obj][mat] = [((lambda D: (D['P'], D['N'], U, A))(geo.fair(dict(P=np.asarray(P, float).reshape(-1, 3, 3), N=np.asarray(N, float).reshape(-1, 3, 3)), [np.array(l, float) for l in lines], r=r)) if min(np.linalg.norm(np.asarray(P, float).reshape(-1, 3)-np.array(p), axis=1).min() for l in lines for p in l) < r else (P, N, U, A)) for P, N, U, A in O.d[obj][mat]]
+def tidy(O):
+    two = lambda l: [l, [(x, 2*Y0-y, z) for x, y, z in l]]
+    calm(O, 'Seat_FR', 'leather_perf', two([(1.1768, .2285, .7487), (1.1816, .2345, .7450)]), .009)
+    # внутренний передний угол подушки: под рваным краем шва лежит гладкая кожа, щель не просвечивает
+    q = L.rnd([(-210.6, 717), (-194, 717), (-194, 727), (-197, 727.4), (-201.5, 730.2), (-206, 731.6), (-210.6, 732.4)], 1.2); D = L.slab(q, 0, -24, 1.6, 4); D = L.put(dict(P=D['P']*m, N=D['N'], uv=D['uv']*m), L.F((1.1919, 0, 0), (0, -1, 0), (0, 0, 1))); E = L.mirror(D, 1); E['P'] = E['P']+[0, 2*Y0, 0]; O.add('Seat_FR', 'leather', D, E)
+def main(car, O, ic): cushion(car, O, ic); back(car, O, ic); head(car, O, ic); lift(O, 'Headrest_FR', RAISE); shell(car, O, ic); trims(car, O); tidy(O); left(O)

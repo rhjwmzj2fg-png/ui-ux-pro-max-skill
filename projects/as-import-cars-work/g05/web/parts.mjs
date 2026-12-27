@@ -24,7 +24,7 @@ export const TINY = new Set('stitch stitch_dark stitch_dash stitch_rim icons ico
 const lin = h => [1, 3, 5].map(i => parseInt(h.slice(i, i+2), 16)/255).map(v => v <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4)
 /** материал Blender -> класс шейдера и строка палитры */
 export function klass(m, q = {}) {
-  const c = { rgb: lin(q.col || '#808080'), a: q.alpha ?? 1, rough: q.rough ?? .5, metal: q.metal ?? 0, spec: (q.spec ?? .5)*.08, coat: q.coat ?? 0, nor: q.nor ?? 1, emit: q.emit ? lin(q.emit).map(v => v*(q.power || 0)) : [0, 0, 0], tile: q.tile ?? .06 }
+  const c = { glow: q.emit ? lin(q.emit) : q.emap ? [1, 1, 1] : undefined, rgb: lin(q.col || '#808080'), a: q.alpha ?? 1, rough: q.rough ?? .5, metal: q.metal ?? 0, spec: (q.spec ?? .5)*.08, coat: q.coat ?? 0, nor: q.nor ?? 1, emit: q.emit ? lin(q.emit).map(v => v*(q.power || 0)) : [0, 0, 0], tile: q.tile ?? .06 }
   if (q.thin) return { ...c, cls: 'glass', a: 1-.95*(c.rgb[0]*.21+c.rgb[1]*.72+c.rgb[2]*.07), rgb: m === 'lens_red' ? [.25, .002, .002] : [0, 0, 0], rough: 0, uv: 0 }
   if (m === 'crystal') return { ...c, cls: 'glass', a: .45, rgb: [.10, .10, .11], rough: 0, coat: 0, uv: 0 }
   if (m === 'paint') return { ...c, cls: 'paint', uv: 0 }

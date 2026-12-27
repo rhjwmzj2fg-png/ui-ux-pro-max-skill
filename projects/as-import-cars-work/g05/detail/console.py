@@ -123,13 +123,16 @@ LID = {1437.: [(9, 885), (2.2, 888.5), (3.6, 893.4), (9, 894.3), (42, 892.6), (7
 def inward(q, d):
     """сдвинуть незамкнутое сечение (по часовой стрелке) внутрь на d"""
     t = np.gradient(q, axis=0); n = np.stack([t[:, 1], -t[:, 0]], -1); return q+n/np.linalg.norm(n, axis=1)[:, None]*d
-def table(T, tol=.45, ends=()):
+def fold(e, q, d):
+    """угол крышки у центральной щели: первые четыре точки уходят внутрь по двум стенкам сразу, не перехлёстываясь"""
+    y, z = e[1, 0]+d, e[3, 1]-d; q = q.copy(); q[:4] = np.c_[np.maximum(e[:4, 0], [y+.4, y, y, y+.5]), np.minimum(e[:4, 1], [z-3, z-1.2, z, z])]; return q
+def table(T, tol=.45, ends=(), gap=False):
     """таблица сечений -> опорные точки ряд x станция; ряды выровнены вдоль длины, концы завёрнуты внутрь (ends: x, отступ)"""
     from scipy.interpolate import UnivariateSpline as U; xs = np.array(sorted(T)); Q = np.array([T[x] for x in xs], float); t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.c_[xs, Q[:, 4]], axis=0), axis=1))]
     for r in range(Q.shape[1]):
         for k in (0, 1): Q[:, r, k] = U(t, Q[:, r, k], w=np.r_[[4.], np.ones(len(xs)-2), [4.]], s=len(xs)*tol**2)(t)
     S = [(x, q) for x, q in zip(xs, Q)]
-    for x, d in ends: i = 0 if x < xs[0] else -1; e = Q[i]+(Q[i]-Q[i-1 if i else 1])/(xs[i]-xs[i-1 if i else 1])*(x-xs[i]); S.append((x, inward(e, d)))
+    for x, d in ends: i = 0 if x < xs[0] else -1; e = Q[i]+(Q[i]-Q[i-1 if i else 1])/(xs[i]-xs[i-1 if i else 1])*(x-xs[i]); S.append((x, fold(e, inward(e, d), d) if gap else inward(e, d)))
     S.sort(key=lambda a: a[0]); return np.stack([np.stack([np.r_[x, p] for x, q in S for p in [q[r]]]) for r in range(Q.shape[1])])
 def tray(car, O):
     """лоток под крышкой: рамка проёма, стенки, подстаканники с сатиновой «волной», розетка, площадка беспроводной зарядки, порт USB, световод"""
@@ -163,15 +166,19 @@ def trim(car, O):
     O.piv['Console_TrayLid'] = (.966, 0, .8617); tray(car, O)
     for s in (-1, 1):
         O.add('Console_Trim', 'satin_silver', dict(car.smooth(858 if s < 0 else 859, k=5), uv=None)); P = L.spline(np.array(EDGE)*[1, s, 1], 160); up = L.unit(np.array([.12, s*.35, .93])); w = P[:, 0] < 1.372; O.add('Ambient_Console', 'ambient', L.sweep(P[w]+up*.0004, L.rect(.0021, .0016, .0005, (0, 0), 4), up)); O.add('Ambient_Console', 'ambient_core', L.sweep(P[w]+up*.00115, L.rect(.0008, .0004, .0002, (0, 0), 3), up))
-    O.piv['Ambient_Console'] = (0, 0, 0); O.add('Console_End', 'satin_silver', dict(car.smooth(862, k=5), uv=None))
+    O.piv['Ambient_Console'] = (0, 0, 0);
 def sides(car, O):
     """кожа боковин и крышек подлокотника с двойной строчкой, торцевая накладка"""
-    A = table(SIDE); B = table(LID, ends=((1429.6, 7.), (1430.6, 3.4), (1432.6, 1.), (1434.4, .2), (1748., .4), (1753.6, 2.4), (1756.6, 6.), (1757.4, 10.))); O.add('Console_Low', 'dash_low', dict(car.smooth(853, 854, k=4), uv=None))
+    S_ = dict(SIDE); S_[1392.] = [tuple(np.array(a_)*.46+np.array(b_)*.54) for a_, b_ in zip(SIDE[1385.], SIDE[1398.])]; A = table(S_); xi = A[0][:, 0]; e = np.array([(1362, 93, 831.5), (1370, 90.5, 832.5), (1385, 82.5, 834.5), (1392, 56.5, 841.5), (1398, 62.6, 858.2), (1412, 71.8, 876.6), (1423, 73.8, 881.6), (1427.6, 74, 878)]); i0 = A[0]+(A[0]-A[1])*[1, .22, 0]+[0, 0, -4.]; r0 = np.stack([xi, np.interp(xi, e[:, 0], e[:, 1]), np.interp(xi, e[:, 0], e[:, 2])], 1); A = np.concatenate([np.where(xi[:, None] < 1361, i0, r0)[None], A]); B = table(LID, ends=((1429.6, 7.), (1430.6, 3.4), (1432.6, 1.), (1434.4, .2), (1748., .4), (1753.6, 2.4), (1756.6, 6.), (1757.4, 10.)), gap=True); O.add('Console_Low', 'dash_low', dict(car.smooth(853, 854, k=4), uv=None))
     for s in (-1, 1):
-        for obj, G, row, m_, x0, x1 in (('Console_Side', A, 4, [4, 4, 3, 3, 4, 4, 3, 3], 945, 1426.6), ('Console_Lid', B, 9, [2, 3, 3, 4, 5, 5, 4, 4, 4, 3, 3, 3, 2], 1431.4, 1722)):
-            D = L.quilt(G*[1, s, 1]*m, .0022, m_, closed=False, ang=50); D.pop('J'); c0 = np.array([0, s*(70 if row == 4 else 60), 800 if row == 4 else 870])*m; D = L.facing(D, lambda P: (P-c0)*[0, 1, 1]); O.add(obj, 'leather', D); p = L.curve(G[row], [8]*(G.shape[1]-1), False)*[1, s, 1]*m; p = p[(p[:, 0] > x0*m) & (p[:, 0] < x1*m)]; sew(O, obj, L.Skin({k: v for k, v in D.items() if k in 'PN'}), p[::4], .004, .0040, 'leather', 'stitch', w=.0135, lip=.0007, n=240, double=True, r=.00042)
-    a = np.array([(1394.7, 838), (1395.4, 848), (1400.5, 858.5), (1405.6, 872), (1412, 884.4), (1422, 890), (1426.4, 888.4), (1427.6, 882), (1427.8, 868)]); b = np.array([(1392.4, 837), (1393.2, 846), (1397, 857), (1401.8, 868), (1410.8, 881.6), (1421.2, 887), (1425.4, 885.4), (1426.6, 879), (1426.8, 865)]); c = np.array([(1390.6, 836), (1391.2, 845), (1394.2, 855), (1399.2, 864), (1408.8, 877.6), (1419.4, 882.8), (1424, 881.2), (1425.2, 875), (1425.4, 861)])
-    row = lambda y, p: np.c_[p[:, 0], np.full(len(p), y), p[:, 1]]*m; R = [row(-75, c), row(-50, b), row(-25, a*.72+b*.28), row(0, a), row(25, a*.72+b*.28), row(50, b), row(75, c)]; D = L.quilt(np.stack(R), .0016, 6, closed=False, ang=40); D.pop('J'); O.add('Console_End', 'satin_silver', L.facing(D, (-.6, 0, .8)))
+        for obj, G, row, m_, x0, x1 in (('Console_Side', A, 5, [6, 4, 4, 3, 3, 4, 4, 3, 3], 945, 1426.6), ('Console_Lid', B, 9, [2, 3, 3, 4, 5, 5, 4, 4, 4, 3, 3, 3, 2], 1431.4, 1722)):
+            D = L.quilt(G*[1, s, 1]*m, .0022, m_, closed=False, ang=50); D.pop('J'); c0 = np.array([0, s*(70 if row == 5 else 60), 800 if row == 5 else 870])*m; D = L.facing(D, lambda P: (P-c0)*[0, 1, 1]); O.add(obj, 'leather', D); p = L.curve(G[row], [8]*(G.shape[1]-1), False)*[1, s, 1]*m; p = p[(p[:, 0] > x0*m) & (p[:, 0] < x1*m)]; sew(O, obj, L.Skin({k: v for k, v in D.items() if k in 'PN'}), p[::4], .004, .0040, 'leather', 'stitch', w=.0135, lip=.0007, n=240, double=True, r=.00042)
+    # торцевая планка перед подлокотником: профиль и скошенные нижние углы по детали 862, выемка кнопки, открывающей подлокотник
+    q = L.spline(np.array([(1394.5, 835), (1394.4, 842), (1394.9, 847.6), (1397.4, 851.8), (1400.4, 857), (1402.9, 864.8), (1405.1, 872.6), (1408.5, 880.2), (1412.8, 885.8), (1417.8, 888.9), (1422.4, 890.3), (1425.6, 889.3), (1427.1, 886.2), (1427.5, 880), (1427.7, 868)]), 600); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]; n = L.unit(np.gradient(q, axis=0)); vz = lambda z: float(np.interp(z, q[:330, 1], l[:330]))
+    def bend(P):
+        """(y, путь по профилю, высота) мм -> точка планки"""
+        u, v, h = np.asarray(P, float).T; x, z, tx, tz = (np.interp(v, l, c) for c in (q[:, 0], q[:, 1], n[:, 0], n[:, 1])); r = np.hypot(tx, tz); k = (u/75)**2; t = np.clip((z-838)/52, 0, 1); return np.stack([x-tz/r*h-3.9*k*(1-.45*t), u, z+tx/r*h-k*(.8+4.2*t)], -1)*m
+    o = L.rnd([(-54.6, 0), (54.6, 0), (55.2, vz(845.6)), (75.4, vz(885)), (75.4, l[-1]), (-75.4, l[-1]), (-75.4, vz(885)), (-55.2, vz(845.6))], [.3, .3, 3, 2.5, .3, .3, 2.5, 3]); w = L.rnd([(-35, vz(855.6)), (35, vz(855.6)), (45.5, vz(872.6)), (-45.5, vz(872.6))], 2.6); k = L.inset(L.ccw(w), .45)
+    O.add('Console_End', 'satin_silver', L.warp(L.plate(L.dense(o, 3), 0, -2.6, .55, [L.dense(w, 3)], .35, 2.2, 4), bend, 2e-2), L.warp(L.plate(L.dense(k, 3), -1.5, -3.4, .5, step=2.2, seg=4), bend, 2e-2)); O.add('Console_End', 'black', L.warp(L.flat(L.dense(L.inset(L.ccw(w), -1.5), 3), -2.9), bend, 2e-2))
     fl = lambda x0, x1, y1, z: O.add('Console_End', 'black', L.facing(L.surf(np.array([[(x, y, z) for y in (-y1, y1)] for x in (x0, x1)])*m), (0, 0, 1))); fl(1430, 1757, 14, 882); fl(1404, 1431, 100, 861)
-    for y, q in ((-75, c), (75, c)): O.add('Console_End', 'satin_silver', L.facing(L.put(L.flat(np.r_[q, [(1410, 850)]]*m), (np.array([0, y*m, 0]), np.array([[1., 0, 0], [0, 0, 1], [0, -1, 0]]))), (0, y, 0)))
 def main(car, O, ic): trim(car, O); panel(car, O, ic); idrive(O, ic); lever(O, ic); sides(car, O)
