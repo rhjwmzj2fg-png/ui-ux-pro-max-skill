@@ -4,6 +4,7 @@
 import sys, os, json, time, numpy as np, bpy
 import ext, rig, lights
 from scipy.spatial import cKDTree
+from mathutils.bvhtree import BVHTree
 D, SPP, RUNS = sys.argv[1], int(sys.argv[2]), sys.argv[3].split(','); J = json.load(open(os.path.join(D, 'mid.json'))); T, M = J['items'], J['mats']; buf = open(os.path.join(D, 'mid.bin'), 'rb'); START = np.cumsum([0]+[e['nv'] for e in T])
 H = float(os.environ.get('H', 4)); MORE = int(os.environ.get('MORE', 4)); DIR = np.array([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]+[[a*.577, b*.577, c*.577] for a in (1, -1) for b in (1, -1) for c in (1, -1)])
 def get(e):
@@ -84,11 +85,22 @@ for run in RUNS:
         if lit.any(): X[lit] = shoot(p[lit], n[lit], SPP//k)
         print(run, 'светлых точек', lit.sum(), 'в тени', dim.sum(), 'скрытых', (~seen).sum(), '%.0f с' % (time.time()-t1), flush=True)
         if dim.any(): X[dim] = shoot(p[dim], n[dim], SPP*MORE//k)
-    if run in ('pano', 'open', 'solid') and ready and os.environ.get('EXTRA') != '0':   # на больших гладких панелях точек мало и усреднять зерно не с чем: туда лучей больше
-        i = np.searchsorted(START, V[first], 'right')-1; light = np.array([(lin(M.get(e['mat'], {}).get('col', '#808080')) > .16 or e['mat'] in ('paint', 'paint_in')) for e in T])[i]; g = np.nonzero(light & lit & (X > .08))[0]; t = cKDTree(p[lit]); nl = n[lit]; nb = np.zeros(len(g), np.int32)
+    # краска под табличками, накладками и ручками: её не видно, но темнота оттуда тянулась бы по треугольникам на видимый край
+    hid = np.zeros(K, bool); i = np.searchsorted(START, V[first], 'right')-1; pm = np.array([e['mat'] in ('paint', 'paint_in') for e in T])[i] & seen
+    if pm.any():
+        t = BVHTree.FromObject(ob, bpy.context.evaluated_depsgraph_get()); u = np.cross(n, np.where(np.abs(n[:, 2:]) < .9, [[0., 0, 1]], [[1., 0, 0]])); u /= np.linalg.norm(u, axis=1, keepdims=True); v = np.cross(n, u)
+        for a in np.nonzero(pm)[0]:
+            o = (p[a]+n[a]*3e-4).tolist()
+            if t.ray_cast(o, n[a].tolist(), .03)[0] is None: continue
+            hid[a] = all(t.ray_cast(o, (n[a]*.7+w*.71).tolist(), .035)[0] is not None for w in (u[a], -u[a], v[a], -v[a]))
+        del t; print(run, 'краска', pm.sum(), 'закрыта', hid.sum(), '%.0f с' % (time.time()-t1), flush=True)
+    if run in ('pano', 'open', 'solid') and os.environ.get('EXTRA') != '0':   # на гладких светлых панелях зерно видно сразу. Краска: каждой видимой точке лучей в 16 раз больше; прочие панели: там, где соседей для усреднения мало
+        g = np.nonzero(pm & ~hid & (X > .02))[0]
+        for a in range(0, len(g), 60000): j = g[a:a+60000]; X[j] = (X[j]+16*k*shoot(p[j], n[j], SPP*16))/(1+16*k); print(run, 'краска', a+len(j), 'из', len(g), '%.0f с' % (time.time()-t1), flush=True)
+        light = np.array([lin(M.get(e['mat'], {}).get('col', '#808080')) > .16 for e in T])[i]; g = np.nonzero(light & lit & ~pm & (X > .08))[0]; t = cKDTree(p[lit]); nl = n[lit]; nb = np.zeros(len(g), np.int32)
         for a in range(0, len(g), 200000): dd, q_ = t.query(p[g[a:a+200000]], 16, workers=4); nb[a:a+200000] = ((dd < .025) & (np.einsum('nkj,nj->nk', nl[np.minimum(q_, len(nl)-1)], n[g[a:a+200000]]) > .92)).sum(1)
         for lo, hi, x in ((0, 2, 15), (3, 4, 5), (5, 8, 2)):
             j = g[(nb >= lo) & (nb <= hi)]
-            if len(j): X[j] = (X[j]+x*k*shoot(p[j], n[j], SPP*x))/(1+x*k); print(run, 'соседей', lo, hi, 'точек', len(j), '%.0f с' % (time.time()-t1), flush=True)
+            if len(j) and not ready: X[j] = (X[j]+x*k*shoot(p[j], n[j], SPP*x))/(1+x*k); print(run, 'соседей', lo, hi, 'точек', len(j), '%.0f с' % (time.time()-t1), flush=True)
     t2 = time.time()
-    np.savez(os.path.join(D, f'probe-{run}.npz'), P=p.astype(np.float32), N=n.astype(np.float32), L=X, V=V, vP=P.astype(np.float32), vN=N.astype(np.float32)); print('СВЕТ', run, len(V), 'вершин', K, 'точек, подготовка %.0f с, запекание %.0f с, квантили' % (t1-t0, t2-t1), np.round(np.quantile(X, [.01, .1, .25, .5, .75, .9, .99, 1]), 4).tolist(), flush=True)
+    np.savez(os.path.join(D, f'probe-{run}.npz'), hid=hid, P=p.astype(np.float32), N=n.astype(np.float32), L=X, V=V, vP=P.astype(np.float32), vN=N.astype(np.float32)); print('СВЕТ', run, len(V), 'вершин', K, 'точек, подготовка %.0f с, запекание %.0f с, квантили' % (t1-t0, t2-t1), np.round(np.quantile(X, [.01, .1, .25, .5, .75, .9, .99, 1]), 4).tolist(), flush=True)

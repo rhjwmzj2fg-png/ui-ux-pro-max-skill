@@ -3,7 +3,7 @@ import numpy as np, lib as L, car as C_, geo, arm, door, spk
 from dash import sew
 from scipy.interpolate import CubicSpline
 from scipy.ndimage import gaussian_filter1d
-m = .001; TAKES = tuple(range(1, 111)); DEPS = ('arm', 'door', 'spk', 'dash', 'geo', 'doorin'); mm = lambda D: {k: (v*m if k in ('P', 'uv') else v) for k, v in D.items()}; A_ = lambda *p: np.array(p, float)
+m = .001; TAKES = tuple(range(1, 111)); DEPS = ('arm', 'door', 'spk', 'dash', 'geo', 'doorin', 'flank'); mm = lambda D: {k: (v*m if k in ('P', 'uv') else v) for k, v in D.items()}; A_ = lambda *p: np.array(p, float)
 bx = lambda D: D|{'uv': geo.boxuv(D)}; K = L.F((2.12, -.757, 1.094), (-1, 0, 0), (0, 0, 1)); G = L.F((2.2, -.79, 1.0), (-1, 0, 0), (0, 0, 1)); V = L.F((2.2, -.79, 1.17), (-1, 0, 0), (0, -1, 0))      # рамки: ручка, карта (вправо = вперёд, w = в салон), полка у стекла (w = вверх)
 g = lambda P: np.array([((2.2-x)*1e3, (z-1.0)*1e3) for x, z in P])
 SEAM = [(2.7125, 1.1652), (2.6546, 1.1659), (2.6128, 1.1669), (2.5381, 1.1675), (2.4633, 1.1652), (2.3887, 1.1636), (2.3142, 1.1619), (2.2399, 1.1595), (2.1659, 1.1571), (2.0924, 1.1540), (2.0193, 1.1509), (1.9614, 1.1476), (1.9006, 1.1446), (1.8935, 1.1442)]
@@ -180,7 +180,7 @@ def corner(O):
             D = dict(P=P[k], N=np.asarray(N, float)[k], uv=np.asarray(U, float)[k]); D = uph.punch(D, poly, (0, 2), None, .002); n = len(D['P']); L_[i] = (np.concatenate([P[~k], D['P']]), np.concatenate([np.asarray(N, float)[~k], D['N']]), np.concatenate([np.asarray(U, float)[~k], D['uv']]), np.concatenate([Ao[~k], np.ones((n,)+Ao.shape[1:], Ao.dtype)]))
 def left(car, O, ic):
     from doorin import trim; [O.add('DoorB_L_Frame', k, trim(car, D, 'r', None if k == 'rubber' else (1100, 1112)) if k == 'rubber' or i == 2 else D) for i, (k, s) in KEEP.items() for D in (car.smooth(i, k=s),)]
-    fk = upper(car, O); handle(car, O, fk); wall(car, O); corner(O); W = armrest(O); e = strip(O, W); mesh(car, O, e); panel(car, O); low(car, O); switch(O, ic)
+    fk = upper(car, O); handle(car, O, fk); wall(car, O); corner(O); W = armrest(O); e = strip(O, W); mesh(car, O, e); panel(car, O); low(car, O); switch(O, ic); import flank; X, _ = flank.add(O, 'DoorB_L', 'r', [('DoorB_L', ('dash_top', 'leather', 'leather_smooth', 'dash_low')), ('DoorB_L_Speaker_HiFi', ('plastic_smooth',))], car); flank.reflector(O, 'DoorB_L', X, 'r')
 def main(car, O, ic):
     o = C_.Out(); left(car, o, ic)
     for a, ms in o.d.items():

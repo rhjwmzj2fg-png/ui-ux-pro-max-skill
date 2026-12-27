@@ -59,7 +59,7 @@ class Panel:
         """что остаётся от BMW: наружный лист с подгибом, чаша ручки, рамка окна"""
         bx = BOWL[s.k]; import uph
         def sel(P): c = P.mean(1)*1e3; d = s.at(s.S0, c[:, 0], c[:, 2])+c[:, 1]; k = (d > 4.6) | ((d > 1.5) & (s.at(s.de, c[:, 0], c[:, 2]) > 1.8)); return k & ~((c[:, 0] > bx[0]) & (c[:, 0] < bx[1]) & (c[:, 2] > bx[2]) & (c[:, 2] < bx[3]) & (-c[:, 1] > 905))
-        n = len(D['P']); D = uph.punch(D, A(TOP[s.k])*1e-3, (0, 2), sel, .02); print('изнанка', s.k, 'треугольников BMW было', n, 'стало', len(D['P'])); return D
+        n = len(D['P']); D = uph.punch(D, A(TOP[s.k])*1e-3, (0, 2), sel, .02); D = uph.punch(D, A([(2690, 1060), (2732, 1060), (2732, 1096), (2690, 1096)])*1e-3, (0, 2), lambda P: (P[..., 1].mean(1) > -.806) & (P[..., 1].mean(1) < -.770), .6) if s.k == 'r' else D; print('изнанка', s.k, 'треугольников BMW было', n, 'стало', len(D['P'])); return D
 SEAL = [(-10.5, -2), (-10.8, 4), (-9, 8.4), (-4.6, 11.6), (.6, 12.2), (5.4, 10.4), (8.2, 6.8), (9.4, 3), (13.6, 2.2), (14.2, .6), (13.8, -2)]
 def seal(s, q, t0=11.):
     """дверной уплотнитель вокруг обивки: ниже поясной линии, концы уходят под рамку окна"""
@@ -88,4 +88,4 @@ def build(c, D, k, full):
     """D: листы двери с вырезом под ручку, full: они же без выреза (по ним снимается рельеф) -> (что остаётся от BMW, {материал: новые листы}) в метрах"""
     from jamb import loops; q = loops(c)[0 if k == 'f' else 1]; J = lambda ids: {n: np.concatenate([np.asarray(c.raw(i)[n], float) for i in ids]) for n in ('P', 'N')}; g = [i for i in range(1194, 1198) if (m_ := c.raw(i)['P'].mean((0, 1)))[1] < 0 and (m_[0] < 1.75) == (k == 'f')]; o = [(J(OBST[k]), 2.4), (J(g), 4.)]; print('стекло двери', k, g); s = Panel(full, k, q, o).height(); m = lambda D: dict(D, P=D['P']*1e-3, uv=D['uv']*1e-3)
     ring = s.loop.buffer(4.).difference(s.loop.buffer(-46.)).intersection(s.region()); ring = max(ring.geoms, key=lambda g: g.area) if hasattr(ring, 'geoms') else ring
-    return s.outer(D), {'paint_in': m(s.sheet()), 'dash_low': m(L.fixwind(s.drape(ring, 8., 1.8))), 'rubber': m(L.cat(*(L.fixwind(d) for d in ([seal(s, q)]+([arch(s)] if k == 'r' else [])))))}
+    return s.outer(D), {'paint_in': m(s.sheet(4.)), 'dash_low': m(L.fixwind(s.drape(ring, 6., 2.))), 'rubber': m(L.cat(*(L.fixwind(d) for d in ([seal(s, q)]+([arch(s)] if k == 'r' else [])))))}

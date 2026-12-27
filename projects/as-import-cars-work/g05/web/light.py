@@ -42,7 +42,7 @@ def quiet(P, N, L, amb=False):
         w = wide(P, N, f, e, h, .25 if not amb else .5); dev = wide(P, N, np.abs(f-w)/np.maximum(w, .003), e, h, 9.); k = 1/(1+(dev/lim)**4); f = f*(1-k)+w*k
     return f
 def run(r):
-    q = dict(np.load(os.path.join(D, f'probe-{r}.npz'))); g = q['L'] > 0; q['P'], q['N'], q['L'] = q['P'][g], q['N'][g], q['L'][g]; f = os.path.join(D, f'calm-{r}.npy')
+    q = dict(np.load(os.path.join(D, f'probe-{r}.npz'))); g = (q['L'] > 0) & ~q.get('hid', np.zeros(len(q['L']), bool)); q['P'], q['N'], q['L'] = q['P'][g], q['N'][g], q['L'][g]; f = os.path.join(D, f'calm-{r}.npy')
     if not os.path.exists(f) or os.path.getmtime(f) < os.path.getmtime(os.path.join(D, f'probe-{r}.npz')): np.save(f, quiet(q['P'], q['N'], q['L'], r == 'amb'))
     q['L'] = np.load(f); return q
 miss = []; t0 = time.time(); pano = run('pano'); base = pano['V']

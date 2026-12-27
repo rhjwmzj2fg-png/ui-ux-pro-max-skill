@@ -32,6 +32,7 @@ class Car:
             if a == n: o.add(n, m, asm.rest(s.c, tuple(ids), k, sl, d))
         if n == 'Dash_Decor': o.add(n, 'decor', L.unwrap(dict(s.c.smooth(595, k=4), uv=None)))
         if n in s.ob: q = s.ob.pop(n); me = q.data; bpy.data.objects.remove(q); bpy.data.meshes.remove(me)
+        if set(o.d.get(n, ()))-set(s.M): s.rmats()      # у узла новый материал: палитра перечитывается, иначе в сцене остаётся недоделанная копия
         if o.d.get(n): b = o.emit(s.M, s.coll)[n]; b['keys'] = list(o.d[n]); s.ob[n] = b
     def reload(s, mods):
         old = {n: tuple(sorted(map(str, r[0]))) for r in s.rows() for n in [r[1]]}; d0 = s.done(); hit = set()
