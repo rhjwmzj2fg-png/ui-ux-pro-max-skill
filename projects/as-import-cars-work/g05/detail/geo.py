@@ -298,26 +298,100 @@ def uncross(P, N, far=.0015, C=(1.4, 0, .75), E=(2.5, 1., .9)):
             p, g, j, _ = b.ray_cast(V(q)+d*1e-5, d, far)
             if p is not None and j != i and g.dot(d) < -.5 and n[j]@n[i] < -.5: keep[i] = False; break
     return keep
-SLEEK = (1.3, 9., .035, 4.)   # сила, угол ребра, наибольший шаг, поворот (град), меньше которого узкая игла сетки не считается деталью
-STRIPS = int(os.environ.get('STRIPS', '1'))   # полоски скруглений лака как четырёхугольники
-def sleek(D, k, c=.9, crease=9., lmax=.030, needle=4., wn=1., bend=22., turn=8.):
-    """Спокойные блики на лаке: нормали сглаживаются тонкой пластиной с шагом, пропорциональным высоте треугольников BMW (мелкие скругления и рёбра остаются).
-    Тугие скругления (кривизна больше bend рад/м, поворот больше turn градусов: загибы кромок, рёбра) в сглаживании не участвуют: иначе у края панели отражения закручиваются."""
+def glue(P, N, e=4e-6, c=2e-3):
+    """Общие вершины: w одинаков у углов в одной точке, v ещё и с одной нормалью. Две сетки округления со сдвигом на полклетки: пара у границы клетки не расходится."""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components as cc
+    def two(key):
+        n = len(key(0.)); r = []; k = n
+        for o in (0., .5): _, i = np.unique(key(o), return_inverse=True); r.append(i+k); k += i.max()+1
+        g = np.arange(n); return np.unique(cc(coo_matrix((np.ones(2*n, bool), (np.r_[g, g], np.r_[r[0], r[1]])), (k, k)), directed=False)[1][:n], return_index=True, return_inverse=True)
+    pack = lambda q, b: (q[:, 0] << 2*b)+(q[:, 1] << b)+q[:, 2]; _, _, w = two(lambda o: pack(np.floor((P+[2., 3., 1.])/e+o).astype(np.int64), 21)); _, f, v = two(lambda o: (w.astype(np.int64) << 33)+pack(np.floor((N+1.01)/c+o).astype(np.int64), 11)); return w, v, f
+def fine(T, tol=.015, lmin=.009, passes=2, info=None):
+    """Плавные отражения вблизи: внутри треугольника нормаль меняется линейно, и край отражения выходит ломаной.
+    Ребро делится пополам, если нормаль в его середине по кубической кривой отличается от линейной больше чем на tol градусов (короче lmin не трогается).
+    T: список массивов (n, 3, k): точки, нормали, остальное (uv, затенение) интерполируется линейно. Соседние треугольники получают одинаковые точки, щелей нет."""
+    T = [np.asarray(a, np.float64) for a in T]; T[1] = unit(T[1])
+    for step in range(passes):
+        P, N = T[:2]; n = len(P); w, v, f = glue(P.reshape(-1, 3), N.reshape(-1, 3))
+        nx = np.arange(3*n).reshape(n, 3)[:, [1, 2, 0]].ravel(); e = P.reshape(-1, 3)[nx]-P.reshape(-1, 3); dn = N.reshape(-1, 3)[nx]-N.reshape(-1, 3); L2 = (e*e).sum(1); k = len(f)
+        if not (np.sqrt(L2) > lmin).any(): break
+        M = np.empty((k, 3, 3)); B = np.empty((k, 3, 3))
+        for i in range(3):
+            for j in range(3):
+                ee, de = e[:, i]*e[:, j], dn[:, i]*e[:, j]; B[:, i, j] = np.bincount(v, de, k)+np.bincount(v[nx], de, k)
+                if j >= i: M[:, i, j] = M[:, j, i] = np.bincount(v, ee, k)+np.bincount(v[nx], ee, k)
+        tr = np.trace(M, axis1=1, axis2=2)+1e-18; n0 = N.reshape(-1, 3)[f]; M += (n0[:, :, None]*n0[:, None])*tr[:, None, None]+np.eye(3)*(1e-3*tr)[:, None, None]; G = np.linalg.solve(M, B.transpose(0, 2, 1)).transpose(0, 2, 1)      # производная нормали в вершине по всем соседям
+        lim = .6*np.linalg.norm(dn, axis=1)+.0015; cl = lambda d: d*np.minimum(1, lim/(np.linalg.norm(d, axis=1)+1e-12))[:, None]; d = (cl(np.einsum('nij,nj->ni', G[v], e)-dn)-cl(np.einsum('nij,nj->ni', G[v[nx]], e)-dn))/8
+        bad = (np.linalg.norm(d, axis=1) > np.radians(tol)) & (L2 > lmin*lmin); a, b = w, w[nx]; key = (np.minimum(a, b).astype(np.int64) << 32)+np.maximum(a, b); _, u = np.unique(key, return_inverse=True); bad = (np.bincount(u, bad) > 0)[u]
+        if info is not None: info.append((n, int(bad.sum())))
+        if not bad.any(): break
+        n1, n2 = N.reshape(-1, 3), N.reshape(-1, 3)[nx]; pm = P.reshape(-1, 3)+e/2+((e*n2).sum(1)[:, None]*n2-(e*n1).sum(1)[:, None]*n1)/8; c = np.bincount(u); pm = np.stack([np.bincount(u, pm[:, i])/c for i in range(3)], 1)[u]          # общая середина ребра для обеих сторон
+        mid = [pm.reshape(n, 3, 3), unit((n1+n2)/2+d).reshape(n, 3, 3)]+[(a_+a_[:, [1, 2, 0]])/2 for a_ in T[2:]]; E = bad.reshape(n, 3); ns = E.sum(1); out = [[a_[ns == 0]] for a_ in T]
+        for c_ in (1, 2, 3):
+            q = np.nonzero(ns == c_)[0]
+            if not len(q): continue
+            sh = np.argmax(E[q], 1) if c_ == 1 else (np.argmin(E[q], 1)+1) % 3 if c_ == 2 else np.zeros(len(q), int); ix = (np.arange(3)+sh[:, None]) % 3; r = np.arange(len(q))[:, None]
+            for o, a_, m_ in zip(out, T, mid):
+                A, B_, D_ = np.moveaxis(a_[q][r, ix], 1, 0); ab, bd, da = np.moveaxis(m_[q][r, ix], 1, 0); o += [np.stack(t, 1) for t in {1: [(A, ab, D_), (ab, B_, D_)], 2: [(ab, B_, bd), (A, ab, bd), (A, bd, D_)], 3: [(A, ab, da), (ab, B_, bd), (da, bd, D_), (ab, bd, da)]}[c_]]
+        T = [np.concatenate(o) for o in out]
+    return T
+
+FINE = {'paint', 'gloss', 'glass', 'glass_rear', 'glass_roof', 'lens', 'lens_red', 'alu', 'piano'}   # материалы, у которых видна ломаная кромка отражения (FINE=1: дробить при сборке)
+def fair3(D, k, crease=9., K=((12, .2, .5, 0), (12, .2, .6, 8.), (12, .3, .8, 4.), (8, .5, 1.2, 0), (12, 1., 2.5, 5.)), sh=4e-5, sn=1.2e-3, bend=22., turn=3., big=5e-3, cmax=44, eps=.25, pwr=1.5, info=None, loo=False, calm=.25):
+    """Нормали лака по точным данным BMW: в каждой точке мелкой сетки строится кубическая поверхность (взвешенный МНК) по высотам и нормалям ближайших вершин исходной сетки.
+    Исходные вершины лежат на гладкой поверхности с точностью 0,01 мм и 0,05 градуса, поэтому отражения выходят плавными, а рёбра и тугие скругления не размываются (там остаётся PN).
+    k: дробление; K: ступени (сколько соседей держит радиус, при каком остатке нормалей в градусах доверие полное и нулевое, предел угла к нормали точки или 0): где широкая опора захватывает рельеф, берутся соседи с близкой нормалью, потом узкая; calm: сглаживание перехода между расчётом и PN там, где доверие меняется от точки к точке; sh, sn: ожидаемая погрешность высоты (м) и нормали (рад)."""
     import scipy.sparse as S; from scipy.sparse.csgraph import connected_components as cc
-    try: from pypardiso import spsolve
-    except ImportError: from scipy.sparse.linalg import spsolve
-    P, N = D['P'], unit(D['N'].astype(float)); T = len(P); w, W = weld(P, 2e-6); a, b = w[:, [0, 1, 2]].ravel(), w[:, [1, 2, 0]].ravel(); ca = np.arange(3*T); cb = (np.arange(T)[:, None]*3+[1, 2, 0]).ravel(); fl = a > b; ca, cb = np.where(fl, cb, ca), np.where(fl, ca, cb); key = np.minimum(a, b).astype(np.int64)*(w.max()+1)+np.maximum(a, b)
+    P, N = D['P'].astype(float), unit(D['N'].astype(float)); T = len(P); kk = k*k; nb = T//kk; w, W = weld(P, 2e-6); a, b = w.ravel(), w[:, [1, 2, 0]].ravel(); ca = np.arange(3*T); cb = (np.arange(T)[:, None]*3+[1, 2, 0]).ravel(); fl = a > b; ca, cb = np.where(fl, cb, ca), np.where(fl, ca, cb); key = np.minimum(a, b).astype(np.int64)*(w.max()+1)+np.maximum(a, b)
     o = np.argsort(key, kind='stable'); s = key[o]; q = np.nonzero(s[1:] == s[:-1])[0]; e1, e2 = o[q], o[q+1]; Nf = N.reshape(-1, 3); cs = np.cos(np.radians(crease)); ok = ((Nf[ca[e1]]*Nf[ca[e2]]).sum(1) > cs) & ((Nf[cb[e1]]*Nf[cb[e2]]).sum(1) > cs); e1, e2 = e1[ok], e2[ok]
-    n, v = cc(S.coo_matrix((np.ones(2*len(e1)), (np.r_[ca[e1], cb[e1]], np.r_[ca[e2], cb[e2]])), (3*T, 3*T)), directed=False); F = v.reshape(T, 3)
-    inner = np.zeros(3*T, bool); inner[e1] = inner[e2] = True; bd = np.zeros(n, bool); bd[v[ca[~inner]]] = bd[v[cb[~inner]]] = True
-    E = [P[:, (i+2) % 3]-P[:, (i+1) % 3] for i in range(3)]; A2 = np.linalg.norm(np.cross(E[0], E[1]), axis=1)+1e-16; A = A2/2; L_ = np.stack([np.linalg.norm(e, axis=1) for e in E], 1); h = A2/L_.max(1)*k
-    kv = np.stack([np.linalg.norm(N[:, (i+2) % 3]-N[:, (i+1) % 3], axis=1)/np.maximum(L_[:, i], 1e-6) for i in range(3)], 1).max(1); sh = kv > bend
-    h = h*np.clip(np.minimum(needle*np.pi/180/np.maximum(kv*h, 1e-9), L_.max(1)*k/(3*h)), 1, 8)      # иглы почти без поворота нормали: не мелкая деталь, а случайность сетки; иначе в них собирается излом отражения
-    if sh.any():   # сгустки тугих граней: шум без заметного поворота сглаживается, настоящие скругления закрепляются
-        q = np.nonzero(sh)[0]; g = F[q]; nc, lb = cc(S.coo_matrix((np.ones(2*len(q)), (np.r_[g[:, 0], g[:, 1]], np.r_[g[:, 1], g[:, 2]])), (n, n)), directed=False); lb = lb[g[:, 0]]; mn = np.stack([np.bincount(lb, A[q]*N[q].mean(1)[:, i], nc) for i in range(3)], 1); mn = unit(mn); ang = np.arccos(np.clip((N[q]*mn[lb][:, None]).sum(2), -1, 1)).max(1); top = np.zeros(nc); np.maximum.at(top, lb, ang); sh[q] = top[lb] > np.radians(turn)
-    fix = np.zeros(n, bool); fix[F[sh].ravel()] = True; bd |= fix; soft = ~sh
-    I, J, V = [], [], []
-    for i in range(3): ct = soft*np.clip(-(E[(i+1) % 3]*E[(i+2) % 3]).sum(1)/A2, 1e-3, 15.)/2; p, r = F[:, (i+1) % 3], F[:, (i+2) % 3]; I += [p, r, p, r]; J += [r, p, p, r]; V += [ct, ct, -ct, -ct]
-    Lp = S.csr_matrix((np.concatenate(V), (np.concatenate(I), np.concatenate(J))), (n, n)); m = np.bincount(F.ravel(), np.repeat(A/3, 3), n)+1e-12; hv = np.bincount(F.ravel(), np.repeat(A*h/3, 3), n)/m; G = abs(Lp-S.diags(Lp.diagonal())); g = np.array(G.sum(1)).ravel()+1e-12; hs = hv.copy()
-    for _ in range(6): hs = np.minimum(hs, .5*hs+.5*(G@hs)/g)
-    l4 = np.where(bd, 0., np.minimum(c*hs, lmax)**4); n0 = np.stack([np.bincount(F.ravel(), np.repeat(A, 3)*Nf[:, i], n) for i in range(3)], 1); n0 = unit(n0); wd = m*wn*np.where(fix, 1e4, 1.); K = (S.diags(wd)+Lp.T@S.diags(l4/m)@Lp).tocsr(); X = np.stack([spsolve(K, wd*n0[:, i]) for i in range(3)], 1); X = unit(X); R = dict(D); R['N'] = X[F].astype(np.float32); return R
+    n, v = cc(S.coo_matrix((np.ones(2*len(e1)), (np.r_[ca[e1], cb[e1]], np.r_[ca[e2], cb[e2]])), (3*T, 3*T)), directed=False); F = v.reshape(T, 3); E = np.stack([P[:, (i+2) % 3]-P[:, (i+1) % 3] for i in range(3)], 1)
+    # барицентрические координаты точек внутри исходного треугольника: одинаковы для всех
+    fl_ = tess(dict(P=np.array([[[0, 0, 0], [1., 0, 0], [0, 1., 0]]]), N=np.tile([0, 0, 1.], (1, 3, 1)), A=np.ones((1, 3)), G=np.zeros(1, int), I=np.zeros(1, int)), k)['P'][..., :2]; ba = np.concatenate([1-fl_.sum(2, keepdims=True), fl_], 2); at = [np.unravel_index(np.argmax(ba[..., i]), (kk, 3)) for i in range(3)]
+    CF = np.stack([F.reshape(nb, kk, 3)[:, i, j] for i, j in at], 1); CP = np.stack([P.reshape(nb, kk, 3, 3)[:, i, j] for i, j in at], 1); CN = np.stack([N.reshape(nb, kk, 3, 3)[:, i, j] for i, j in at], 1); u, f, ci = np.unique(CF.ravel(), return_index=True, return_inverse=True); ci = ci.reshape(nb, 3); m = len(u); X = CP.reshape(-1, 3)[f]; Y = CN.reshape(-1, 3)[f]
+    ce = np.stack([CP[:, (i+2) % 3]-CP[:, (i+1) % 3] for i in range(3)], 1); cl = np.linalg.norm(ce, axis=2); nf = unit(np.cross(ce[:, 0], ce[:, 1])); gr = np.einsum('nij,nik->njk', CN, np.cross(nf[:, None], ce))/(np.linalg.norm(np.cross(ce[:, 0], ce[:, 1]), axis=1)+1e-14)[:, None, None]; trn = np.stack([(CN[:, i]*CN[:, (i+1) % 3]).sum(1) for i in range(3)], 1).min(1); tight = (np.sqrt((gr*gr).sum((1, 2))) > bend) & (trn < np.cos(np.radians(turn)))          # тугие скругления и загибы: по градиенту нормали поперёк, даже если все рёбра треугольника длинные
+    S_ = np.einsum('nij,nik->njk', ce, ce)/2; ar = np.linalg.norm(np.cross(ce[:, 0], ce[:, 1]), axis=1); h = ar/cl.max(1); fl2 = np.maximum(h, .12*cl.max(1)); tv = np.cross(nf, unit(ce[np.arange(nb), cl.argmax(1)])); S_ += (fl2**2-h**2)[:, None, None]*tv[:, :, None]*tv[:, None]          # иглы: не уже 12 % длины
+    M_ = np.linalg.inv(S_+nf[:, :, None]*nf[:, None]*(np.trace(S_, axis1=1, axis2=2)/2)[:, None, None]+np.eye(3)*1e-10); cn = np.bincount(ci.ravel(), minlength=m); lift = lambda t: np.stack([np.bincount(ci.ravel(), np.repeat(t[:, a_, b_], 3), m)/cn for a_ in range(3) for b_ in range(3)], 1).reshape(m, 3, 3); Mv = lift(M_); Mv = .5*Mv+.5*lift(Mv[ci].mean(1))
+    cc3 = ci[~tight]; i0, i1 = np.r_[cc3[:, 0], cc3[:, 1], cc3[:, 2]], np.r_[cc3[:, 1], cc3[:, 2], cc3[:, 0]]          # через тугие рёбра соседей не ищем
+    Ad = S.csr_matrix((np.ones(2*len(i0)+m), (np.r_[i0, i1, np.arange(m)], np.r_[i1, i0, np.arange(m)])), (m, m)); R2 = (Ad@Ad).tocsr(); R2.data[:] = 1; R3 = (R2@Ad).tocsr(); R3.data[:] = 1
+    r = np.repeat(np.arange(m), np.diff(R3.indptr)); d_ = X[R3.indices]-X[r]; ds = np.sqrt(np.einsum('ni,nij,nj->n', d_, Mv[r], d_)); ds = np.where((Y[r]*Y[R3.indices]).sum(1) < .85, 9e9, ds); oo = np.lexsort((ds, r)); pos = np.arange(len(r))-R3.indptr[r]; oo_, pos_ = oo, pos; ct = np.bincount(r, ds < 9e8, m).astype(int); Rs = []
+    for K_, *_ in K: tk = np.minimum(K_, np.maximum(ct-1, 0)); Rv = np.maximum(ds[oo][R3.indptr[:-1]+tk], 1e-3)*1.25; Rv = np.where(Rv > 1e8, 1., Rv); Rs.append(.5*Rv+.5*np.bincount(ci.ravel(), np.repeat(Rv[ci].mean(1), 3), m)/cn)
+    sel = np.nonzero(~tight & (cl.max(1) > big))[0]; out = np.zeros((n, 3)); ow = np.zeros(n); os_ = np.zeros(n)
+    Tm = S.csr_matrix((np.ones(3*len(sel)), (np.repeat(np.arange(len(sel)), 3), ci[sel].ravel())), (len(sel), m)); C = (Tm@R3).tocsr(); r = np.repeat(np.arange(len(sel)), np.diff(C.indptr)); ctr = CP[sel].mean(1); d_ = X[C.indices]-ctr[r]; Mt = Mv[ci[sel]].mean(1); ds = np.einsum('ni,nij,nj->n', d_, Mt[r], d_); oo = np.lexsort((ds, r)); pos = np.arange(len(r))-C.indptr[r]; keep = pos < cmax; cand = np.full((len(sel), cmax), -1); cand[r[keep], pos[keep]] = C.indices[oo][keep]
+    ub = np.unique(np.round(ba.reshape(-1, 3)*k).astype(int), axis=0); idx = np.array([np.argmin(np.abs(ba.reshape(-1, 3)*k-t).sum(1)) for t in ub]); pw = [(0, 0), (1, 0), (0, 1), (2, 0), (1, 1), (0, 2), (3, 0), (2, 1), (1, 2), (0, 3)]
+    def fit(p, nn, Mi, cd, bad, Rt):
+        """p, nn: точки и их нормали PN; Mi: метрика; cd, bad: номера соседей и пустые места; Rt: радиусы ступеней. Возвращает сумму нормалей с весами, остаток веса для PN и остатки по ступеням."""
+        Xc, Yc = X[cd], Y[cd]; mm = cd.shape[1]; d3 = Xc-p[:, None]; dq = np.einsum('nci,nij,ncj->nc', d3, Mi, d3); co = (Yc*nn[:, None]).sum(2); cw = np.clip((co-.86)/.08, 0, 1)*~bad
+        t1 = unit(np.cross(nn, np.where(np.abs(nn[:, :1]) < .7, [[1., 0, 0]], [[0, 1., 0]]))); t2 = np.cross(nn, t1); x0, y0, z = (d3*t1[:, None]).sum(2), (d3*t2[:, None]).sum(2), (d3*nn[:, None]).sum(2); cc_ = np.maximum(co, .5); gx, gy = -(Yc*t1[:, None]).sum(2)/cc_, -(Yc*t2[:, None]).sum(2)/cc_; mx = np.zeros_like(nn); left = np.ones(len(nn)); log = []
+        for (K_, r0, r1, lim), Rv in zip(K, Rt):
+            u = np.arange(len(nn)) if loo else np.nonzero(left > .02)[0]          # следующая ступень только там, где доверия ещё не хватает
+            if not len(u): break
+            dm = dq[u]/Rv[u, None]**2; wg = np.clip(1-dm, 0, 1)**3*cw[u]*(eps*eps/(dm+eps*eps))**pwr; X0, Y0, n_ = x0[u], y0[u], nn[u]
+            if lim: wg = wg*np.clip(1-(1-co[u])/(1-np.cos(np.radians(lim))), 0, 1)**2
+            sc = np.sqrt((wg*(X0*X0+Y0*Y0)).sum(1)/(wg.sum(1)+1e-12)/2)+1e-4; x, y = X0/sc[:, None], Y0/sc[:, None]
+            px, py = [np.ones_like(x), x, x*x, x**3], [np.ones_like(y), y, y*y, y**3]; B0 = np.stack([px[a_]*py[b_] for a_, b_ in pw], 2); Bx = np.stack([a_*px[max(a_-1, 0)]*py[b_] for a_, b_ in pw], 2)/sc[:, None, None]; By = np.stack([b_*px[a_]*py[max(b_-1, 0)] for a_, b_ in pw], 2)/sc[:, None, None]
+            G = np.concatenate([B0/sh, Bx/sn, By/sn], 1); q = np.concatenate([z[u]/sh, gx[u]/sn, gy[u]/sn], 1); ww = np.concatenate([wg, wg, wg], 1); Gw = G*ww[..., None]; H = Gw.transpose(0, 2, 1)@G; tr = np.trace(H, axis1=1, axis2=2)+1e-9; rg = np.array([1e-9]*3+[1e-7]*3+[1e-5]*4); H += np.eye(10)*(tr[:, None]*rg)[:, None]; cf = np.linalg.solve(H, (Gw*q[..., None]).sum(1)[..., None])[..., 0]
+            e = (G@cf[..., None])[..., 0]-q; rs = np.degrees(np.sqrt((wg*(e[:, mm:2*mm]**2+e[:, 2*mm:]**2)).sum(1)/(wg.sum(1)+1e-12))*sn); nw = unit(n_-(cf[:, 1]/sc)[:, None]*t1[u]-(cf[:, 2]/sc)[:, None]*t2[u]); dv = np.degrees(np.arccos(np.clip((nw*n_).sum(1), -1, 1))); be = np.clip((r1-rs)/(r1-r0), 0, 1)*np.clip(((wg > .004).sum(1)-4)/3., 0, 1)*np.clip(2-dv/1.5, 0, 1); mx[u] += (left[u]*be)[:, None]*nw; left[u] = left[u]*(1-be); log.append((nw, rs, be))
+        return mx, left, log
+    if loo:          # проверка: каждая исходная вершина предсказывается по соседям без неё самой
+        g = np.nonzero((np.diff(R3.indptr) > 8) & np.isin(np.arange(m), ci[sel]) & ~np.isin(np.arange(m), ci[tight]))[0]; r = np.repeat(np.arange(m), np.diff(R3.indptr)); ps = pos_-1; kp = (ps >= 0) & (ps < cmax); cd = np.full((m, cmax), -1); cd[r[kp], ps[kp]] = R3.indices[oo_][kp]; cd = cd[g]; bad = cd < 0; cd = np.where(bad, 0, cd); w6 = np.arange(cmax)[None] < 6
+        nn = unit((Y[cd]*(w6 & ~bad)[..., None]).sum(1)); nn = np.where(((nn*Y[g]).sum(1) > np.cos(np.radians(4.)))[:, None], nn, Y[g]); _, _, log = fit(X[g], nn, Mv[g], cd, bad, [q[g] for q in Rs]); return X[g], Y[g], log
+    for st in range(0, len(sel), 3000):
+        t = sel[st:st+3000]; cd = cand[st:st+3000]; bad = cd < 0; cd = np.where(bad, 0, cd)
+        for j, bb in zip(idx, ub/k):
+            p = P.reshape(nb, -1, 3)[t, j]; nn = N.reshape(nb, -1, 3)[t, j]; ids = F.reshape(nb, -1)[t, j]; mx, left, log = fit(p, nn, np.einsum('i,nijk->njk', bb, Mv[ci[t]]), cd, bad, [(q[ci[t]]*bb).sum(1) for q in Rs])
+            if info is not None: info.append((log[0][1], 1-left, np.degrees(np.arccos(np.clip((unit(mx+left[:, None]*nn)*nn).sum(1), -1, 1))), p))
+            np.add.at(out, ids, mx-(1-left)[:, None]*nn); np.add.at(ow, ids, 1-left); np.add.at(os_, ids, 1)
+    # разница с PN: где доверия нет, разносится по соседям; исходные вершины и тугие места держат ноль
+    X_ = unit(np.stack([np.bincount(F.ravel(), Nf[:, i], n) for i in range(3)], 1)); g = os_ > 0; t = np.where(g, ow/np.maximum(os_, 1), 1.); dd = np.where(g[:, None], out/np.maximum(ow, 1e-6)[:, None], 0.); core = np.zeros(n, bool); core[CF.ravel()] = True; add = np.where(core, .3*(1-t), 0.)+.01; wt = t+add; rhs = t[:, None]*dd
+    if calm:
+        ij = np.unique(np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1), axis=0); L_ = S.csr_matrix((np.full(2*len(ij), calm), (np.r_[ij[:, 0], ij[:, 1]], np.r_[ij[:, 1], ij[:, 0]])), (n, n)); dg = wt+np.asarray(L_.sum(1)).ravel(); q = rhs/dg[:, None]; r_ = rhs-(dg[:, None]*q-L_@q); z_ = r_/dg[:, None]; pp = z_.copy(); rz = (r_*z_).sum(0)
+        for _ in range(120):
+            Ap = dg[:, None]*pp-L_@pp; al = rz/((pp*Ap).sum(0)+1e-30); q += al*pp; r_ -= al*Ap
+            if np.abs(r_/dg[:, None]).max() < 2e-6: break
+            z_ = r_/dg[:, None]; rn = (r_*z_).sum(0); pp = z_+rn/(rz+1e-30)*pp; rz = rn
+        dd = q
+    else: dd = rhs/wt[:, None]
+    X_ = np.where(g[:, None], unit(X_+dd), X_); R = dict(D); R['N'] = X_[F].astype(np.float32); return R
+
+SLEEK = ('fair3', 7)   # способ расчёта отражений лака и его версия: входит в имя кеша
+STRIPS = int(os.environ.get('STRIPS', '1'))   # полоски скруглений лака как четырёхугольники

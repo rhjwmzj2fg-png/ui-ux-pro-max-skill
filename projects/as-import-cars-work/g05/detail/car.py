@@ -28,7 +28,9 @@ class Out:
         for o, ms in s.d.items():
             P, N, U, A, K, keys = [], [], [], [], [], list(ms)
             for i, k in enumerate(keys):
-                for p, n, u, a in ms[k]: P.append(p); N.append(n); U.append(u); A.append(a); K.append(np.full(len(p), i, np.int32))
+                l = ms[k]
+                if k in geo.FINE and os.environ.get('FINE', '0') != '0': x = geo.fine([np.concatenate([np.asarray(q[j], float) for q in l]) for j in range(4)][:3]+[np.concatenate([np.asarray(q[3], float) for q in l])[..., None]]); l = [(x[0], x[1], x[2], x[3][..., 0])]
+                for p, n, u, a in l: P.append(p); N.append(n); U.append(u); A.append(a); K.append(np.full(len(p), i, np.int32))
             P = np.concatenate(P); K = np.concatenate(K); w, _ = geo.weld(P, 1e-7); ok = (w[:, 0] != w[:, 1]) & (w[:, 1] != w[:, 2]) & (w[:, 0] != w[:, 2]); pv = np.array(s.piv.get(o, (0, 0, 0)), float)
             ob = geo.build(o, dict(P=P[ok]-pv, N=np.concatenate(N)[ok], A=np.concatenate(A)[ok]), None, np.concatenate(U)[ok], coll, 1e-7); ob.location = pv
             for k in keys: ob.data.materials.append(M[k])

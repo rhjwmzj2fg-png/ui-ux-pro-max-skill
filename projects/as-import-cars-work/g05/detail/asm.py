@@ -26,7 +26,7 @@ def smooth(c, ids, k, sl=False):
     """сглаженные детали BMW с диска; sl: спокойные блики (лак)"""
     sl = sl and os.environ.get('SLEEK', '1') != '0'; f = os.path.join(C.X, 'cache', 'bmw-%s.npz' % hashlib.sha1(repr((ids, k, C.geo.REV)+((C.geo.SLEEK,)+((C.geo.STRIPS,) if C.geo.STRIPS else ()) if sl else ())).encode()).hexdigest()[:12])
     if not os.path.exists(f):
-        D = c.smooth(*ids, k=k, strips=True) if sl and C.geo.STRIPS else smooth(c, ids, k) if sl else c.smooth(*ids, k=k); D = C.geo.sleek(D, k, *C.geo.SLEEK) if sl else D
+        D = c.smooth(*ids, k=k, strips=True) if sl and C.geo.STRIPS else smooth(c, ids, k) if sl else c.smooth(*ids, k=k); D = C.geo.fair3(D, k) if sl else D
         t = f'{f[:-4]}-tmp{os.getpid()}.npz'; np.savez(t, P=D['P'], N=D['N'].astype(np.float32), A=D['A'].astype(np.float32), G=D['G']); os.replace(t, f)
     return dict(np.load(f))
 def solid(c, i): w = C.geo.weld(c.raw(i)['P'], 2e-5)[0]; return int(((w[:, 0] != w[:, 1]) & (w[:, 1] != w[:, 2]) & (w[:, 0] != w[:, 2])).sum())          # треугольники, которые не выпадут при сглаживании

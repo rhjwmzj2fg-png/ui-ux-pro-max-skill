@@ -188,7 +188,7 @@ def refan(R, A, D):
 REFAN_END = lambda P: P.reshape(-1, 3)[np.linalg.norm(loc(P).reshape(-1, 3)-[644., 560.3, 816.7], axis=1).argmin()]
 def insert(c, O, T):
     """чёрная вставка воздухозаборника: форма BMW ниже накладки, своя рамка вокруг фары, заделанный паз декоративной полоски; чистые кромки ламелей и кольца датчика"""
-    w3 = lambda a, z, h: np.array([-h, -a, z])*1e-3; D = geo.sleek(geo.tess(refan(c.raw(1071), w3(637., 545.8, 815.5), w3(655.2, 542.8, 777.6)), 4), 4, 1.3, 14., .02); D = dict(P=loc(D['P']), N=np.stack([-D['N'][..., 1], D['N'][..., 2], -D['N'][..., 0]], -1)); R, pg = frame(c, D)
+    w3 = lambda a, z, h: np.array([-h, -a, z])*1e-3; D = geo.fair3(geo.tess(refan(c.raw(1071), w3(637., 545.8, 815.5), w3(655.2, 542.8, 777.6)), 4), 4, crease=14.); D = dict(P=loc(D['P']), N=np.stack([-D['N'][..., 1], D['N'][..., 2], -D['N'][..., 0]], -1)); R, pg = frame(c, D)
     from shapely.geometry import Polygon; from shapely.ops import unary_union; import shapely, uph
     low = Polygon([(640, 564.2), (648.5, 565.2), (700, 573.), (750, 575.), (800, 577.), (851, 579.2), (889, 587.5), (889, 596), (640, 596)]); cut = unary_union([pg.buffer(4.).intersection(shapely.box(590, 563.4, 905, 665)), pg.buffer(-1.2), low]).buffer(.01); q = np.array(cut.exterior.coords)[:-1]; D['uv'] = geo.boxuv(D)
     D = uph.punch({k: D[k]*(1e-3 if k == 'P' else 1) for k in ('P', 'N', 'uv')}, L.ccw(q)*1e-3, (0, 1), step=.004); D['P'] = D['P']*1e3; D = under(D, T); s = loop(c, 1071, 1); s = s[np.argsort(np.arctan2(s[:, 1]-490, s[:, 0]-760))] if False else s
