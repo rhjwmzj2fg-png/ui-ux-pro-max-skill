@@ -113,7 +113,7 @@ def letters(c, O):
 def roundel(c, O):
     """шильдик на двери: по плоскости основания BMW"""
     P = np.asarray(c.raw(807)['P']); N = np.cross(P[:, 1]-P[:, 0], P[:, 2]-P[:, 0]); a = np.linalg.norm(N, axis=1); g = N[:, 0]/(a+1e-12) > .8; n = N[g].sum(0); n[1] = 0; n /= np.linalg.norm(n); C = (P[g].mean(1)*a[g][:, None]).sum(0)/a[g].sum(); C[1] = 0; f = L.F(C-n*.0004, (0, 1., 0), np.cross(n, (0, 1., 0)))
-    for m, D in emblem.roundel(.0411, 'chrome', ring=38.7).items(): O.add('Badge_Gate', m, *[L.put(d, f) for d in (D if isinstance(D, list) else [D])])
+    for m, D in emblem.roundel(.0411, 'chrome', ring=39.3, dome=5.7, skirt=-3.4).items(): O.add('Badge_Gate', m, *[L.put(d, f) for d in (D if isinstance(D, list) else [D])])
 def recess(c, O):
     """верхняя панель двери с ровным круглым углублением под шильдик: у BMW его край гранёный"""
     import asm, uph; from front import ruled; from scipy.ndimage import gaussian_filter1d as gf

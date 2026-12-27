@@ -190,4 +190,19 @@ def quarter(c, O, R=4.3, lap=50.):
     # стекло и чёрная подложка BMW заходят в канал: срезать их по кромке рамки
     import uph; cutp = np.r_[ed+d*(W[:, None]+1.2), (ed-d*16.)[::-1]][:, [0, 2]]*1e-3
     for i, k, ob, mat in ((1269, 4, 'Glass_Quarter', 'glass_rear'), (508, 2, 'Hidden', 'black')): D = asm.smooth(c, (i,), k, True); D = dict(P=np.asarray(D['P'], float), N=np.asarray(D['N'], float), uv=np.zeros(np.shape(D['P'])[:-1]+(2,))); D = uph.punch(D, cutp, (0, 2), None, .003); O.add(ob, mat, D); O.add(ob, mat, L.mirror(D))
-def main(c, O, ic): rail(O); base(O); skin(c, O); quarter(c, O)
+REND = [(505., 3241.7), (520, 3241.7), (535, 3241.7), (548, 3241.8), (558, 3242.2), (566, 3242.9), (572, 3243.6), (577, 3244.3), (582, 3245.6)]      # задняя кромка крыши у угла двери: (|y|, x)
+def bridge(c, O, x0=3231.6, ra=1.4, rb=2.4):
+    """крашеная перемычка за концом рейлинга: канал подложки закрыт кузовом, зазор двери огибает угол тонкой линией (снимок x28 и чёрная 45e)"""
+    import asm; from front import ruled; from scipy.interpolate import PchipInterpolator as PC
+    K = L.Skin(*[dict(P=np.asarray(D['P']), N=np.asarray(D['N'])) for D in (asm.smooth(c, (409, 418), 4, True), asm.smooth(c, (408,), 4, True))]); Q = [(x, a, K.ray((x*1e-3, -a*1e-3, 1.8), (0, 0, -1.))[0]) for x in np.arange(3196., 3236, 4) for a in np.r_[np.arange(500., 527.5, 3), np.arange(570., 593, 3)]]
+    q = np.array([(x, a, p[2]*1e3) for x, a, p in Q if p is not None]); f = lambda x, a: np.stack([np.ones_like(x), x, a, x*a, a*a, a**3, x*x, x*a*a, a**4], -1); w = lambda x, a: f((x-3220)/20, (a-545)/45); k = np.linalg.lstsq(w(q[:, 0], q[:, 1]), q[:, 2], rcond=None)[0]; e = w(q[:, 0], q[:, 1])@k-q[:, 2]; assert np.abs(e).max() < .8, np.abs(e).max()
+    h = lambda x, a: w(np.asarray(x, float), np.asarray(a, float))@k; a = np.arange(523.5, 579.6, 1.75); xr = PC(*np.array(REND).T)(a); sk = .03+.9*sm((a-570.5)/8)+.9*sm((526.5-a)/3); P = lambda x: np.c_[x, -a, h(x, a)-sk]; d = .01; N = lambda x: unit(np.c_[-(h(x+d, a)-h(x-d, a))/(2*d), (h(x, a+d)-h(x, a-d))/(2*d), np.ones_like(a)]); X, V = [], []
+    o = np.broadcast_to([1., 0, 0], (len(a), 3)); c0 = np.full(len(a), x0+ra); B, M = P(c0), N(c0); u = unit(o-M*(o*M).sum(1)[:, None]); X.append(B-u*ra-M*8); V.append(M)
+    for s in np.radians(np.linspace(90, 0, 5)): X.append(B-u*ra*np.sin(s)-M*ra*(1-np.cos(s))); V.append(u*np.cos(s)+M*np.sin(s))
+    c1 = xr-rb; X.append(P((c0+c1)/2)); m = N((c0+c1)/2); V.append(unit(o-m*(o*m).sum(1)[:, None])); B, M = P(c1), N(c1); g = np.gradient(xr, -a); o = unit(np.c_[np.ones_like(a), -g, 0*a]); u = unit(o-M*(o*M).sum(1)[:, None])
+    for s in np.radians(np.linspace(0, 90, 7)): X.append(B+u*rb*np.sin(s)-M*rb*(1-np.cos(s))); V.append(u*np.cos(s)-M*np.sin(s))
+    X.append(X[-1]-M*20); V.append(-M); D = mm(L.fixwind(faced(np.array(X), np.array(V), 6, N((c0+c1)/2)))); O.add('Body', 'paint', D); O.add('Body', 'paint', L.mirror(D))
+    # чёрное дно зазора вокруг угла
+    b = np.arange(503., 592, 3); xa, xt = PC(*np.array(REND+[(592, 3248.5)]).T, extrapolate=True)(np.maximum(b, 505)), PC(*np.array([(470., 3248), (520, 3248), (540, 3248.6), (556, 3249), (566, 3250), (576, 3251.4), (586, 3254), (592, 3255.6)]).T)(b); T = asm.smooth(c, (563,), 4, True); T = L.Skin(dict(P=np.asarray(T['P']), N=np.asarray(T['N'])))
+    zt = np.array([(lambda p: np.nan if p is None else p[2]*1e3)(T.ray(((x+2.5)*1e-3, -y*1e-3, 1.8), (0, 0, -1.))[0]) for x, y in zip(xt, b)]); zt = np.interp(b, b[np.isfinite(zt)], zt[np.isfinite(zt)]); za = h(xa-rb, b)-rb; X = np.array([np.c_[xa-1.2, -b, za-.4], np.c_[(xa+xt)/2, -b, (za+zt-1.)/2-1.6], np.c_[xt+3.5, -b, zt-3.2]]); D = mm(L.fixwind(faced(X, np.gradient(X, axis=0), 1, np.broadcast_to([.2, 0, 1.], (len(b), 3))))); O.add('Gap_Gate_Rail_L', 'gap', D); O.add('Gap_Gate_Rail_R', 'gap', L.mirror(D))
+def main(c, O, ic): rail(O); base(O); skin(c, O); quarter(c, O); bridge(c, O)

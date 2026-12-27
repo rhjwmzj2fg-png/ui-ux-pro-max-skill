@@ -88,7 +88,7 @@ def polar(p, c, th):
         d = np.array([np.cos(t), np.sin(t)]); e = q[:, :2]-p[:, :2]; r = p[:, :2]-c; den = d[0]*e[:, 1]-d[1]*e[:, 0]; den = np.where(np.abs(den) < 1e-9, 1e-9, den); s = (r[:, 0]*e[:, 1]-r[:, 1]*e[:, 0])/den; u = (r[:, 0]*d[1]-r[:, 1]*d[0])/den; ok = (s > 0) & (u >= -1e-6) & (u <= 1+1e-6); i = np.where(ok, s, 1e9).argmin(); out.append(p[i]+(q[i]-p[i])*np.clip(u[i], 0, 1))
     return np.array(out)
 def main(car, O, ic):
-    lens = car.smooth(1309, k=3); g = [(a, z) for a in range(495, 926, 15) for z in range(757, 936, 12)]; sk = L.Skin(car.raw(1309)); H = [(a, z, h[0]*1e3) for a, z in g for h, n in [sk.ray((-2., -a*1e-3, z*1e-3), (1., 0, 0))] if h is not None]; H = np.array(H); rb = RBFInterpolator(H[:, :2], H[:, 2], kernel='thin_plate_spline', smoothing=.05); xl = lambda a, z: rb(np.c_[np.ravel(a), np.ravel(z)]).reshape(np.shape(a))
+    import asm; q_ = asm.smooth(car, (1309,), 4, True); lens = dict(P=q_['P'], N=q_['N'], A=q_['A']); g = [(a, z) for a in range(495, 926, 15) for z in range(757, 936, 12)]; sk = L.Skin(car.raw(1309)); H = [(a, z, h[0]*1e3) for a, z in g for h, n in [sk.ray((-2., -a*1e-3, z*1e-3), (1., 0, 0))] if h is not None]; H = np.array(H); rb = RBFInterpolator(H[:, :2], H[:, 2], kernel='thin_plate_spline', smoothing=.05); xl = lambda a, z: rb(np.c_[np.ravel(a), np.ravel(z)]).reshape(np.shape(a))
     # край стекла -> «рельс»: внутренняя граница чёрного канта
     B = sorted(L.borders(lens), key=lambda b: -len(b[0]))[0]; P = np.array(B[0]); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.vstack([P, P[:1]]), axis=0), axis=1))]; t = np.linspace(0, s[-1], 401)[:-1]; P = np.stack([np.interp(t, s, np.r_[P[:, i], P[:1, i]]) for i in range(3)], -1); C = P.mean(0)
     from scipy.ndimage import gaussian_filter1d as gf
@@ -103,7 +103,7 @@ def main(car, O, ic):
     O.add('Lamp_FL_Lens', 'lens', lens); 
     seal = np.stack([P-N*.0004, P+I*.004-N*.0016, P+I*(off-.001)-N*.0026, P+I*off-N*.0042, rail+I*.0002], 1); O.add('Lamp_FL', 'lamp_seal', L.autosmooth(face(L.surf(seal, cu=True)), 40))
     wx = np.interp(-rail[:, 1], [.60, .85], [1., .45])[:, None]; back = unit(wx*[1, 0, 0]+(1-wx)*[.1, .99, 0]); dp = np.interp(-rail[:, 1], [.50, .62], [.055, .13])[:, None]; bowl = [rail-N*0, rail+back*dp*.5, rail+back*dp]; O.add('Lamp_FL', 'lamp_black', L.orient(L.surf(np.stack(bowl, 1), cu=True), C+unit(back.mean(0))*.05, out=False)); e2 = bowl[-1]; cc = e2.mean(0); O.add('Lamp_FL', 'lamp_black', face(L.surf(np.stack([e2+(cc-e2)*k*[0, 1, 1]*0+(np.c_[e2[:, 0], e2[:, 1], np.full(400, .846)]-e2)*k for k in np.linspace(0, 1, 5)], 1), cu=True)))
-    O.add('Lamp_FL', 'lamp_silver', car.smooth(1199, k=3)); O.add('Lamp_FL', 'lamp_pipe', car.smooth(1289, k=3))
+    q_ = asm.smooth(car, (1199,), 4, True); O.add('Lamp_FL', 'lamp_silver', dict(P=q_['P'], N=q_['N'], A=q_['A'])); O.add('Lamp_FL', 'lamp_pipe', car.smooth(1289, k=3))
     guide(O, S, GI, FI, AI, KI); guide(O, S, GO, FO, AO_, KO); module(O, S, MI, True); module(O, S, MO, False)
     # щиток левого отсека: от рамы до светлой кромки
     E = L.spline(A((-757, 556.6, 856), (-754, 557, 843), (-745, 559, 832), (-737, 561.5, 822), (-729, 564.3, 811), (-720, 568, 799)), 40); FL = [i for i in range(len(inner)) if inner[i][2]*1e3 > 789 and sl[i] < e1]; F0 = L.resample(inner[FL], .0012); F0 = np.stack([np.interp(np.linspace(0, 1, 40), np.linspace(0, 1, len(F0)), F0[:, i]) for i in range(3)], -1); E3 = W(*E.T); G = np.stack([F0+(E3-F0)*q for q in np.linspace(0, 1, 30)], 1); W1 = face(L.surf(G))
@@ -142,12 +142,12 @@ def main(car, O, ic):
     k3 = key((-430, 897, 921)); sq = [(i2+(j if fwd else -j)) % 400 for j in range(((k3-i2) if fwd else (i2-k3)) % 400+1)]; O.add(S, 'lamp_silver', face(L.surf(strip(rail[sq], vb(np.vstack([L.resample(np.array([cor, tp]), 1.)]), 0.), 40, 8, 0.))), face(L.surf(strip(inner[br], vb(np.vstack([low_, [cor]]), 0.), 60, 5))))
     O.add(S, 'chrome', bead(vb(L.resample(np.vstack([low_, [cor], [tp]]), 1.5), .4), .0007, 6))
     # надпись
-    bs = L.Skin(car.raw(1199))
+    bs = L.Skin(dict(P=q_["P"], N=q_["N"]))
     for sd in (1, -1):
         p0, p1 = W(-492.2, 850.8, 908.7), W(-448.1, 863.9, 913.7); h, n = (v[0] for v in bs.near((p0+p1)/2)); n = n*np.sign(n@FRONT); ft = L.F(h, p1-p0, np.cross(n, p1-p0)); t1, t2 = emblem.text('BMW', .0033, .00012, 'regular', .00004, center=False), emblem.text('Laser', .0036, .00012, 'bold', .00004, .06, center=False); t2 = L.warp(t2, lambda P: np.c_[P[:, 0]*1.12+P[:, 1]*.24, P[:, 1:]]); t1['P'] = t1['P']+[-.0222, -.0017, 0]; t2['P'] = t2['P']+[.0222-t2['P'][..., 0].max(), -.0017, 0]; D = L.cat(t1, t2)
-        if sd > 0: O.add(S+'_Text', 'print_dark', L.stick(D, ft, bs, .0001, .02))
+        if sd > 0: O.add(S+'_Text', 'print_dark', L.stick(D, ft, bs, .0003, .02))
         else:
-            D = dict(D); D['P'] = (D['P']*[-1, 1, 1])[:, ::-1]; D['N'] = (D['N']*[-1, 1, 1])[:, ::-1]; D['uv'] = D['uv'][:, ::-1]; O.add('Lamp_FR_Laser_Text', 'print_dark', L.mirror(L.stick(D, ft, bs, .0001, .02)))
+            D = dict(D); D['P'] = (D['P']*[-1, 1, 1])[:, ::-1]; D['N'] = (D['N']*[-1, 1, 1])[:, ::-1]; D['uv'] = D['uv'][:, ::-1]; O.add('Lamp_FR_Laser_Text', 'print_dark', L.mirror(L.stick(D, ft, bs, .0003, .02)))
     # светодиодная фара базовой комплектации: детали BMW
     lampl.build(car, O, rail, I, N)
     for o_ in [q for q in O.d if q.startswith('Lamp_FL') and not q.endswith('_Text')]:

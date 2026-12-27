@@ -12,6 +12,8 @@ def node(m, c, ic):
     if os.path.exists(f) and not os.environ.get('FRESH'):
         z = np.load(f); J = json.loads(str(z['meta'])); o.piv = J['piv']; [o.d.setdefault(a, {}).setdefault(b, []).append(tuple(z[f'{i}{k}'] for k in 'PNUA')) for i, (a, b) in enumerate(J['key'])]; return mod, o
     getattr(mod, fn)(c, o, ic); key, D = [], {}
+    for ms in o.d.values():                                                                    # загибы панелей: внутренний слой не должен торчать сквозь наружный
+        if 'paint' in ms: g = C.geo.uncross(*(np.concatenate([q[j] for q in ms['paint']]) for j in (0, 1))); z = np.cumsum([0]+[len(q[0]) for q in ms['paint']]); ms['paint'] = [tuple(v[g[a:b]] for v in q) for q, a, b in zip(ms['paint'], z, z[1:])]
     for a, ms in o.d.items():
         for b, l in ms.items():
             for k, x in zip('PNUA', (np.concatenate([q[j] for q in l]) for j in range(4))): D[f'{len(key)}{k}'] = x if k == 'P' else x.astype(np.float32)
@@ -22,19 +24,24 @@ def node(m, c, ic):
 SHINE = ('paint', 'gloss', 'glass', 'glass_rear', 'glass_roof', 'lens', 'lens_red', 'alu')
 def smooth(c, ids, k, sl=False):
     """сглаженные детали BMW с диска; sl: спокойные блики (лак)"""
-    sl = sl and os.environ.get('SLEEK', '1') != '0'; f = os.path.join(C.X, 'cache', 'bmw-%s.npz' % hashlib.sha1(repr((ids, k, C.geo.REV)+((C.geo.SLEEK,) if sl else ())).encode()).hexdigest()[:12])
+    sl = sl and os.environ.get('SLEEK', '1') != '0'; f = os.path.join(C.X, 'cache', 'bmw-%s.npz' % hashlib.sha1(repr((ids, k, C.geo.REV)+((C.geo.SLEEK,)+((C.geo.STRIPS,) if C.geo.STRIPS else ()) if sl else ())).encode()).hexdigest()[:12])
     if not os.path.exists(f):
-        D = smooth(c, ids, k) if sl else c.smooth(*ids, k=k); D = C.geo.sleek(D, k, *C.geo.SLEEK) if sl else D
+        D = c.smooth(*ids, k=k, strips=True) if sl and C.geo.STRIPS else smooth(c, ids, k) if sl else c.smooth(*ids, k=k); D = C.geo.sleek(D, k, *C.geo.SLEEK) if sl else D
         t = f'{f[:-4]}-tmp{os.getpid()}.npz'; np.savez(t, P=D['P'], N=D['N'].astype(np.float32), A=D['A'].astype(np.float32), G=D['G']); os.replace(t, f)
     return dict(np.load(f))
 def solid(c, i): w = C.geo.weld(c.raw(i)['P'], 2e-5)[0]; return int(((w[:, 0] != w[:, 1]) & (w[:, 1] != w[:, 2]) & (w[:, 0] != w[:, 2])).sum())          # треугольники, которые не выпадут при сглаживании
 def rest(c, ids, k, sl, done):
     """сглаженная группа без деталей, заменённых узлами: считается один раз целиком, лишнее отбрасывается"""
     D = smooth(c, ids, k, sl); gone = np.isin(ids, list(done))
-    if not gone.any(): return D
+    if not gone.any(): return clean(ids, k, D) if sl else D
     f = os.path.join(C.X, 'cache', f'count-{C.geo.REV}.json'); J = json.load(open(f)) if os.path.exists(f) else {}; new = [i for i in ids if str(i) not in J]
     if new: J.update({str(i): solid(c, i) for i in new}); t = f'{f}-{os.getpid()}'; json.dump(J, open(t, 'w')); os.replace(t, f)
-    q = np.repeat(np.repeat(~gone, [J[str(i)] for i in ids]), k*k); return {a: b[q] for a, b in D.items()}
+    q = np.repeat(np.repeat(~gone, [J[str(i)] for i in ids]), k*k); D = {a: b[q] for a, b in D.items()}; return clean([i for i, g in zip(ids, gone) if not g], k, D) if sl else D
+def clean(ids, k, D):
+    """без кусочков внутреннего слоя загибов, проткнувших наружный (маска хранится на диске)"""
+    f = os.path.join(C.X, 'cache', 'cross-%s.npy' % hashlib.sha1(repr((tuple(ids), k, len(D['P']), C.geo.REV, C.geo.SLEEK, C.geo.STRIPS)).encode()).hexdigest()[:12])
+    if not os.path.exists(f): t = f'{f[:-4]}-{os.getpid()}.npy'; np.save(t, C.geo.uncross(D['P'], D['N'])); os.replace(t, f)
+    q = np.load(f); return {a: b[q] for a, b in D.items()}
 def cabin(mods, base=True, mats_kw={}, only=None, body=None, paint={}):
     """салон; body (или BODY=1): вокруг него кузов со стёклами, свет входит только через окна; HIDE: объекты, которых нет в кадре"""
     c = C.Car(); O = C.Out(); ic = C.Icons(TEX); M = mats.cabin(**mats_kw); done = set(SKIP); body = bool(os.environ.get('BODY')) if body is None else body

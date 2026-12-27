@@ -267,12 +267,8 @@ def camera(c, O):
     B = [put(L.plate(L.ccw(ol), 0., -5., .5, step=3., seg=3))]; tr = lambda s: L.rnd(L.ccw(np.array([(s*6.2, 682.3), (s*11.6, 682.3), (s*12.2, 676.2)])), .7, 4); B += [put(L.plate(tr(s), .45, -.5, .35, step=2., seg=3)) for s in (1, -1)]+[put(L.plate(L.rnd(L.rect(29., 1.1, 0, (0, 655.2)), .4, 3), .5, -.5, .3, step=3., seg=3))]
     B.append(L.put(L.revolve([(10.2, -4.), (10., .9), (9.6, 1.5), (9., 1.75), (6.6, 1.75), (6.35, 1.45), (6.1, 1.45), (5.8, 1.9), (4.6, 1.75), (3.9, .7), (3.5, .2)], 64), fr)); O.add('Camera_F', 'lamp_black', out(L.cat(*B)))
     O.add('Camera_F', 'gloss', out(L.put(L.revolve([(3.55, .1), (3.4, .9), (2.6, 1.6), (1.4, 2.), (.001, 2.12)], 48), fr)))
-def badge(c, O):
-    """эмблема на капоте"""
-    n = np.array([-.454, 0, .891]); f = L.F((-.8239, 0, .9704)+n*.0002, (0, -1., 0), (.891, 0, .454))
-    for m, D in emblem.roundel(.0411, 'chrome', ring=38.7).items(): O.add('Badge_Hood', m, *[L.put(d, f) for d in (D if isinstance(D, list) else [D])])
 def backing(O):
     """чёрная стенка за проёмами бампера: сквозь щели и решётки не видно пустоты"""
     f = skin(); a = np.linspace(0, 893., 40); hs = np.interp(a, [0, 430, 500, 600, 700, 800, 860, 893], [820, 815, 806, 765, 712, 665, 622, 590]); z = np.array([335., 470., 600., 668.]); A, Z = np.meshgrid(a, z, indexing='ij'); H = np.repeat(hs[:, None], 4, 1); H[:, 3] -= 12.; D = L.facing(L.surf(np.stack([A, Z, H], -1)), (0, 0, 1)); two(O, 'Front_Back', 'black', out(D))
 def main(c, O, ic):
-    grille(c, O); T = trim(); two(O, 'Trim_Fog', 'satin_silver', out(T)); insert(c, O, T); fog(c, O); skid(c, O); small(c, O); camera(c, O); badge(c, O); backing(O)
+    grille(c, O); T = trim(); two(O, 'Trim_Fog', 'satin_silver', out(T)); insert(c, O, T); fog(c, O); skid(c, O); small(c, O); camera(c, O); backing(O)

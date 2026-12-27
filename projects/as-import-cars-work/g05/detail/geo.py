@@ -1,5 +1,5 @@
 # Геометрия без Blender-операторов: чтение деталей BMW, сглаживание по нормалям файла, сборка мешей.
-import bpy, numpy as np
+import bpy, os, numpy as np
 from mathutils import Matrix, Vector
 
 def unit(a, axis=-1):
@@ -154,7 +154,15 @@ def mend(D, deg=72., fan=38., tol=2e-5, thick=2.5e-3, soft=None):
         if good.any(): M[t, k] = N[f, kk][good][np.argmax(N[f, kk][good]@g[t])]
         else: M[t, k] = (g[f][near]*ar[f][near, None]).sum(0)
     return dict(D, N=unit(M))
-def tess(D, n=3, crease=10., corner=42., tol=2e-5, clampdeg=55.):
+# отдельные вершины загиба капота, у которых нормаль в файле взята с лицевой стороны: (точка мм, нормаль в файле, нормаль по соседям)
+FIX = {431: [((-513.1, -796.3, 976.9), (-.32, -.28, .91), (.26, -.44, -.86)), ((-512.2, -796.2, 977.3), (-.26, -.80, .54), (.05, -.91, -.42)), ((-595.7, -785.0, 946.1), (-.43, -.69, .58), (-.03, -.90, -.44))]}
+FIX[432] = [tuple((a, -b, c) for a, b, c in q) for q in FIX[431]]
+def byhand(D, i):
+    if i not in FIX: return D
+    N = np.array(D['N'], float)
+    for p, n, m in FIX[i]: k = (np.abs(D['P']*1e3-p).max(-1) < .12) & (N@unit(np.array(n, float)) > .98); N[k] = unit(np.array(m, float))
+    return dict(D, N=N)
+def tess(D, n=3, crease=10., corner=42., tol=2e-5, clampdeg=55., strips=False):
     """Гладкая сетка из редкой: кривые треугольники по нормалям файла (PN), контуры и рёбра идут по дугам.
     n частей на ребро. Возвращает V, F, нормали углов, A, I, группу."""
     P, N, A, I = D['P'], unit(D['N']), D['A'], D['I']; T = len(P); w, W = weld(P, tol)
@@ -165,8 +173,13 @@ def tess(D, n=3, crease=10., corner=42., tol=2e-5, clampdeg=55.):
     order = np.argsort(inv, kind='stable'); first = np.r_[0, np.cumsum(cnt)[:-1]]; e1 = order[first]; e2 = order[first + np.minimum(cnt-1, 1)]
     cosl = (nl[e1]*nl[e2]).sum(1); cosh = (nh[e1]*nh[e2]).sum(1); feat = (cnt != 2) | (np.minimum(cosl, cosh) < np.cos(np.radians(crease)))
     vlo, vhi = lo[e1], hi[e1]
+    # полоски скруглений (загибы кромок, рёбра штамповки): поперёк нормаль поворачивается сильно, вдоль почти нет
+    soft = np.zeros(E, bool); pair = None
+    if strips:
+        R = np.arange(T); ek = inv.reshape(T, 3); ev = np.roll(P, -1, 1)-P; ev = ev/(np.linalg.norm(ev, axis=2, keepdims=True)+1e-20); dn = np.arccos(np.clip((N*np.roll(N, -1, 1)).sum(2), -1, 1)); al = dn.argmin(1); o1, o2 = (al+1) % 3, (al+2) % 3; m = np.minimum(dn[R, o1], dn[R, o2])
+        st = (m > np.radians(8)) & (dn[R, al] < .35*m); cs = lambda k: np.abs((ev[R, al]*ev[R, k]).sum(1)); dg = np.where(cs(o1) > cs(o2), o1, o2); soft[ek[R, al][st]] = True; soft &= ~feat; q = np.nonzero(st & ~feat[ek[R, dg]])[0]; q = q[np.argsort(ek[q, dg[q]], kind='stable')]; d = ek[q, dg[q]]; j = np.nonzero(d[1:] == d[:-1])[0]; pair = q[j], q[j+1], dg
     # касательные вдоль цепочек рёбер-контуров
-    fe = np.nonzero(feat)[0]; adj = {}
+    fe = np.nonzero(feat | soft)[0]; adj = {}
     for e in fe: adj.setdefault(vlo[e], []).append((e, vhi[e])); adj.setdefault(vhi[e], []).append((e, vlo[e]))
     tan = {}  # (ребро, вершина) -> направление от вершины вдоль ребра
     cc = np.cos(np.radians(corner))
@@ -186,7 +199,7 @@ def tess(D, n=3, crease=10., corner=42., tol=2e-5, clampdeg=55.):
         for v, s in ((vlo[e], 1), (vhi[e], -1)):
             T_ = tan.get((e, v))
             if T_ is None: continue
-            if cnt[e] == 1: nn = nl[e1[e]] if s == 1 else nh[e1[e]]; T_ = T_-(T_@nn)*nn; T_ /= np.linalg.norm(T_)+1e-20
+            if cnt[e] == 1 or soft[e]: nn = nl[e1[e]] if s == 1 else nh[e1[e]]; T_ = T_-(T_@nn)*nn; T_ /= np.linalg.norm(T_)+1e-20
             ca = np.clip(T_@(ch[e]*s)/(L_[e]+1e-20), -1, 1)
             if ca < lim: continue
             h = L_[e]/(3*np.cos(np.arccos(ca)/2)**2)
@@ -212,6 +225,7 @@ def tess(D, n=3, crease=10., corner=42., tol=2e-5, clampdeg=55.):
     for k, (x, y, i0, i1) in enumerate(((r, s, 0, 1), (s, q, 1, 2), (q, r, 2, 0))):
         d = P[:, i1]-P[:, i0]; ss = N[:, i0]+N[:, i1]; v = 2*(d*ss).sum(1, keepdims=True)/((d*d).sum(1, keepdims=True)+1e-20); h = unit(ss-v*d); bad = (h*ss).sum(1) < .3; h[bad] = unit(ss[bad]); Y = Y + (2*x*y)[None, :, None]*h[:, None]
     Y = unit(Y); a_ = A@B.T
+    if pair is not None and len(pair[0]): coons(X, Y, P, N, w, pair, ij, idx, n)
     f = [];
     for i in range(n):
         for j in range(n-i):
@@ -221,6 +235,20 @@ def tess(D, n=3, crease=10., corner=42., tol=2e-5, clampdeg=55.):
     fid = np.repeat(np.arange(T), n*n); so = ~feat; g = patches(w, (t[e1[so]], t[e2[so]]))
     return dict(P=X[F], N=Y[F], A=a_[F], I=I[fid], G=g[fid], T=fid)
 
+def coons(X, Y, P, N, w, pair, ij, idx, n):
+    """два треугольника полоски = один четырёхугольник A B C D (диагональ AC): внутренность натягивается на его четыре кривые стороны, поэтому блик вдоль скругления не идёт волной"""
+    t1, t2, dg = pair; Q = np.arange(len(t1)); k1, k2 = dg[t1], dg[t2]; a1, c1, b1 = k1, (k1+1) % 3, (k1+2) % 3; sw = w[t2, k2] == w[t1, c1]; a2, c2, d2 = np.where(sw, (k2+1) % 3, k2), np.where(sw, k2, (k2+1) % 3), (k2+2) % 3
+    W = np.array([(n-i-j, i, j) for i, j in ij]); m = np.arange(n+1); E = np.zeros((3, 3, n+1), int)
+    for x in range(3):
+        for y in range(3):
+            if x != y:
+                for q in m: v = [0, 0, 0]; v[x] = n-q; v[y] = q; E[x, y, q] = idx[(v[1], v[2])]
+    for Z, V in ((X, P), (Y, N)):
+        side = lambda t, x, y: Z[t[:, None], E[x, y]]; AB, BC, AD, DC = side(t1, a1, b1), side(t1, b1, c1), side(t2, a2, d2), side(t2, d2, c2); u = (m/n)[None, :, None, None]; v = (m/n)[None, None, :, None]; A, B, C, D = (V[t, k][:, None, None] for t, k in ((t1, a1), (t1, b1), (t1, c1), (t2, d2)))
+        S = (1-v)*AB[:, :, None]+v*DC[:, :, None]+(1-u)*AD[:, None]+u*BC[:, None]-((1-u)*(1-v)*A+u*(1-v)*B+u*v*C+(1-u)*v*D)
+        for t, c, o, f in ((t1, c1, b1, 1), (t2, c2, d2, 0)):
+            wc, wo = W[:, c].T, W[:, o].T; i, j = (wc+wo, wc) if f else (wc, wc+wo); Z[t] = S[Q[:, None], i, j]
+    Y[:] = unit(Y)
 def build(name, D, mat=None, uv=None, coll=None, weldtol=1e-6, uv2=None):
     """меш Blender из углов: точки сшиты, нормали и развёртка хранятся по углам"""
     P = D['P']; w, V = weld(P, weldtol); ok = (w[:, 0] != w[:, 1]) & (w[:, 1] != w[:, 2]) & (w[:, 0] != w[:, 2]); w = w[ok]; T = len(w)
@@ -258,8 +286,21 @@ def fair(D, lines, r=.012, fall=.004, tol=2e-5, far=None):
     B = (K@sp.diags(1/A)@K).tocsr(); f = np.nonzero(free)[0]; h = np.nonzero(~free)[0]; X = V.copy(); X[f] = spsolve(B[f][:, f].tocsc(), -(B[f][:, h]@V[h]))
     F = X[w]; fn = np.cross(F[:, 1]-F[:, 0], F[:, 2]-F[:, 0]); vn = np.stack([np.bincount(w.ravel(), np.repeat(fn[:, k], 3), n) for k in range(3)], 1); vn = unit(vn); N = np.asarray(D['N'], float).copy(); sg = np.sign((vn[w]*N).sum(2)); sg = np.where(np.abs(sg.sum(1)) > 0, np.sign(sg.sum(1)), 1)[:, None, None]
     k = np.clip((1.25-dist[w])/.25, 0, 1)[..., None]*(~rim[w])[..., None]; N = unit(N*(1-k)+vn[w]*sg*k); return dict(D, P=F, N=N)
-SLEEK = (1.3, 9., .035)   # сила, угол ребра, наибольший шаг
-def sleek(D, k, c=.9, crease=9., lmax=.030, wn=1., bend=22., turn=8.):
+def uncross(P, N, far=.0015, C=(1.4, 0, .75), E=(2.5, 1., .9)):
+    """маска: False у треугольников внутреннего слоя загиба, которые после сглаживания вылезли сквозь наружный (слои смотрят друг на друга ближе far). Снаружи кузова наружу = от середины машины C с полуосями E"""
+    from mathutils.bvhtree import BVHTree as T; from mathutils import Vector as V
+    P, keep = np.asarray(P, float), np.ones(len(P), bool)
+    if not len(P): return keep
+    w, W = weld(P, 2e-6); b = T.FromPolygons(W.tolist(), w.tolist(), epsilon=0.); A = np.linalg.norm(np.cross(P[:, 1]-P[:, 0], P[:, 2]-P[:, 0]), axis=1); n = unit(np.asarray(N, float).mean(1)); m = P.mean(1)
+    for i in np.nonzero((((m-np.array(C))/np.array(E)**2*n).sum(1) < 0) & (A > 2e-9))[0]:
+        d = V(n[i])
+        for q in (m[i], *(m[i]+(P[i]-m[i])*.9)):
+            p, g, j, _ = b.ray_cast(V(q)+d*1e-5, d, far)
+            if p is not None and j != i and g.dot(d) < -.5 and n[j]@n[i] < -.5: keep[i] = False; break
+    return keep
+SLEEK = (1.3, 9., .035, 4.)   # сила, угол ребра, наибольший шаг, поворот (град), меньше которого узкая игла сетки не считается деталью
+STRIPS = int(os.environ.get('STRIPS', '1'))   # полоски скруглений лака как четырёхугольники
+def sleek(D, k, c=.9, crease=9., lmax=.030, needle=4., wn=1., bend=22., turn=8.):
     """Спокойные блики на лаке: нормали сглаживаются тонкой пластиной с шагом, пропорциональным высоте треугольников BMW (мелкие скругления и рёбра остаются).
     Тугие скругления (кривизна больше bend рад/м, поворот больше turn градусов: загибы кромок, рёбра) в сглаживании не участвуют: иначе у края панели отражения закручиваются."""
     import scipy.sparse as S; from scipy.sparse.csgraph import connected_components as cc
@@ -271,6 +312,7 @@ def sleek(D, k, c=.9, crease=9., lmax=.030, wn=1., bend=22., turn=8.):
     inner = np.zeros(3*T, bool); inner[e1] = inner[e2] = True; bd = np.zeros(n, bool); bd[v[ca[~inner]]] = bd[v[cb[~inner]]] = True
     E = [P[:, (i+2) % 3]-P[:, (i+1) % 3] for i in range(3)]; A2 = np.linalg.norm(np.cross(E[0], E[1]), axis=1)+1e-16; A = A2/2; L_ = np.stack([np.linalg.norm(e, axis=1) for e in E], 1); h = A2/L_.max(1)*k
     kv = np.stack([np.linalg.norm(N[:, (i+2) % 3]-N[:, (i+1) % 3], axis=1)/np.maximum(L_[:, i], 1e-6) for i in range(3)], 1).max(1); sh = kv > bend
+    h = h*np.clip(np.minimum(needle*np.pi/180/np.maximum(kv*h, 1e-9), L_.max(1)*k/(3*h)), 1, 8)      # иглы почти без поворота нормали: не мелкая деталь, а случайность сетки; иначе в них собирается излом отражения
     if sh.any():   # сгустки тугих граней: шум без заметного поворота сглаживается, настоящие скругления закрепляются
         q = np.nonzero(sh)[0]; g = F[q]; nc, lb = cc(S.coo_matrix((np.ones(2*len(q)), (np.r_[g[:, 0], g[:, 1]], np.r_[g[:, 1], g[:, 2]])), (n, n)), directed=False); lb = lb[g[:, 0]]; mn = np.stack([np.bincount(lb, A[q]*N[q].mean(1)[:, i], nc) for i in range(3)], 1); mn = unit(mn); ang = np.arccos(np.clip((N[q]*mn[lb][:, None]).sum(2), -1, 1)).max(1); top = np.zeros(nc); np.maximum.at(top, lb, ang); sh[q] = top[lb] > np.radians(turn)
     fix = np.zeros(n, bool); fix[F[sh].ravel()] = True; bd |= fix; soft = ~sh
