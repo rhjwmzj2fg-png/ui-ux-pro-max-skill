@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>BMW X5 G05: проверка модели</title>
+<style>
+html,body{margin:0;height:100%;background:#8b8d91;font:500 14px/1.35 system-ui,sans-serif;color:#111;overflow:hidden}
+canvas{display:block;touch-action:none}
+#ui{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;flex-wrap:wrap;padding:10px max(10px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom))}
+#ui button{border:0;border-radius:10px;padding:9px 12px;background:#ffffffd9;font:inherit;cursor:pointer}#ui button.on{background:#111;color:#fff}
+#info{position:fixed;left:10px;top:10px;font-size:12px;background:#ffffffb0;border-radius:8px;padding:6px 9px;white-space:pre}
+.bare #ui,.bare #info{display:none}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
+<body><canvas id="c"></canvas><div id="info">загрузка…</div><div id="ui"></div>
+<script type="module" src="./app.js"></script>

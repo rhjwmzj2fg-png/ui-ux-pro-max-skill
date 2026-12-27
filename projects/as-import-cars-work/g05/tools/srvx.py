@@ -2,7 +2,7 @@
 #   python srv.py <узлы через запятую>        запрос = файл <имя>.req, строки «ключ=значение ...»; ответ = <имя>.done
 # Ключи ракурса: out, eye=(x,y,z), tgt=(x,y,z), lens | cam=c3 box=x0,y0,x1,y1 (сравнение с фото); w, h, spp, exp, light=cabin|studio|day|zebra, sky, fill, paint=#hex,металл,шерох
 #   on=drl,beam,tail,brake,blink, dome=0|1, amb=#цвет:сила (свет; таблица в detail/lights.py)
-#   hide=, only= (начала имён), open=DoorF_L:1, audio=HiFi|HK|BW, hud=0|1, lamp=laser|led, solid=1, zoom=имя:x0,y0,x1,y1, back=1, clay=1, who=x,y;x,y
+#   hide=, only= (начала имён), open=DoorF_L:1, audio=HiFi|HK|BW, hud=0|1, lamp=laser|led, solid=1, zoom=имя:x0,y0,x1,y1, back=1, clay=1, exr=1 (ещё и линейный кадр), who=x,y;x,y
 # Команды: do=reload mods=door,dash; do=mats; do=code; do=names [like=начало]; do=cut o= n= u= r= out= (сечение); do=run file=x.py; do=quit
 import sys, os, json, time, glob, importlib, hashlib, traceback, numpy as np, bpy
 from mathutils import Vector, Matrix
@@ -97,6 +97,7 @@ class Car:
         if v.get('back') or v.get('clay'): L0.material_override = special('back' if v.get('back') else 'clay')
         if v.get('who'): return s.who(co, W, H, v['who'])
         r.image_settings.file_format = 'PNG' if post else 'JPEG'; r.image_settings.quality = 92; r.filepath = out+('.png' if post else ''); bpy.ops.render.render(write_still=True)
+        if v.get('exr'): r.image_settings.file_format = 'OPEN_EXR'; r.image_settings.color_depth = '16'; bpy.data.images['Render Result'].save_render(out+'.exr', scene=sc)      # линейная яркость для сверки с браузером
         if post: post(out)
         return '%s %.0f c' % (v['out'], time.time()-t0)
     def near(s, o, r):

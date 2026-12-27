@@ -3,12 +3,15 @@
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { load, pool, serve, simplify, weld, SHINY, isMainThread, lib } from './mesh.mjs'; import { place, klass, care, TINY, PIVOT } from './parts.mjs'
 const LEVEL = { d: { x: .22, i: .30, far: 2.6, wl: .35 }, m: { x: .55, i: .75, far: 4.5, wl: .22 } }
 if (!isMainThread) serve((e, g, a, J) => {
+  if (e.mat === (a.level === 'm' ? 'tread' : 'tread_m')) return null                    // телефон: протектор текстурой, компьютер: настоящими блоками
   const q = J.mats[e.mat] || {}, k = klass(e.mat, q), p = place(e.obj, e.mat, new Set(a.names)), v = LEVEL[a.level], shiny = SHINY.has(e.mat), f = care(e.obj, e.mat), out = {}
   // треугольники, до которых ни в одном состоянии не доходит свет, никто не увидит
   const keep = ['gap', 'black', 'glass', 'lens'].includes(e.mat) || e.obj === 'Hidden' || k.cls === 'glass' || k.cls === 'icons'; if (g.L && !keep) { const I = [], L = g.L, d = i => L[i*4]+L[i*4+1]+L[i*4+2]+L[i*4+3] < 10; for (let t = 0; t < g.I.length; t += 3) if (!(d(g.I[t]) && d(g.I[t+1]) && d(g.I[t+2]))) I.push(g.I[t], g.I[t+1], g.I[t+2]); if (!I.length) return null; g = { ...g, I: Uint32Array.from(I) } }
+  if (g.L) { const L = g.L; for (let i = 0; i < L.length; i += 4) { const r = L[i]; L[i+1] = r < 3 ? 255 : Math.min(255, Math.round(255*L[i+1]/r)); L[i+3] = Math.max(0, Math.min(255, Math.round(128+(L[i+3]-r)/2))) } }
+  const step = q => { const L = q.L; if (L) for (let i = 0; i < L.length; i += 4) { L[i] = Math.min(255, Math.round(L[i]/2)*2); L[i+1] = L[i+1] > 243 ? 255 : Math.round(L[i+1]/12)*12; L[i+2] = Math.round(L[i+2]/3)*3; L[i+3] = 128+Math.round((L[i+3]-128)/3)*3 } return q }
   const flags = ['ErrorAbsolute', 'Prune', ...(k.uv ? [] : ['Permissive'])], E = (p.file === 'car' || /^w/.test(p.file) || p.file === 'led' ? v.x : v.i)*f*(a.k || 1)
-  g = weld(g, { uv: !!k.uv, tn: shiny ? .004 : .02 }); const near = simplify(g, { err: E*(e.mat === 'paint' ? .8 : 1), wn: shiny ? 1 : .3, wu: k.uv ? (q.tex ? 3 : 1) : 0, wl: v.wl, flags, move: true }); let r = near ? { ...weld(near, { uv: !!k.uv, tn: shiny ? .004 : .03 }) } : null
-  if (p.far && !TINY.has(e.mat)) { const far = simplify(g, { err: v.far*Math.min(1.5, f+.3), wn: .12, wl: .12, flags: ['ErrorAbsolute', 'Prune', 'Permissive'], move: true }); if (far) { r ??= {}; const w = weld(far, { uv: k.cls !== 'plain', tn: .06, tl: 10 }); for (const n in w) r['f'+n] = w[n] } }
+  g = weld(g, { uv: !!k.uv, tn: shiny ? .004 : .02 }); const near = simplify(g, { err: E*(e.mat === 'paint' ? .8 : 1), wn: shiny ? 1 : .3, wu: k.uv ? (q.tex ? 3 : 1) : 0, wl: v.wl, flags, move: true }); let r = near ? { ...step(weld(near, { uv: !!k.uv, tn: shiny ? .004 : .03 })) } : null
+  if (p.far && !TINY.has(e.mat)) { const far = simplify(g, { err: v.far*Math.min(1.5, f+.3), wn: .12, wl: .12, flags: ['ErrorAbsolute', 'Prune', 'Permissive'], move: true }); if (far) { r ??= {}; const w = step(weld(far, { uv: k.cls !== 'plain', tn: .06, tl: 10 })); for (const n in w) r['f'+n] = w[n] } }
   return r })
 else {
   const [, , src, dst, level = 'd', K = '1'] = process.argv, t0 = Date.now(), { MeshoptEncoder: E } = await lib('meshoptimizer/encoder'); await E.ready; fs.mkdirSync(dst, { recursive: true })
