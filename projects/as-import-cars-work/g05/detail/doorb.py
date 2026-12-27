@@ -3,7 +3,7 @@ import numpy as np, lib as L, car as C_, geo, arm, door, spk
 from dash import sew
 from scipy.interpolate import CubicSpline
 from scipy.ndimage import gaussian_filter1d
-m = .001; TAKES = tuple(range(1, 111)); DEPS = ('arm', 'door', 'spk', 'dash', 'geo'); mm = lambda D: {k: (v*m if k in ('P', 'uv') else v) for k, v in D.items()}; A_ = lambda *p: np.array(p, float)
+m = .001; TAKES = tuple(range(1, 111)); DEPS = ('arm', 'door', 'spk', 'dash', 'geo', 'doorin'); mm = lambda D: {k: (v*m if k in ('P', 'uv') else v) for k, v in D.items()}; A_ = lambda *p: np.array(p, float)
 bx = lambda D: D|{'uv': geo.boxuv(D)}; K = L.F((2.12, -.757, 1.094), (-1, 0, 0), (0, 0, 1)); G = L.F((2.2, -.79, 1.0), (-1, 0, 0), (0, 0, 1)); V = L.F((2.2, -.79, 1.17), (-1, 0, 0), (0, -1, 0))      # рамки: ручка, карта (вправо = вперёд, w = в салон), полка у стекла (w = вверх)
 g = lambda P: np.array([((2.2-x)*1e3, (z-1.0)*1e3) for x, z in P])
 SEAM = [(2.7125, 1.1652), (2.6546, 1.1659), (2.6128, 1.1669), (2.5381, 1.1675), (2.4633, 1.1652), (2.3887, 1.1636), (2.3142, 1.1619), (2.2399, 1.1595), (2.1659, 1.1571), (2.0924, 1.1540), (2.0193, 1.1509), (1.9614, 1.1476), (1.9006, 1.1446), (1.8935, 1.1442)]
@@ -170,7 +170,7 @@ def switch(O, ic, o='DoorB_L_Switch'):
     O.add('Door_Icons_BL', 'icons', L.put(dict(q := L.drape(dict(q := ic('win', L.F((0, 0, 0), (1, 0, 0), (0, 1, 0)), (-32*m, -2.2*m), .98, 0, -90, n=3), P=q['P']*1e3+[0, 0, .07]), gk, 1e-2), P=q['P']*m), Q))
 KEEP = {2: ('plastic', 3), 7: ('rubber', 3), 13: ('plastic', 3), 16: ('rubber', 3), 19: ('rubber', 3), 22: ('rubber', 3), 18: ('plastic', 2), 5: ('rubber', 2), 6: ('rubber', 2), 12: ('rubber', 2), 14: ('rubber', 2)}
 def left(car, O, ic):
-    for i, (k, s) in KEEP.items(): O.add('DoorB_L_Frame', k, car.smooth(i, k=s))
+    from doorin import trim; [O.add('DoorB_L_Frame', k, trim(car, D, 'r') if k == 'rubber' else D) for i, (k, s) in KEEP.items() for D in (car.smooth(i, k=s),)]
     fk = upper(car, O); handle(car, O, fk); wall(car, O); W = armrest(O); e = strip(O, W); mesh(car, O, e); panel(car, O); low(car, O); switch(O, ic)
 def main(car, O, ic):
     o = C_.Out(); left(car, o, ic)

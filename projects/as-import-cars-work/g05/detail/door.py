@@ -1,7 +1,7 @@
 # Передняя дверь изнутри: карта, ручка, клавиши, подлокотник со строчкой, световая полоса, динамики.
 import numpy as np, lib as L, geo, arm, spk
 from dash import sew
-m = .001; TAKES = tuple(range(111, 241)); DEPS = ('arm', 'spk', 'dash', 'doorf', 'doorb'); H = L.F((1.12, -.79, 1.07), (-1, 0, 0), (0, 0, 1))    # местная рамка ручки: вправо = вперёд, w = в салон
+m = .001; TAKES = tuple(range(111, 241)); DEPS = ('arm', 'spk', 'dash', 'doorf', 'doorb', 'doorin'); H = L.F((1.12, -.79, 1.07), (-1, 0, 0), (0, 0, 1))    # местная рамка ручки: вправо = вперёд, w = в салон
 mm = lambda D: {k: (v*m if k in ('P', 'uv') else v) for k, v in D.items()}                         # деталь из мм в м
 MAT = {116: ('dash_top', 4), 121: ('plastic', 4), 114: ('leather', 4), 119: ('leather', 4), 124: ('leather_smooth', 4), 163: ('rubber', 2), 123: ('satin_silver', 4), 118: ('dash_low', 4), 122: ('plastic', 4), 128: ('dash_low', 4), 129: ('plastic', 3), 130: ('plastic', 3), 134: ('dash_low', 4), 125: ('plastic', 4), 131: ('speaker', 3), 218: ('button', 3), 219: ('button', 3), 202: ('button', 3), 186: ('button', 3), 201: ('button', 3), 133: ('button', 4), 140: ('button', 4), 141: ('button', 4), 142: ('button', 4), 144: ('button', 4), 137: ('chrome', 2), 138: ('chrome', 2), 149: ('button', 4), 152: ('button', 4), 143: ('alu', 4), 221: ('button', 4), 183: ('black', 2), 151: ('plastic', 3), 159: ('plastic', 3), 170: ('black', 1), 173: ('black', 1), 111: ('rubber', 2), 112: ('rubber', 2), 113: ('rubber', 2), 115: ('rubber', 2), 117: ('rubber', 2)}
 # ручка: кольцо из рычага и скобы. Ряды от наружного края к выемке, 19 станций по часовой стрелке от верхнего заднего угла (точки BMW 120)
@@ -122,6 +122,7 @@ def trim(car, O, ic, right=False):
     xx = np.linspace(1.10, 1.52, 80); q = np.r_[np.c_[(1.15-xx)*1e3, (zc(xx)-.075-.97)*1e3], np.c_[(1.15-xx[::-1])*1e3, (zt(xx[::-1])-.97)*1e3]]; fz = lambda u, v: f(u, v)+.05-.32*(1-ST((50-u)/28)*ST((u+370)/45)*ST(((zt(1.15-np.asarray(u)*m)-.97)*1e3-v-2.5)/4)); O.add('DoorF_L', 'leather', L.put(mm(L.drape(L.plate(L.ccw(q), 0, -.4, .02, step=4), fz, 1e-2)), K))
     f = L.tps([((1.15-x)*1e3, z, y-.55) for x, r in BACK for y, z in r], 40.); ux = 77. if right else 0.; q = np.array([(-64+ux, -74), (-64+ux, -30), (max(-20, ux-40), -14), (60, 2), (110, 22), (130, 32), (188, 22), (197, 12), (197, -14), (110, -20), (max(20, ux-35), -60), (max(-10, ux-55), -84)], float); O.add('DoorF_L', 'leather', L.put(mm(L.drape(L.plate(L.ccw(q), 0, -.4, .1, step=6), f, 1e-2)), K))
 def main(car, O, ic, right=False):
+    from doorin import trim as unring
     for i, (k, s) in MAT.items():
-        if i not in (118, 119, 121, 122, 123, 128, 129, 130, 131, 134, 218, 219, 202, 186, 201)+SW: D = car.smooth(i, k=s); O.add('DoorF_L', k, D|{'P': D['P']+np.array([-CUPX, 0, .020])} if right and i == 163 else D)
+        if i not in (118, 119, 121, 122, 123, 128, 129, 130, 131, 134, 218, 219, 202, 186, 201)+SW: D = car.smooth(i, k=s); D = unring(car, D, 'f') if k == 'rubber' else D; O.add('DoorF_L', k, D|{'P': D['P']+np.array([-CUPX, 0, .020])} if right and i == 163 else D)
     handle(car, O, ic); panel(car, O, ic, right); (switches_r if right else switches)(car, O, ic); trim(car, O, ic, right); import doorf; doorf.main(car, O)

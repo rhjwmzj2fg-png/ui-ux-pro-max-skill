@@ -6,7 +6,7 @@ from scipy.spatial.transform import Rotation as Ro
 from front import folded, ruled
 from side import loc, out, two, sheet, smin, sp
 R = lambda a, b: list(range(a, b+1))
-TAKES = tuple(R(668, 805)+[923, 924, 935, 936, 1017, 1018, 1096, 1099, 1124, 1127, 1143, 1144, 1145, 1146]); DEPS = ('front', 'uph', 'side', 'solid')
+TAKES = tuple(R(668, 805)+[923, 924, 935, 936, 1017, 1018, 1096, 1099, 1124, 1127, 1143, 1144, 1145, 1146]); DEPS = ('front', 'uph', 'side', 'solid', 'doorin', 'jamb', 'top', 'rig')
 unit = lambda a: a/np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-12); ss = lambda t: np.clip(t, 0, 1)**2*(3-2*np.clip(t, 0, 1))
 UP = lambda q: np.stack([0*q[:, 0], 0*q[:, 0], 1+0*q[:, 0]], -1)
 # кромка чаши по вершинам BMW (x, z)
@@ -100,7 +100,7 @@ def main(c, O, ic):
     g, H = handle(); mv = lambda D, f, r=None: dict(P=f(D['P'].reshape(-1, 3)).reshape(D['P'].shape), N=(D['N'] if r is None else r.apply(D['N'].reshape(-1, 3)).reshape(D['N'].shape)))
     for k, skin, ids, obj in (('f', 737, R(736, 770), 'DoorF'), ('r', 668, R(668, 701), 'DoorB')):
         D = asm.smooth(c, ids, 4, True); D = {q: D[q] for q in ('P', 'N')}; E = dict(P=loc(D['P']), N=np.stack([D['N'][..., 0], D['N'][..., 2], -D['N'][..., 1]], -1)); n0 = np.array(RIM[k]).mean(0); m = E['P'].mean(1); near = (np.abs(m[:, 0]-n0[0]) < 190) & (np.abs(m[:, 1]-n0[1]) < 110) & (E['N'].mean(1)[:, 2] > .2) & (m[:, 2] > 850)
-        b = Bowl(c, skin, {q: v[near] for q, v in E.items()}, RIM[k]); T, cut = b.patch(); Q = uph.punch(D, cut*1e-3, (0, 2), lambda P: -P[..., 1].mean(1) > .85); two_(O, f'{obj}_%s_Paint', 'paint', Q, out(T))
+        b = Bowl(c, skin, {q: v[near] for q, v in E.items()}, RIM[k]); T, cut = b.patch(); Q = uph.punch(D, cut*1e-3, (0, 2), lambda P: -P[..., 1].mean(1) > .85); import doorin; Q, IN = doorin.build(c, L.cat(*({q: np.asarray(d[q], float) for q in ('P', 'N', 'uv')} for d in ({'uv': np.zeros(np.shape(Q['P'])[:2]+(2,)), **{q: v for q, v in Q.items() if v is not None}},))), k); two_(O, f'{obj}_%s_Paint', 'paint', Q, out(T)); [two_(O, f'{obj}_%s_'+('Paint' if a == 'paint_in' else 'Seal_In'), a, d) for a, d in IN.items()]
         f = k == 'f'; h = H if f else mv(H, rear, TURN.inv()); q = b.p; w = seal(b, g, (lambda P: P) if f else front_, ((q[0]-124, q[1]-52, 905), (q[0]+124, q[1]+52, 965)))
         if f: h, lid, edge, fl = cap(g, h); two_(O, f'{obj}_%s_Pull', 'paint', *(out(dict(P=q['P'], N=q['N'], uv=q['P'][..., :2])) for q in (h, lid, edge))); two_(O, f'{obj}_%s_Pull', 'lamp_seal', out(dict(P=fl['P'], N=fl['N'], uv=fl['P'][..., :2])))
         else: two_(O, f'{obj}_%s_Pull', 'paint', out(dict(h, uv=h['P'][..., :2])))

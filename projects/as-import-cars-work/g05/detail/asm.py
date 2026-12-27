@@ -60,4 +60,5 @@ def cabin(mods, base=True, mats_kw={}, only=None, body=None, paint={}):
     hud = {'1': ',HUD_Blank', '0': ',HUD_Tray,HUD_Glass,HUD_Image'}.get(os.environ.get('HUD'), ',HUD_Blank,HUD_Image')              # HUD=1: проекция горит, 0: машина без неё, иначе есть, но выключена
     for h in ((os.environ.get('HIDE') or '')+('' if os.environ.get('SOLID') else ',Roof_Liner_Solid')+(',Lamp_FL_Laser,Lamp_FR_Laser' if led else ',Lamp_FL_LED,Lamp_FR_LED')+hud).split(','):
         if h: [O.d.pop(q) for q in list(O.d) if q.startswith(h)]
+    if os.environ.get('OPEN'): import rig; rig.pose(O, os.environ['OPEN'])                                     # OPEN=DoorF_L:1,DoorB_L:.5
     return c, O, M
