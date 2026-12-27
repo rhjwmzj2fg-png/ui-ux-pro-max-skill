@@ -204,30 +204,6 @@ def insert(c, O, T):
 SENS = L.F((828., 512.5, 729.5), *(lambda n: (np.cross((0, 1., 0), n), np.cross(n, np.cross((0, 1., 0), n))))(np.array([.503, -.03, .864])))      # датчик парковки в блоке воздухозаборника
 # --- противотуманная фара ---
 LENS = [(684.5, 594.7), (686.6, 598.), (692., 604.), (700., 612.8), (706.5, 617.2), (715., 621.), (731., 624.7), (750., 627.7), (775., 630.4), (800., 632.2), (822., 632.9), (841., 632.6), (849.5, 630.6), (855., 626.8), (859.4, 621.4), (861.8, 614.), (862.2, 606.), (861.6, 601.8), (859.6, 600.3), (852., 599.4), (800., 597.), (750., 594.7), (720., 593.6), (690., 592.6), (686., 592.7)]
-WIN = ([(709., 600.8), (740., 601.), (791., 602.6), (848., 603.8), (853.6, 604.3), (854., 611.), (852., 619.), (845., 623.8), (805., 624.), (775., 622.8), (748., 620.3), (727., 617.), (716., 612.5)], [2.5, 0, 0, 0, 2.5, 0, 4, 4, 0, 0, 0, 5, 4])
-CELL = (700.5, 41.)                             # начало первой ячейки и шаг
-def fog(c, O):
-    """противотуманка: линза, серебристая рамка, четыре ячейки: гранёная чаша с диодом, плоское зеркало с наклоном назад, перегородки-клинья, чёрный потолок"""
-    f = seat(c)
-    ol = ring(LENS, 3.); w = L.dense(L.ccw(L.rnd(WIN[0], WIN[1], 5)), 3.); at = lambda q, d: np.c_[q, f(q[:, 0], q[:, 1])+d]; put = lambda D: L.facing(L.drape(D, f, 1e-2), (0, 0, 1))
-    two(O, 'Fog_Lens', 'lens', out(put(L.plate(L.inset(ol, -.3), .7, -1.2, 1.1, step=5., seg=4))))
-    w2 = L.inset(w, 1.4); tub = outward2(L.loft([at(w, -3.4), at(w2, -9.)]), w); bz = [put(up(L.plate(L.inset(ol, -1.), 0., -2.5, .5, holes=[w], hbev=.8, step=5., seg=3), -2.2)), tub]
-    two(O, 'Fog', 'lamp_silver', out(L.cat(*bz)))
-    a0, pit = CELL; z0, z1 = 597., 629.; C, R, E, K = [], [], [], []; hd = lambda a, z, d: np.stack([a, z, f(a, z)+d], -1); dep = lambda y: -7.-17.*y                # зеркала уходят назад кверху и отражают чёрный потолок
-    def web(i, xs, ys, d): x, y = np.meshgrid(xs, ys, indexing='ij'); return L.facing(L.surf(hd(a0+pit*(i+x), z0+(z1-z0)*y, d(x, y))), (0, 0, 1))
-    for i in range(4):
-        # чаша из трёх вертикальных граней, каждая чуть вогнута по высоте; плоское зеркало; уступ между ними
-        for j, (x0, x1, d0, d1) in enumerate(((.02, .15, -3., -9.), (.15, .29, -9., -10.5), (.29, .43, -10.5, -4.))): C.append(web(i, np.linspace(x0, x1, 4), np.linspace(0, 1, 9), lambda x, y: dep(y)*.8-3.+(d0+(d1-d0)*(x-x0)/(x1-x0))*(1-.35*y)-3.5*np.sin(np.pi*np.clip(y*1.15, 0, 1))))
-        C.append(web(i, np.linspace(.46, .985, 6), np.linspace(0, 1, 5), lambda x, y: dep(y)-9.*(1-(x-.46)/.525)*(1-.3*y))); C.append(web(i, np.array([.43, .46]), np.linspace(0, 1, 5), lambda x, y: np.where(x < .445, dep(y)*.8-3.-4.*(1-.35*y)-3.5*np.sin(np.pi*np.clip(y*1.15, 0, 1)), dep(y)-9.*(1-.3*y))))
-        # глазок диода: утоплен в чашу, наклонён вместе с ней
-        p = np.array([a0+pit*(i+.225), 606.2]); fr = (np.r_[p, f(p[:1], p[1:])[0]-23.5], L.F((0, 0, 0), (1., 0, .0), (0, .93, -.37))[1]); R.append(L.put(L.revolve([(3.5, -5.), (3.4, .5), (3.05, .9), (2.7, .9), (2.4, .3), (2.35, -.6)], 32), fr)); K.append(L.put(L.flat(L.circle(2.5, 24), -.5), fr)); E.append(L.put(L.revolve([(2., -.45), (1.8, .1), (1.2, .5), (.001, .65)], 24), fr))
-    for i in range(5):                          # клинья: внизу почти у стекла, кверху назад
-        y = np.linspace(0, 1, 9); a, z = a0+pit*i+0*y, z0+(z1-z0)*y; fd = -5.-20.*y
-        for q in (-.55, .55): C.append(L.facing(L.surf(np.stack([hd(a+q, z, fd), hd(a+q, z, 0*y-34.)])), (np.sign(q), 0, 0)))
-        C.append(L.facing(L.surf(np.stack([hd(a-.55, z, fd), hd(a, z, fd+.35), hd(a+.55, z, fd)])), (0, 0, 1)))
-    C = L.cat(*C); bx = L.inset(ol, -2.); from shapely.geometry import Polygon; import shapely; pg = Polygon(bx); m = C['P'][..., :2].mean(1); keep = shapely.contains_xy(pg, m[:, 0], m[:, 1]); C = {k: C[k][keep] for k in ('P', 'N', 'uv')}
-    two(O, 'Fog', 'chrome', out(C)); two(O, 'Fog', 'lamp_silver', out(L.cat(*R))); two(O, 'Fog', 'lamp_black', out(L.cat(*K))); two(O, 'Fog_LED', 'lamp_beam', out(L.cat(*E)))
-    bk = L.gridfill(L.inset(ol, -3.), (), 8.); two(O, 'Fog', 'lamp_black', out(L.cat(put(up(bk, -36.)), outward2(L.loft([at(L.inset(ol, -1.6), -3.), at(L.inset(ol, -1.6), -37.)]), ol))))
 def up(D, d): D = dict(D); D['P'] = D['P']+np.array([0, 0, d]); return D
 def outward2(W, p): c = p.mean(0); return L.facing(W, lambda P: np.c_[(c-P[:, :2])*[.2, 1], 0*P[:, 0]])
 # --- серебристая защита под бампером: лежит на чёрной детали BMW 813; |a| -> значения (кромка с фронтального снимка, нос и низ с сечений BMW) ---
@@ -251,13 +227,12 @@ def skid(c, O):
 def ribbon(p, w, f, lift=.04):
     """тонкая линия шириной w по контуру p на поверхности h = f(a, z)"""
     p = np.asarray(p, float); g = lambda q: np.c_[q, f(q[:, 0], q[:, 1])+lift]; return L.facing(L.loft([g(L.inset(p, w/2)), g(L.inset(p, -w/2))], soft=(0, 1)), (0, 0, 1))
-TOW = [(496.9, 553.), (486.7, 558.8), (415., 556.), (404.5, 553.), (399., 547.), (375., 491.), (376.5, 486.), (381.7, 484.), (390.5, 482.5), (437.8, 482.5), (446.5, 486.), (471., 515.7), (485., 535.), (493.8, 546.)]
 def skinned(c, n, k=2):
     """высота h(a, z) детали BMW в местных осях лучом спереди"""
     D = c.smooth(n, k=k); s = L.Skin(dict(P=loc(D['P']), N=np.stack([-D['N'][..., 1], D['N'][..., 2], -D['N'][..., 0]], -1))); return s, lambda a, z: np.array([s.ray((float(x), float(y), 1100.), (0, 0, -1.))[0][2] for x, y in zip(np.ravel(a), np.ravel(z))]).reshape(np.shape(a))
 def small(c, O):
-    """заглушка буксирной петли (только справа), датчики парковки в краске"""
-    s, h = skinned(c, 407); p = L.dense(L.rnd(L.ccw(np.array(TOW)), [3.]*len(TOW), 4), 2.5); O.add('Tow_Cover', 'black', L.mirror(out(ribbon(p, 1.2, h))))
+    """датчики парковки в краске (заглушка буксирной петли в fix.py)"""
+    s, h = skinned(c, 407)
     for n, (a, z) in (('Sensor_FC', (321., 506.5)), ('Sensor_FS', (923.8, 480.8))):
         X, N = s.ray((a, z, 1100.), (0, 0, -1.)) if a < 900 else s.ray((1000., z, 619.2), (-1., 0, 0)); N = unit(np.array(N, float)); u = unit(np.cross((0, 1., 0), N)); fr = (np.array(X, float), np.stack([u, np.cross(N, u), N])); two(O, n, 'black', out(L.put(L.revolve([(9.05, -.6), (8.95, .10), (8.75, .16), (8.35, .16), (8.15, .05), (8.05, -.3)], 72), fr))); two(O, n, 'paint', out(L.put(L.revolve([(8.02, -.4), (7.9, .12), (7.6, .30), (6., .38), (.001, .42)], 72), fr)))
         if a > 900: two(O, n, 'black', out(L.put(L.revolve([(14.3, -.8), (14.2, .10), (14.05, .15), (13.75, .15), (13.6, .05), (13.5, -.6)], 96), fr))); two(O, n, 'paint', out(L.put(L.revolve([(13.52, -.5), (13.35, .12), (13.05, .22), (9.5, .26), (9.2, .18), (9.08, -.3)], 96), fr)))      # у бокового датчика обойма: второе кольцо
@@ -271,4 +246,4 @@ def backing(O):
     """чёрная стенка за проёмами бампера: сквозь щели и решётки не видно пустоты"""
     f = skin(); a = np.linspace(0, 893., 40); hs = np.interp(a, [0, 430, 500, 600, 700, 800, 860, 893], [820, 815, 806, 765, 712, 665, 622, 590]); z = np.array([335., 470., 600., 668.]); A, Z = np.meshgrid(a, z, indexing='ij'); H = np.repeat(hs[:, None], 4, 1); H[:, 3] -= 12.; D = L.facing(L.surf(np.stack([A, Z, H], -1)), (0, 0, 1)); two(O, 'Front_Back', 'black', out(D))
 def main(c, O, ic):
-    grille(c, O); T = trim(); two(O, 'Trim_Fog', 'satin_silver', out(T)); insert(c, O, T); fog(c, O); skid(c, O); small(c, O); camera(c, O); backing(O)
+    grille(c, O); T = trim(); two(O, 'Trim_Fog', 'satin_silver', out(T)); insert(c, O, T); skid(c, O); small(c, O); camera(c, O); backing(O)
